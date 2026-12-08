@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'darwin'",
@@ -3747,6 +3747,10 @@ dev = [
     { name = "ruff" },
     { name = "types-pyyaml" },
 ]
+eval = [
+    { name = "pillow" },
+    { name = "websockets" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -3783,6 +3787,10 @@ dev = [
     { name = "pytest-asyncio", specifier = ">=0.24" },
     { name = "ruff", specifier = ">=0.6" },
     { name = "types-pyyaml", specifier = ">=6.0" },
+]
+eval = [
+    { name = "pillow", specifier = ">=10.4" },
+    { name = "websockets", specifier = ">=13.0" },
 ]
 
 [[package]]
