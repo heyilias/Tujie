@@ -12,8 +12,13 @@ from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import ContentReader
 from tujie_agent.ports.ocr import BoxT, LayoutBlock, LayoutDetector, OcrEngine, OcrLine, RawRegion
 from tujie_agent.readers import compose_text, needs_vision, source_id, split_blocks
-from tujie_agent.readers.classify import classify, is_code
-from tujie_agent.readers.geometry import code_lines, join_paragraph, looks_like_table
+from tujie_agent.readers.classify import classify, has_code_tokens, looks_like_ocr_equation
+from tujie_agent.readers.geometry import (
+    code_lines,
+    join_paragraph,
+    looks_like_table,
+    split_captions,
+)
 from tujie_agent.registry import Registry
 
 
@@ -64,15 +69,34 @@ def png_size(image: bytes) -> BoxT | None:
 
 
 def _has_structure(lines: list[OcrLine]) -> bool:
-    """Sparse lines that are still a table or code (keywords and line endings, not indentation:
-    a chart's labels sit at different x positions too)."""
-    return looks_like_table(lines) or is_code([row.strip() for row in code_lines(lines)])
+    """Sparse lines that are still a table (maybe captioned) or code (keywords and line endings,
+    not indentation: a chart's labels sit at different x positions too)."""
+    return looks_like_table(split_captions(lines)[1]) or has_code_tokens(code_lines(lines))
 
 
 def _classify_lines(lines: list[OcrLine]) -> RegionKind:
-    """Kind of a block from its OCR lines, rebuilt into rows with their indentation first: OCR
-    splits a code line into pieces, and indentation is a strong sign of code."""
-    return classify("\n".join(code_lines(lines)))
+    """Kind of a block from its OCR lines, rebuilt into rows. Indentation counts only when the
+    rows carry code tokens (keywords, C-style line endings): OCR splits a code line into pieces
+    and indentation is a strong sign of code, but an equation's pieces and a post's lines sit
+    at different x positions too. An equation OCR has mangled (its '=' or fraction lost) is
+    still a formula: `read_formula` then reads it from the crop."""
+    rows = code_lines(lines)
+    if not has_code_tokens(rows):
+        rows = [row.strip() for row in rows]
+    joined = "\n".join(rows)
+    kind = classify(joined)
+    if kind == "text" and looks_like_ocr_equation(joined):
+        return "formula"
+    return kind
+
+
+def _bounds(lines: list[OcrLine]) -> BoxT:
+    return (
+        min(x.box[0] for x in lines),
+        min(x.box[1] for x in lines),
+        max(x.box[2] for x in lines),
+        max(x.box[3] for x in lines),
+    )
 
 
 def _shift(box: BoxT, dx: int, dy: int) -> BoxT:
@@ -189,14 +213,27 @@ class IngestStep:
             ]
             used.update(mine)
             image_png = None
-            if block.kind == "formula" and self._layout is not None:
-                image_png = self._layout.crop(image, block.box)
+            if block.kind == "formula":
+                # The formula's own crop; with no layout model the whole selection is the formula.
+                image_png = self._layout.crop(image, block.box) if self._layout else image
             block_lines = [lines[i] for i in mine]
             kind = block.kind
             if kind == "figure" and _reads_as_text(block_lines):
                 kind = _classify_lines(block_lines)
-            if kind == "text" and looks_like_table(block_lines):
-                kind = "table"  # a table drawn without borders
+            if kind == "text":
+                above, grid, below = split_captions(block_lines)
+                if looks_like_table(grid):  # a table drawn without borders, maybe captioned
+                    parts: tuple[tuple[RegionKind, list[OcrLine]], ...] = (
+                        ("text", above),
+                        ("table", grid),
+                        ("text", below),
+                    )
+                    raws += [
+                        RawRegion(kind=part_kind, box=_bounds(part), lines=part)
+                        for part_kind, part in parts
+                        if part
+                    ]
+                    continue
             raws.append(
                 RawRegion(
                     kind=kind,
