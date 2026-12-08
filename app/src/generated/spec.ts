@@ -1,7 +1,16 @@
 /* Generated from contracts/ by scripts/codegen-ts.mjs. Do not edit. */
 
 export type VisualTypeName =
-  "flow" | "formula" | "stepper" | "concept_map" | "timeline" | "comparison" | "table" | "code_trace" | "text_card";
+  | "flow"
+  | "formula"
+  | "stepper"
+  | "concept_map"
+  | "timeline"
+  | "comparison"
+  | "table"
+  | "code_trace"
+  | "text_card"
+  | "figure";
 export type Language = "zh" | "en";
 export type ElementId = string;
 
@@ -34,7 +43,7 @@ export interface Element {
   /**
    * Required when kind is 'source' (enforced by the checker).
    */
-  anchor?: QuoteAnchor | CellAnchor | LinesAnchor | null;
+  anchor?: QuoteAnchor | CellAnchor | LinesAnchor | BoxAnchor | null;
 }
 /**
  * This interface was referenced by `Spec`'s JSON-Schema
@@ -62,6 +71,19 @@ export interface LinesAnchor {
   from_line: number;
   to_line: number;
   quote: string;
+}
+/**
+ * Part of a figure, chart or image in the selection (a curve, a panel, an axis): [x1, y1, x2, y2] in pixels of the selection's crop, origin top left. Only on a figure region; the checker turns it into a screen box in the grounding.
+ *
+ * This interface was referenced by `Spec`'s JSON-Schema
+ * via the `definition` "BoxAnchor".
+ */
+export interface BoxAnchor {
+  /**
+   * @minItems 4
+   * @maxItems 4
+   */
+  box: [number, number, number, number];
 }
 /**
  * This interface was referenced by `Spec`'s JSON-Schema

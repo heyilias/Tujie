@@ -28,7 +28,8 @@
         "comparison",
         "table",
         "code_trace",
-        "text_card"
+        "text_card",
+        "figure"
       ]
     },
     "RegionKind": {

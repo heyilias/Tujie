@@ -46,6 +46,8 @@ def _no_env_model_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
         "TUJIE_TTS_ENGINE",
     ):
         monkeypatch.setenv(name, "")
+    for name in ("TUJIE_MODELS", "TUJIE_PIPELINE"):
+        monkeypatch.delenv(name, raising=False)
 
 
 @pytest.fixture
@@ -55,8 +57,22 @@ def settings() -> Settings:
 
 
 @pytest.fixture
-def live_settings() -> Settings:
-    """The real config.yaml on the `live` profile; tests pair it with fake models."""
+def live_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
+    """The real config.yaml on the `live` profile; tests pair it with fake models.
+
+    It uses the `glm` model set, where the filler is a different model from the router and the
+    script writer, so each fake gets its own scripted replies (in the default `claude` set one
+    model serves every role: see tests/test_vision.py for that set). The router is always asked
+    (`features.filler_chooses_type` off): tests/test_filler_chooses.py covers the other path."""
+    monkeypatch.setenv("TUJIE_MODELS", "glm")
+    settings = load_settings(AGENT_DIR / "config.yaml")
+    features = settings.features.model_copy(update={"filler_chooses_type": False})
+    return _offline(settings.model_copy(update={"features": features}), "live")
+
+
+@pytest.fixture
+def claude_settings() -> Settings:
+    """The default model set (Claude through OpenDev) on the `live` profile."""
     return _offline(load_settings(AGENT_DIR / "config.yaml"), "live")
 
 

@@ -27,6 +27,9 @@ class Route:
     main_region: str | None = None
     needs_vision: bool = False
     reason: str = ""
+    choices: tuple[VisualTypeName, ...] = ()
+    """Non-empty: no router call, the filler picks the type from these in its own reply (and
+    `fill` sends `routed`); `visual_type` is then the fallback until it has."""
 
 
 @dataclass
@@ -35,7 +38,7 @@ class RequestContext:
 
     request_id: str
     request: ExplainRequest
-    default_language: Language = "zh"
+    default_language: Language = "en"
     followup: FollowupRequest | None = None
     """Set when this request follows up an earlier one (Example, a question, a language switch)."""
     previous_spec: Spec | None = None

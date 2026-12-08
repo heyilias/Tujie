@@ -5,16 +5,20 @@ import base64
 import binascii
 import hashlib
 
-from tujie_agent.anchors.normalize import normalize
 from tujie_agent.contracts import Region, RegionKind, Source
 from tujie_agent.pipeline.context import RequestContext
-from tujie_agent.pipeline.errors import OcrEmptyError, UnsupportedContentError
+from tujie_agent.pipeline.errors import OcrEmptyError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import ContentReader
 from tujie_agent.ports.ocr import BoxT, LayoutBlock, LayoutDetector, OcrEngine, OcrLine, RawRegion
-from tujie_agent.readers import compose_text, needs_vision, split_blocks
-from tujie_agent.readers.classify import classify
-from tujie_agent.readers.geometry import code_lines, join_paragraph, looks_like_table
+from tujie_agent.readers import compose_text, needs_vision, source_id, split_blocks
+from tujie_agent.readers.classify import classify, has_code_tokens, looks_like_ocr_equation
+from tujie_agent.readers.geometry import (
+    code_lines,
+    join_paragraph,
+    looks_like_table,
+    split_captions,
+)
 from tujie_agent.registry import Registry
 
 
@@ -31,10 +35,68 @@ def _reads_as_text(lines: list[OcrLine]) -> bool:
     return len(lines) >= 2 and chars >= 60 and chars / len(lines) >= 20
 
 
+FIGURE_TEXT_COVERAGE = 0.12
+"""With no layout model: a crop whose OCR lines cover less than this share of its area, in
+short pieces, is a figure (a chart's labels), not a passage of text."""
+FIGURE_MAX_LINE_CHARS = 25
+
+
+def _area(box: BoxT) -> int:
+    return max(0, box[2] - box[0]) * max(0, box[3] - box[1])
+
+
+def looks_like_figure(lines: list[OcrLine], crop: BoxT) -> bool:
+    """No text at all, or a little text in short pieces scattered over a large crop (axis
+    labels, a legend, tick values). A paragraph, a table or code fills its crop with lines."""
+    if not lines:
+        return True
+    area = _area(crop)
+    if area <= 0 or _reads_as_text(lines):
+        return False
+    covered = sum(_area(line.box) for line in lines) / area
+    per_line = sum(len(line.text.strip()) for line in lines) / len(lines)
+    return covered < FIGURE_TEXT_COVERAGE and per_line < FIGURE_MAX_LINE_CHARS
+
+
+PNG_SIGNATURE = bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10])
+
+
+def png_size(image: bytes) -> BoxT | None:
+    """(0, 0, width, height) from a PNG's header, or None if it is not a PNG."""
+    if len(image) < 24 or not image.startswith(PNG_SIGNATURE):
+        return None
+    return (0, 0, int.from_bytes(image[16:20], "big"), int.from_bytes(image[20:24], "big"))
+
+
+def _has_structure(lines: list[OcrLine]) -> bool:
+    """Sparse lines that are still a table (maybe captioned) or code (keywords and line endings,
+    not indentation: a chart's labels sit at different x positions too)."""
+    return looks_like_table(split_captions(lines)[1]) or has_code_tokens(code_lines(lines))
+
+
 def _classify_lines(lines: list[OcrLine]) -> RegionKind:
-    """Kind of a block from its OCR lines, rebuilt into rows with their indentation first: OCR
-    splits a code line into pieces, and indentation is a strong sign of code."""
-    return classify("\n".join(code_lines(lines)))
+    """Kind of a block from its OCR lines, rebuilt into rows. Indentation counts only when the
+    rows carry code tokens (keywords, C-style line endings): OCR splits a code line into pieces
+    and indentation is a strong sign of code, but an equation's pieces and a post's lines sit
+    at different x positions too. An equation OCR has mangled (its '=' or fraction lost) is
+    still a formula: `read_formula` then reads it from the crop."""
+    rows = code_lines(lines)
+    if not has_code_tokens(rows):
+        rows = [row.strip() for row in rows]
+    joined = "\n".join(rows)
+    kind = classify(joined)
+    if kind == "text" and looks_like_ocr_equation(joined):
+        return "formula"
+    return kind
+
+
+def _bounds(lines: list[OcrLine]) -> BoxT:
+    return (
+        min(x.box[0] for x in lines),
+        min(x.box[1] for x in lines),
+        max(x.box[2] for x in lines),
+        max(x.box[3] for x in lines),
+    )
 
 
 def _shift(box: BoxT, dx: int, dy: int) -> BoxT:
@@ -45,9 +107,12 @@ class IngestStep:
     """Builds the Source.
 
     - Clipboard text, when there is some: split into blocks, each tagged text / table / code /
-      formula, and read by the reader for its kind. Exact text beats OCR.
+      formula, and read by the reader for its kind. Exact text beats OCR; the crop, when it
+      comes too, is still OCR'd, only for the screen boxes of its lines (`ctx.ocr_lines`).
     - Otherwise the crop: local OCR for the lines, layout detection for the regions, each region
       read by the reader for its kind. Formula crops are kept (in memory) for `read_formula`.
+      Figures are kept with the labels found in them; a figure may have no text at all (the
+      filler then explains it from the picture, if its model can see).
     """
 
     name = "ingest"
@@ -81,6 +146,12 @@ class IngestStep:
                 RawRegion(kind=kind, box=rect, text=text) for kind, text in split_blocks(clipboard)
             ]
             origin = "clipboard"
+            if request.crop_png_base64 and self._ocr is not None:
+                # The clipboard is the better text; OCR of the crop (~0.25 s) only gives its
+                # lines screen boxes, so the glass can light up what an anchor quotes.
+                ctx.ocr_lines = await asyncio.to_thread(
+                    self._lines_for_boxes, request.crop_png_base64, rect
+                )
         elif request.crop_png_base64:
             raws = await asyncio.to_thread(
                 self._from_image, self._decode(request.crop_png_base64), rect
@@ -97,14 +168,13 @@ class IngestStep:
             if raw.image_png is not None and needs_vision(region):
                 ctx.crops[region.id] = raw.image_png
 
-        if regions and all(region.kind == "figure" for region in regions):
-            raise UnsupportedContentError("the selection is only a figure")
         text = clipboard if origin == "clipboard" else compose_text(regions, self._max_chars)
-        if not text.strip() and not ctx.crops:
+        has_figure = any(region.kind == "figure" for region in regions)
+        if not text.strip() and not ctx.crops and not has_figure:
             raise OcrEmptyError("no text found in the selection")
 
         ctx.source = Source(
-            source_id=hashlib.sha256(normalize(text).encode()).hexdigest(),
+            source_id=source_id(text, regions, request.crop_png_base64),
             origin=origin,
             text=text,
             regions=regions,
@@ -122,6 +192,16 @@ class IngestStep:
         except (binascii.Error, ValueError) as error:
             raise OcrEmptyError("the selection image could not be read") from error
 
+    def _lines_for_boxes(self, data: str, rect: BoxT) -> list[OcrLine]:
+        """OCR lines of the crop in screen pixels, for boxes only: a line the OCR misread is
+        not found in the clipboard text and gets no box. Never fails the request."""
+        assert self._ocr is not None
+        try:
+            lines = self._ocr.read_lines(base64.b64decode(data, validate=True))
+        except Exception:  # boxes are a nicety; the clipboard text is enough
+            return []
+        return [line.shifted(rect[0], rect[1]) for line in lines]
+
     def _from_image(self, image: bytes, rect: BoxT) -> list[RawRegion]:
         """Runs in a worker thread: OCR and layout detection are CPU-bound."""
         if self._ocr is None:
@@ -132,8 +212,12 @@ class IngestStep:
 
         blocks: list[LayoutBlock] = self._layout.detect(image) if self._layout else []
         if not blocks:
-            # No layout model: one region, its kind guessed from the text (code, table, ...).
-            kind = _classify_lines(lines) if lines else "text"
+            # No layout model: one region, its kind guessed from the text (code, table, ...);
+            # a crop with only a few short labels on it is a figure.
+            if looks_like_figure(lines, png_size(image) or full) and not _has_structure(lines):
+                kind: RegionKind = "figure"
+            else:
+                kind = _classify_lines(lines)
             blocks = [LayoutBlock(kind=kind, box=full)]
         blocks.sort(key=lambda b: (b.box[1], b.box[0]))
 
@@ -146,14 +230,27 @@ class IngestStep:
             ]
             used.update(mine)
             image_png = None
-            if block.kind == "formula" and self._layout is not None:
-                image_png = self._layout.crop(image, block.box)
+            if block.kind == "formula":
+                # The formula's own crop; with no layout model the whole selection is the formula.
+                image_png = self._layout.crop(image, block.box) if self._layout else image
             block_lines = [lines[i] for i in mine]
             kind = block.kind
             if kind == "figure" and _reads_as_text(block_lines):
                 kind = _classify_lines(block_lines)
-            if kind == "text" and looks_like_table(block_lines):
-                kind = "table"  # a table drawn without borders
+            if kind == "text":
+                above, grid, below = split_captions(block_lines)
+                if looks_like_table(grid):  # a table drawn without borders, maybe captioned
+                    parts: tuple[tuple[RegionKind, list[OcrLine]], ...] = (
+                        ("text", above),
+                        ("table", grid),
+                        ("text", below),
+                    )
+                    raws += [
+                        RawRegion(kind=part_kind, box=_bounds(part), lines=part)
+                        for part_kind, part in parts
+                        if part
+                    ]
+                    continue
             raws.append(
                 RawRegion(
                     kind=kind,

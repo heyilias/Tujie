@@ -17,14 +17,15 @@ from tujie_agent.ports.models import Completion, Message, StreamItem, Usage
 def _to_wire(message: Message) -> dict[str, Any]:
     if message.image_png_base64 is None:
         return {"role": message.role, "content": message.content}
+    # The image first, then the text about it: vision models (Claude included) answer better so.
     return {
         "role": message.role,
         "content": [
-            {"type": "text", "text": message.content},
             {
                 "type": "image_url",
                 "image_url": {"url": f"data:image/png;base64,{message.image_png_base64}"},
             },
+            {"type": "text", "text": message.content},
         ],
     }
 

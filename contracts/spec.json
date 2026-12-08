@@ -40,6 +40,7 @@
             { "$ref": "#/$defs/QuoteAnchor" },
             { "$ref": "#/$defs/CellAnchor" },
             { "$ref": "#/$defs/LinesAnchor" },
+            { "$ref": "#/$defs/BoxAnchor" },
             { "type": "null" }
           ],
           "default": null,
@@ -78,6 +79,21 @@
         "from_line": { "type": "integer", "minimum": 1 },
         "to_line": { "type": "integer", "minimum": 1 },
         "quote": { "type": "string" }
+      }
+    },
+    "BoxAnchor": {
+      "title": "BoxAnchor",
+      "description": "Part of a figure, chart or image in the selection (a curve, a panel, an axis): [x1, y1, x2, y2] in pixels of the selection's crop, origin top left. Only on a figure region; the checker turns it into a screen box in the grounding.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["box"],
+      "properties": {
+        "box": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4
+        }
       }
     },
     "GlossaryEntry": {

@@ -1,16 +1,14 @@
 from __future__ import annotations
 
 import base64
-import hashlib
 
-from tujie_agent.anchors.normalize import normalize
 from tujie_agent.gateway import ModelGateway
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import ModelTimeoutError, ModelUnavailableError, OcrEmptyError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.ports.models import Message
-from tujie_agent.readers import compose_text
+from tujie_agent.readers import compose_text, source_id
 
 
 def clean_latex(reply: str) -> str:
@@ -68,6 +66,6 @@ class ReadFormulaStep:
         ctx.crops.clear()  # images are dropped as soon as they are read
         if changed:
             source.text = compose_text(source.regions, self._max_chars)
-            source.source_id = hashlib.sha256(normalize(source.text).encode()).hexdigest()
-        if not source.text.strip():
+            source.source_id = source_id(source.text, source.regions, ctx.request.crop_png_base64)
+        if not source.text.strip() and not any(r.kind == "figure" for r in source.regions):
             raise OcrEmptyError("no text found in the selection")

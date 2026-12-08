@@ -117,7 +117,7 @@ async def test_a_selection_is_routed_filled_streamed_checked_narrated_and_rememb
     assert clip is not None and clip[1] == "audio/wav"
     assert tts.calls[:2] == [
         ("dot product of the query with each key", "en"),
-        ("why step 1 matters", "zh"),
+        ("why step 1 matters", "en"),  # no question: English
     ]
 
     traces = {e.step: e for e in recorder.events if isinstance(e, TraceEvent)}
@@ -302,7 +302,7 @@ async def test_ocr_ingest_reads_text_table_and_formula_regions(live_settings: Se
     assert table.cells[1][1].box == [1200, 590, 1250, 610]  # moved to screen pixels
     assert source.regions[2].latex == "E = mc^2"
     assert "E = mc^2" in source.text
-    assert source.regions[3].supported is False
+    assert source.regions[3].supported is True  # figures are kept, to be explained
     sent = clients[vision].calls[0][-1]
     assert sent.image_png_base64 == base64.b64encode(b"crop:0,140,400,190").decode()
     assert ctx.crops == {}  # images are dropped once read
@@ -339,9 +339,12 @@ async def test_a_chart_with_short_labels_stays_a_figure(live_settings: Settings)
     request = ExplainRequest(
         screen_rect=[0, 0, 400, 300], crop_png_base64=base64.b64encode(b"png").decode()
     )
-    recorder, _ = await _run(container, request)
-    last = recorder.events[-1]
-    assert last.event == "error" and last.code == "unsupported_content"
+    recorder, ctx = await _run(container, request)
+    assert ctx.source is not None
+    [figure] = ctx.source.regions
+    assert (figure.kind, figure.supported, figure.text) == ("figure", True, "Accuracy Epoch")
+    # The router is down here: a figure gets the figure visual by default.
+    assert _routed(recorder).visual_type == "figure"
 
 
 async def test_without_ocr_an_image_only_selection_says_so(live_settings: Settings) -> None:

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 
-from tujie_agent.adapters.models import OpenAICompatibleClient
+from tujie_agent.adapters.models import OpenAICompatibleClient, with_capabilities
 from tujie_agent.adapters.ocr import (
     PaddleLayoutDetector,
     PaddleOcrEngine,
@@ -230,7 +230,11 @@ def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGat
         clients: list[ModelClient] = [
             CostingClient(
                 RetryingClient(
-                    TimeoutClient(client_factory(choice), first_token_s), retry_timeouts=False
+                    TimeoutClient(
+                        with_capabilities(client_factory(choice), vision=choice.vision),
+                        first_token_s,
+                    ),
+                    retry_timeouts=False,
                 ),
                 prices,
             )
@@ -292,7 +296,14 @@ def build_container(
         router_budget_s=settings.routing.router_budget_s,
         fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,
         gateway=gateway,
-        prompts=PromptLibrary(fixtures_dir=settings.resolve_path(fixtures) if fixtures else None),
+        prompts=PromptLibrary(
+            fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,
+            version=settings.prompts.version,
+            pinned=settings.prompts.pinned,
+        ),
+        # The filler is sent the selection's picture only if its first model can see it.
+        crop_to_filler=settings.features.crop_to_filler and settings.roles["filler"][0].vision,
+        filler_chooses_type=settings.features.filler_chooses_type,
         ocr=used.ocr,
         layout=used.layout,
         tts=used.tts,

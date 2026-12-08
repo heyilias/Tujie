@@ -24,12 +24,22 @@ features:
   example_button: true
   glossary: true
   trace_panel: true
+  crop_to_filler: true # the filler also sees the selection's picture, if its model has `vision: true`
+  filler_chooses_type: true # text selections: no router call, the filler picks the type itself
 
 visuals:
   # Only types that have an agent module AND a renderer. text_card must stay: it is the fallback.
-  enabled: [flow, formula, stepper, concept_map, timeline, comparison, table, code_trace, text_card]
+  enabled:
+    [flow, formula, stepper, concept_map, timeline, comparison, table, code_trace, text_card, figure]
 
-default_language: zh # overridden by the first-run choice in the app
+# English unless the question is asked in Chinese (or the user switches). Technical terms stay
+# in English either way. The app's first-run choice is sent as language_override.
+default_language: en
+
+# Which prompt files run: prompts/<name>.<version>.md (v1 files are kept for the eval).
+prompts:
+  version: v2
+  pinned: { formula_reader: v1 } # no v2: it only transcribes LaTeX
 
 grounding:
   fuzzy_threshold: 90
@@ -103,17 +113,47 @@ providers:
     api_key_env: ZHIPU_API_KEY
 
 # Which model set serves the roles. Env TUJIE_MODELS overrides it.
-# `glm` is for testing only, with one key (ZHIPU_API_KEY); `production` is the real set.
-models: glm
+# `claude` (the default) is Claude through OpenDev (OPENDEV_BASE_URL, OPENDEV_API_KEY), falling
+# back to GLM / Qwen. `glm` is for testing with one key (ZHIPU_API_KEY). With no key at all the
+# agent still starts, and every selection is shown as a grounded text card.
+models: claude
 
 # Time limits for one model set that replace those in timeouts_s.
 # GLM answers the router in 3-5 s (measured), so its 3 s budget always timed out.
 model_set_timeouts_s:
   glm:
     router: 8
+  claude: # sonnet-4-6: ~2.1 s to the first token (3.1 s with an image), then the reply
+    router: 6
+    filler: 12 # the repair call, not streamed, with the crop
+    vision: 10 # read_formula: LaTeX of a formula crop
 
 # Each role is a fallback chain: the first model is tried first.
+# `vision: true` marks a model that can see images: only those are sent the selection's picture
+# (a text-only fallback gets the same request without it). Every `vision` role model needs it.
 model_sets:
+  claude: # OpenDev serves Claude over the OpenAI-compatible API (OPENDEV_BASE_URL ends in /v1)
+    # Measured on OpenDev (Dec 2026): claude-sonnet-4-6 streams, first token ~2.1 s (3.1 s with
+    # an image). claude-opus-5-5 is slower and the proxy buffers its reply (no partial drawing),
+    # so it is only the second link. claude-haiku-5-5 is not offered; haiku-4-5 kept failing.
+    router:
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: zhipu, model: glm-4-flash }
+      - { provider: bailian, model: qwen-turbo }
+    filler:
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev, model: claude-opus-5-5, vision: true }
+      - { provider: zhipu, model: glm-4-plus }
+      - { provider: bailian, model: qwen-max }
+    vision:
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev, model: claude-opus-5-5, vision: true }
+      - { provider: zhipu, model: glm-4v-flash, vision: true }
+      - { provider: bailian, model: qwen-vl-plus, vision: true }
+    narrator:
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: zhipu, model: glm-4-flash }
+      - { provider: bailian, model: qwen-turbo }
   # ZHIPU_MODEL in .env, when set, replaces the models marked `model_env: ZHIPU_MODEL` below.
   # Vision keeps glm-4v-flash and the backup filler keeps glm-4-flash. A model missing from
   # prices_cny_per_million is counted as free in the trace panel: add its price there.
@@ -124,7 +164,7 @@ model_sets:
       - { provider: zhipu, model: glm-4-plus, model_env: ZHIPU_MODEL }
       - { provider: zhipu, model: glm-4-flash }
     vision:
-      - { provider: zhipu, model: glm-4v-flash }
+      - { provider: zhipu, model: glm-4v-flash, vision: true }
     narrator:
       - { provider: zhipu, model: glm-4-flash, model_env: ZHIPU_MODEL }
   production: # the OpenDev id for Sonnet may differ: check the provider's model list
@@ -132,24 +172,27 @@ model_sets:
       - { provider: bailian, model: qwen-turbo }
       - { provider: bailian, model: qwen-plus }
     filler:
-      - { provider: opendev, model: claude-sonnet-5-5 }
+      - { provider: opendev, model: claude-sonnet-5-5, vision: true }
       - { provider: bailian, model: qwen-max }
     vision:
-      - { provider: bailian, model: qwen-vl-plus }
-      - { provider: opendev, model: claude-sonnet-5-5 }
+      - { provider: bailian, model: qwen-vl-plus, vision: true }
+      - { provider: opendev, model: claude-sonnet-5-5, vision: true }
     narrator:
       - { provider: bailian, model: qwen-turbo }
       - { provider: bailian, model: qwen-plus }
 
 # CNY per million tokens: [input, output]. Mainland-China list prices as of late 2026 (Bailian),
-# and Anthropic's USD 3 / 15 at 7.2 CNY per USD for Sonnet. Verify before quoting them in the demo:
-# https://help.aliyun.com/zh/model-studio/model-pricing and the OpenDev price page.
+# and Anthropic's list prices at 7.2 CNY per USD for Claude (Sonnet 4.6 USD 3 / 15, Opus 5.5
+# USD 4 / 20, Sonnet 5.5 USD 2 / 10). OpenDev may charge differently. Verify before quoting
+# them in the demo: https://help.aliyun.com/zh/model-studio/model-pricing and the OpenDev page.
 prices_cny_per_million:
   qwen-turbo: [0.3, 0.6]
   qwen-plus: [0.8, 2.0]
   qwen-max: [2.4, 9.6]
   qwen-vl-plus: [1.5, 4.5]
-  claude-sonnet-5-5: [21.6, 108.0]
+  claude-sonnet-4-6: [21.6, 108.0]
+  claude-opus-5-5: [28.8, 144.0] # verify on OpenDev
+  claude-sonnet-5-5: [14.4, 72.0] # verify on OpenDev
   # GLM test set: list prices to verify on the BigModel price page (flash models have been free).
   glm-4-flash: [0, 0]
   glm-4v-flash: [0, 0]

@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "type": "table",
+  "language": "en",
+  "title": "Every part earns its place",
+  "summary": "Removing any component lowers BLEU at the same model size, so the gains come from the design, not from extra parameters. Positional encoding matters most.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Metric: BLEU, higher better",
+      "kind": "source",
+      "anchor": { "region": "r2", "row": 0, "col": 1, "value": "BLEU" }
+    },
+    {
+      "id": "e2",
+      "label": "Full model: the best",
+      "kind": "source",
+      "anchor": { "region": "r2", "row": 1, "col": 1, "value": "27.3" }
+    },
+    {
+      "id": "e3",
+      "label": "No positions: biggest drop",
+      "kind": "source",
+      "anchor": { "region": "r2", "row": 4, "col": 1, "value": "24.8" }
+    },
+    {
+      "id": "e4",
+      "label": "No scaling also hurts",
+      "kind": "source",
+      "anchor": { "region": "r2", "row": 2, "col": 1, "value": "25.9" }
+    },
+    {
+      "id": "e5",
+      "label": "Same size everywhere",
+      "kind": "source",
+      "anchor": { "region": "r2", "row": 1, "col": 2, "value": "65M" }
+    },
+    {
+      "id": "e6",
+      "label": "Positions worth 2.5 BLEU",
+      "kind": "added"
+    }
+  ],
+  "glossary": [
+    { "en": "ablation study", "zh": "消融实验" },
+    { "en": "BLEU", "zh": "BLEU 翻译评分" },
+    { "en": "positional encoding", "zh": "位置编码" }
+  ],
+  "body": {
+    "region": "r2",
+    "header_rows": 1,
+    "focus": [
+      { "element_id": "e1", "cells": [[0, 1]] },
+      { "element_id": "e2", "cells": [[1, 0], [1, 1]] },
+      { "element_id": "e3", "cells": [[4, 0], [4, 1]] },
+      { "element_id": "e4", "cells": [[2, 0], [2, 1]] },
+      { "element_id": "e5", "cells": [[1, 2], [2, 2], [3, 2], [4, 2]] }
+    ],
+    "insights": ["e6"]
+  }
+}

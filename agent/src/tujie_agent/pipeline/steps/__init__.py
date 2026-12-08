@@ -57,6 +57,10 @@ class StepDeps:
     repair_budget_s: float = 20.0
     skip_router_for: frozenset[str] = frozenset()
     router_budget_s: float | None = None
+    crop_to_filler: bool = False
+    """The filler's first model can see images: it is sent the selection's picture too."""
+    filler_chooses_type: bool = False
+    """A text selection skips the router: the filler chooses the type as it writes the spec."""
 
     @property
     def checker(self) -> SpecChecker:
@@ -73,6 +77,7 @@ class StepDeps:
             self.need(self.prompts, "prompts"),
             self.visuals,
             self.source_chars,
+            sees_images=self.crop_to_filler,
         )
 
 
@@ -99,6 +104,7 @@ def build_step_registry() -> Registry[str, StepFactory]:
             d.source_chars,
             d.skip_router_for,
             d.router_budget_s,
+            filler_chooses_type=d.filler_chooses_type,
         ),
     )
     registry.register("cache", lambda d: CacheLookupStep(d.need(d.cache, "a cache repo")))

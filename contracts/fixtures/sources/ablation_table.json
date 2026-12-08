@@ -1,0 +1,28 @@
+{
+  "source_id": "fixture-ablation",
+  "origin": "clipboard",
+  "text": "Table 3: Ablation study on the development set (BLEU, higher is better).\n\nVariant\tBLEU\tParams\nFull model\t27.3\t65M\nno 1/√d_k scaling\t25.9\t65M\nsingle head\t26.1\t65M\nno positional encoding\t24.8\t65M",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "text",
+      "box": [420, 240, 1020, 470],
+      "text": "Table 3: Ablation study on the development set (BLEU, higher is better)."
+    },
+    {
+      "id": "r2",
+      "kind": "table",
+      "box": [420, 240, 1020, 470],
+      "text": "Variant\tBLEU\tParams\nFull model\t27.3\t65M\nno 1/√d_k scaling\t25.9\t65M\nsingle head\t26.1\t65M\nno positional encoding\t24.8\t65M",
+      "cells": [
+        [{ "text": "Variant" }, { "text": "BLEU" }, { "text": "Params" }],
+        [{ "text": "Full model" }, { "text": "27.3" }, { "text": "65M" }],
+        [{ "text": "no 1/√d_k scaling" }, { "text": "25.9" }, { "text": "65M" }],
+        [{ "text": "single head" }, { "text": "26.1" }, { "text": "65M" }],
+        [{ "text": "no positional encoding" }, { "text": "24.8" }, { "text": "65M" }]
+      ]
+    }
+  ],
+  "screen_rect": [420, 240, 1020, 470],
+  "document_id": "fixture-paper"
+}

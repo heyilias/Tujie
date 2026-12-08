@@ -1,5 +1,6 @@
-"""How a Source is shown to a model: trimmed, with region ids, table cell indices and numbered
-code lines, so the model can write `cell` and `lines` anchors that point at real places."""
+"""How a Source is shown to a model: trimmed, with region ids, table cell indices, numbered
+code lines and figure boxes, so the model can write `cell`, `lines` and `box` anchors that point
+at real places."""
 
 from __future__ import annotations
 
@@ -13,7 +14,12 @@ def source_view(source: Source, max_chars: int) -> dict[str, Any]:
     for region in source.regions:
         item: dict[str, Any] = {"id": region.id, "kind": region.kind}
         if region.kind == "figure":
-            item["supported"] = False
+            # Where the figure is in the picture (box anchors use these pixels), and its labels.
+            left, top = source.screen_rect[0], source.screen_rect[1]
+            x1, y1, x2, y2 = region.box
+            item["box_in_image"] = [x1 - left, y1 - top, x2 - left, y2 - top]
+            if region.text:
+                item["labels"] = region.text
         elif region.kind == "table" and region.cells:
             item["rows"] = [
                 {"row": r, "cells": [cell.text for cell in row]}

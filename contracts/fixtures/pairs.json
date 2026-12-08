@@ -10,6 +10,9 @@
     "timeline_ml_history.json": "ml_history.json",
     "comparison_tcp_udp.json": "tcp_vs_udp.json",
     "table_results.json": "results_table.json",
-    "code_trace_softmax.json": "softmax_code.json"
+    "code_trace_softmax.json": "softmax_code.json",
+    "concept_map_attention_equation.json": "attention_equation.json",
+    "table_ablation.json": "ablation_table.json",
+    "figure_loss_curve.json": "loss_curve_figure.json"
   }
 }

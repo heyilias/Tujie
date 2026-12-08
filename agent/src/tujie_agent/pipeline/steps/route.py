@@ -32,7 +32,7 @@ DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
     "code": "code_trace",
     "formula": "formula",
     "text": "text_card",
-    "figure": "text_card",
+    "figure": "figure",
 }
 VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
 # Text around the main region (a caption, a label) that still leaves the choice obvious.
@@ -55,8 +55,9 @@ def main_region(source: Source, wanted: str | None) -> str | None:
     supported = [r for r in source.regions if r.supported is not False]
     if wanted and any(r.id == wanted for r in supported):
         return wanted
-    # The first table / code / formula region is usually what was selected for; else text.
-    for kind in ("table", "code", "formula", "text"):
+    # The first table / code / formula / figure region is usually what was selected for; else
+    # text (a figure's caption is text around the figure).
+    for kind in ("table", "code", "formula", "figure", "text"):
         for region in supported:
             if region.kind == kind:
                 return region.id
@@ -88,8 +89,12 @@ class RouteStep:
 
     No router call when the answer is obvious: a selection that is mostly one table, code or
     formula region (config `routing.skip_router_for`) with no question gets that kind's type.
-    Text always goes to the router. The router role as a whole gets `router_budget_s`, then the
+    Text goes to the router (unless `filler_chooses_type`, below). The router role as a whole
+    gets `router_budget_s`, then the
     kind's type is used: `routed` (the app's first sign of progress) never waits long.
+
+    With `filler_chooses_type`, a text selection skips the router: the filler chooses the type
+    in the same call that writes the spec (one model call instead of two).
 
     Follow-ups: Example and language switch keep the previous type (no router call); a question
     re-routes with the previous spec as context.
@@ -107,6 +112,8 @@ class RouteStep:
         max_chars: int,
         skip_router_for: Collection[str] = (),
         router_budget_s: float | None = None,
+        *,
+        filler_chooses_type: bool = False,
     ) -> None:
         self._gateway = gateway
         self._prompts = prompts
@@ -116,6 +123,16 @@ class RouteStep:
         self._max_chars = max_chars
         self._skip_kinds = frozenset(skip_router_for)
         self._budget_s = router_budget_s
+        self._filler_chooses = filler_chooses_type
+
+    def filler_choices(self, ctx: RequestContext, kind: RegionKind) -> tuple[VisualTypeName, ...]:
+        """The types the filler may choose from itself (config `features.filler_chooses_type`):
+        a text selection's, on a first request (a follow-up has a previous type to keep or
+        re-route from). Empty means: ask the router."""
+        if not self._filler_chooses or kind != "text" or ctx.previous_spec is not None:
+            return ()
+        choices = tuple(t for t in get_args(VisualTypeName) if self._allowed(t, kind))
+        return choices if len(choices) > 1 else ()
 
     def _allowed(self, visual_type: str, kind: RegionKind) -> bool:
         return (
@@ -158,6 +175,16 @@ class RouteStep:
                 reason=f"{obvious} region, no question",
             )
             ctx.notes.append(f"no router call: a {obvious} region")
+        elif choices := self.filler_choices(ctx, kind):
+            ctx.route = Route(
+                visual_type=self._default(kind),
+                language=language,
+                main_region=region_id,
+                reason="the filler chooses the type",
+                choices=choices,
+            )
+            ctx.notes.append("no router call: the filler chooses the type")
+            return  # `fill` sends `routed` as soon as the type is in its reply
         else:
             ctx.route = await self._ask_router(ctx, source, language, region_id, kind)
 

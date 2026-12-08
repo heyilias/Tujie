@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "type": "figure",
+  "language": "en",
+  "title": "Transformer learns faster, and better",
+  "summary": "Two training curves on one plot: the Transformer's validation loss falls below the LSTM's early and stays lower, so it reaches a better model in fewer steps.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "y: validation loss",
+      "kind": "source",
+      "anchor": { "quote": "Validation loss" }
+    },
+    {
+      "id": "e2",
+      "label": "x: training steps",
+      "kind": "source",
+      "anchor": { "quote": "Training steps (k)" }
+    },
+    {
+      "id": "e3",
+      "label": "Transformer curve",
+      "kind": "source",
+      "anchor": { "box": [90, 70, 610, 340] }
+    },
+    {
+      "id": "e4",
+      "label": "LSTM baseline curve",
+      "kind": "source",
+      "anchor": { "box": [90, 40, 610, 250] }
+    },
+    {
+      "id": "e5",
+      "label": "Gap opens early",
+      "kind": "source",
+      "anchor": { "box": [110, 110, 300, 300] }
+    },
+    {
+      "id": "e6",
+      "label": "Lower loss, fewer steps",
+      "kind": "source",
+      "anchor": { "quote": "reaches a lower loss than the LSTM baseline in fewer steps" }
+    }
+  ],
+  "glossary": [
+    { "en": "validation loss", "zh": "验证集损失" },
+    { "en": "baseline", "zh": "基线模型" }
+  ],
+  "body": {
+    "region": "r1",
+    "figure_kind": "line_chart",
+    "callouts": [
+      { "element_id": "e1", "role": "axis" },
+      { "element_id": "e2", "role": "axis" },
+      { "element_id": "e3", "role": "series" },
+      { "element_id": "e4", "role": "series" },
+      { "element_id": "e5", "role": "trend" }
+    ],
+    "takeaway": "e6"
+  }
+}

@@ -25,7 +25,11 @@
         "kind": { "$ref": "common.json#/$defs/RegionKind" },
         "box": { "$ref": "common.json#/$defs/Box" },
         "supported": { "type": "boolean", "default": true },
-        "text": { "type": ["string", "null"], "default": null },
+        "text": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "The region's words. For a figure: the labels OCR found in it (axes, legend, caption), if any."
+        },
         "latex": { "type": ["string", "null"], "default": null },
         "cells": {
           "type": ["array", "null"],

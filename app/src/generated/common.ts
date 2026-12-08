@@ -20,7 +20,16 @@ export type Box = [number, number, number, number];
  * via the `definition` "VisualTypeName".
  */
 export type VisualTypeName =
-  "flow" | "formula" | "stepper" | "concept_map" | "timeline" | "comparison" | "table" | "code_trace" | "text_card";
+  | "flow"
+  | "formula"
+  | "stepper"
+  | "concept_map"
+  | "timeline"
+  | "comparison"
+  | "table"
+  | "code_trace"
+  | "text_card"
+  | "figure";
 /**
  * This interface was referenced by `Common`'s JSON-Schema
  * via the `definition` "RegionKind".

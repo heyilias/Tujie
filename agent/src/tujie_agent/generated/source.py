@@ -29,6 +29,9 @@ class Region(BaseModel):
     """
     supported: bool | None = True
     text: str | None = None
+    """
+    The region's words. For a figure: the labels OCR found in it (axes, legend, caption), if any.
+    """
     latex: str | None = None
     cells: list[list[Cell]] | None = None
     lines: list[str] | None = None
