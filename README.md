@@ -1,62 +1,55 @@
 # 图解 TuJie
 
-**Select anything on your screen. TuJie draws the explanation.**
+**Select a part of a paper. TuJie explains it right there, on glass, in step with a voice.**
 
-框选屏幕上任何看不懂的内容，图解把它画给你看、讲给你听。
+框选论文里看不懂的一段，图解就在原处的玻璃板上边画边讲。
 
 > Entry for **浦客松 Pukesong 2026** (Agent track) · Status: in development
 
 ---
 
-## The problem
+## Who it is for
 
-Chinese university students read English textbooks, lecture slides and papers every day. They face two barriers at once: the language and the concept. Translation tools fix the words, and chat assistants answer in more text, but a dense paragraph or formula is still hard to *see*.
+Graduate students reading papers: the dense paragraph in the method section, the loss function, the results table, the figure, the code in the appendix. It works the same on blogs, documentation and social-media posts, in any app on your screen.
 
-## What TuJie does
+Translation tools fix the words and chat assistants answer with more text in another window. TuJie explains the thing *where you are reading it*, the way a good TA would at a whiteboard: intuition first, then the mechanism, then why it matters.
 
-1. Press `Ctrl+Shift+E` and drag a box around a paragraph, formula, table or piece of code.
-2. TuJie draws the concept right next to it: a flow, a formula you can play with, a concept map.
-3. It explains by voice, in Chinese or English.
-4. Hover any part of the drawing and the sentence it came from lights up on screen.
+## What it does
 
-No chat window, no copy-paste, no leaving the page you're reading.
+1. Press `Ctrl+Shift+E` and drag a box around a paragraph, an equation, a table or some code.
+2. A pane of glass settles over that region. The explanation draws itself on it stroke by stroke, in step with a voice, like the IBM Technology lightboard videos, while the words it is talking about glow through the glass.
+3. Want more? A button on the board pops out the side panel with details, the glossary, the trace and typed or spoken follow-ups.
 
-## Features
+No chat window, no copy-paste, no leaving the page.
 
-### Visual-first explanations
+> **The glass board is in progress on `feat/glass-board`.** Today's build already draws on a click-through glass layer over the real page (underlines, word marks and handwritten notes, timed to the voice), and shows the diagram in the side panel next to the selection. Drawing the diagram itself on the board over the selection, and the board's pop-out button, are the work of this sprint.
 
-TuJie identifies what you selected and picks the visual that fits it:
+## The grounding promise
+
+Every box, label and arrow TuJie draws points to something in your selection: a quote, a table cell or a range of code lines. Hover it and that spot lights up on the page. A checking step rejects anything with no source in the selection and regenerates it, so TuJie doesn't make things up. Table values and code lines are read from the page, never rewritten by the model.
+
+## Language
+
+English by default. Explanations follow the language you ask in: ask "what does this term do?" and it answers in English, ask "这一项是什么意思？" and it answers in Chinese. Technical terms always stay in English, so you learn the vocabulary of your field. The first-run picker preselects English, with Chinese one click away, and the tray menu switches at any time.
+
+## What it draws
+
+TuJie identifies what you selected and picks the visual that fits:
 
 | You select… | TuJie draws… |
 |---|---|
-| A process ("first… then…") | A step-by-step flow, animated in sync with the narration |
-| A formula | A playground: a slider per variable and a live graph |
+| A process ("first… then…") | A step-by-step flow, revealed in step with the narration |
+| An equation | A playground: a slider per variable and a live graph |
 | A table | The table redrawn with the key cells highlighted and the trend explained |
-| Code (Python, Java, C/C++) | A line-by-line walkthrough showing example variable values at each step |
+| Code (Python, Java, C/C++) | A line-by-line walkthrough with example values at each step |
 | An algorithm described in text | A step-through showing the state at each step |
-| A list of related terms | A concept map |
+| Related terms | A concept map |
 | A history or sequence of events | A timeline |
-| "X vs Y" | A side-by-side comparison card |
+| "X vs Y" | A side-by-side comparison |
 
-### Every part traced to the source
+Anything else gets a text card of the key points, still grounded in the selection. Figures and charts are in progress.
 
-Each box, label and arrow in a drawing is linked to where it came from: a phrase, a table cell or a range of code lines. Hovering it highlights that spot on screen. A checking step rejects anything with no source in the selection, so TuJie doesn't make things up. Table values and code lines are read directly from the page, never rewritten by the AI.
-
-### Your language, with voice
-
-- Explanations in **Chinese or English**, spoken aloud. You pick the default language on first launch.
-- Ask by typing, or press `Ctrl+Shift+Space`, speak, and press it again to send.
-- TuJie answers in the language you ask in ("explain this paragraph" → English, "解释一下这段" → Chinese), and a manual switch overrides it.
-- English technical terms stay visible in both modes (attention 注意力), so you learn the vocabulary you'll be tested on.
-
-### A glossary for each document
-
-Every selection adds its key terms to a bilingual glossary for that document (attention ↔ 注意力). The glossary can be exported as notes.
-
-### Follow-ups on every drawing
-
-- **举个例子 / Example:** adds a concrete worked example, drawn dashed so you can tell it apart from the page.
-- **Ask anything:** type or say a follow-up question ("simpler please", "why the square root?") and TuJie redraws its answer.
+Every selection also adds its key terms to a glossary for that document (attention ↔ 注意力), which exports as Markdown notes. Follow-ups work on every drawing: *Example* adds a worked example (drawn dashed, so you can tell it apart from the page), and you can type or say a question ("simpler please", "why the square root?").
 
 ## How it works
 
@@ -64,67 +57,69 @@ Every selection adds its key terms to a bilingual glossary for that document (at
 Hotkey + selected region
         │
         ▼
- 1. Capture   only the selected box, nothing else on screen
- 2. Read      split into text / formula / table / code; all read locally,
+ 1. Capture   only the selected box; the selected text too, when the app allows a safe copy
+ 2. Read      split into text / formula / table / code, read locally;
               a vision model only for formulas that can't be read as text
- 3. Plan      a small model decides which visual type fits
- 4. Fill      a stronger model fills that visual's JSON spec, linking every part to its source
- 5. Check     parts with no matching phrase, cell or code line are rejected and regenerated
- 6. Draw      tested templates render the spec; synced voice narration plays
- 7. Remember  new terms are added to the document's glossary
+ 3. Route     a fast model picks the visual type
+ 4. Fill      the main model fills that visual's JSON spec, linking every part to its source
+ 5. Check     parts with no matching quote, cell or code line are rejected and regenerated
+ 6. Narrate   a script per element, spoken; the audio playhead is the one clock for the drawing
+ 7. Remember  new terms go into the document's glossary
 ```
 
-The model never writes drawing code directly. It fills a structured spec, and TuJie's own templates draw it, so drawings render reliably.
-
-### Cost control
-
-- Text, tables and code are read locally at no cost.
-- A small, cheap model handles routing; the stronger model is called once per selection.
-- Results are cached, so the same text never costs twice.
-- The cost of each query is shown on screen.
-
-## Privacy
-
-- TuJie captures the screen **only when you press the hotkey**, and **only the box you select**.
-- The captured image is discarded after reading; nothing is stored on a server.
-- It never connects to school systems or collects personal data.
-
-## Tech stack (planned)
+The model never writes drawing code. It fills a structured spec (`contracts/`), and TuJie's own tested templates draw it, so drawings render reliably.
 
 | Part | Tools |
 |---|---|
-| Desktop overlay | Electron: transparent always-on-top window, global hotkey |
-| Text, tables and layout | Windows' built-in OCR, running locally (~0.1 s); PaddleOCR with PP-DocLayout as an option |
-| Code | Clipboard or local OCR; Pygments to detect the language |
-| Formulas | sympy; Qwen-VL via API only when needed |
-| Explanations (main model) | Claude Sonnet 5.5 |
-| Planning and narration (fast model) | Qwen turbo |
-| Drawing | React + SVG templates; graph layout for flows and maps; a plotting library for formulas; animation for step-throughs |
-| Voice | CosyVoice (Chinese and English) |
-| Voice input | Qwen ASR (qwen3-asr-flash, Bailian), push-to-talk |
-| Memory | Local SQLite glossary per document |
+| Desktop app | Electron + React + SVG: global hotkey, frozen-screen selection, click-through glass layer |
+| Reading the page | Windows' built-in OCR, locally (~0.1 s); PaddleOCR with PP-DocLayout as an option |
+| Models | Claude through OpenDev (an OpenAI-compatible endpoint); a one-key GLM set for testing |
+| Voice | Windows' installed voices by default, with word timings; CosyVoice (Bailian) optional; Qwen ASR for push-to-talk |
+| Memory | A local SQLite glossary and cache |
 
 No GPU required.
 
-## Scope for the hackathon
+## Privacy
 
-- Windows; PDFs and web pages
-- Paragraphs, formulas, tables and code (figures and charts come later)
-- Chinese and English
-- Eight visual types, each tested on real samples
+- TuJie captures the screen **only when you press the hotkey**, and sends **only the box you select**.
+- To read exact text it presses Ctrl+C in the app in front and then puts your clipboard back. It never does this in terminals, IDEs with a terminal pane, or remote-desktop and VM windows, where Ctrl+C would interrupt a program (the list is `clipboardProbe.skipProcesses` in `app/config.json`); there it reads the crop with OCR instead.
+- The captured image is discarded after reading; only extracted text is cached, on your computer.
 
 ## Getting started (development)
 
-Needs Python 3.11+ with [uv](https://docs.astral.sh/uv/), Node 22+ and npm, on Windows.
+You need Windows 10 or 11 and:
+
+- **Node 22 LTS** (`.nvmrc`). With [nvm-windows](https://github.com/coreybutler/nvm-windows): `nvm install 22; nvm use 22`. Newer Node breaks Electron 33's installer: it exits without an error but leaves no `electron.exe`.
+- **[uv](https://docs.astral.sh/uv/)**. You don't need to install Python: uv picks Python 3.12 from `agent/.python-version` and downloads it if needed.
 
 ```powershell
-copy .env.example .env          # then fill in TUJIE_TOKEN and the API keys
-cd agent; uv sync; cd ..              # add --extra ocr only to use PaddleOCR instead of Windows OCR
-cd app; npm install; cd ..
-python scripts/codegen.py       # contracts/ → Python + TypeScript types
+copy .env.example .env                 # set TUJIE_TOKEN (any long random string)
+cd agent; uv sync --frozen; cd ..      # add --extra ocr only to use PaddleOCR instead of Windows OCR
+cd app; npm ci; npm run doctor; cd ..  # doctor checks that the Electron binary really installed
 ```
 
-Run the two processes in two terminals:
+If `npm run doctor` reports that `electron.exe` is missing, it prints the fix: switch to Node 22, then `node node_modules\electron\install.js` in `app/`. If the Electron download is slow, set `$env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"` first (npm packages already come from npmmirror, see `app/.npmrc`).
+
+If `uv sync` fails with an error about a Python "minor version link", give uv the interpreter's full path (`uv python list --only-installed` shows it):
+
+```powershell
+cd agent; uv sync --frozen --python $env:APPDATA\uv\python\cpython-3.12.15-windows-x86_64-none\python.exe
+```
+
+### Model keys
+
+Live runs use Claude through **OpenDev**. Put its OpenAI-compatible base URL and your key in the repo-root `.env` (git-ignored; never commit it):
+
+```
+OPENDEV_BASE_URL=...   # from the OpenDev docs
+OPENDEV_API_KEY=...
+```
+
+`models:` in `agent/config.yaml` picks which model set serves each role (or set `TUJIE_MODELS` for one run). The `glm` set is for testing with a single `ZHIPU_API_KEY`. `DASHSCOPE_API_KEY` (Bailian) is needed only for push-to-talk (Qwen ASR), CosyVoice and any Bailian model in the chosen set. With no keys at all, use the offline demos below.
+
+### Run
+
+Two terminals:
 
 ```powershell
 cd agent; uv run python -m tujie_agent
@@ -134,19 +129,23 @@ cd agent; uv run python -m tujie_agent
 cd app; npm run dev
 ```
 
-On first launch the panel asks for your language. Then press `Ctrl+Shift+E`, drag a box around some text, and the panel shows the drawing. TuJie keeps running in the tray; quit it from the tray menu.
+On first launch the panel asks for your language (English is preselected). Then press `Ctrl+Shift+E`, drag a box around some text, and TuJie explains it. TuJie keeps running in the tray; quit it from the tray menu. `npm run build` then `npm start` runs the built app instead of the dev server.
 
-The agent runs the `live` pipeline (models, OCR, voice) from `agent/config.yaml`. Without keys or network it still answers, with a text card of the selection's key points. To demo fully offline, run it on the fixture pipeline, which replays the sample drawings in `contracts/fixtures`:
+Without keys or network the agent still answers, with a text card of the selection's key points. Text on screen is read with Windows' built-in OCR, which needs the English (and, for Chinese pages, Chinese) OCR language (Settings → Time & language → Language & region). To use PaddleOCR instead, set `ocr.engine: paddle` in `agent/config.yaml` and run `uv sync --extra ocr`; it downloads its models on the first request and takes 8–15 s a selection on a CPU.
 
-```powershell
-cd agent; $env:TUJIE_PIPELINE = "fixture"; uv run python -m tujie_agent
-```
+### Offline demos
 
-Text on screen is read with Windows' built-in OCR, which needs the Chinese and English OCR languages (Settings → Time & language → Language & region). To use PaddleOCR instead, set `ocr.engine: paddle` in `agent/config.yaml` and run `uv sync --extra ocr`; it downloads its models on the first request and takes 8–15 s a selection on a CPU.
+- **Fixture pipeline (no model calls):** the agent replays the sample drawings in `contracts/fixtures`.
 
-`npm run build` then `npm start` runs the built app instead of the dev server.
+  ```powershell
+  cd agent; $env:TUJIE_PIPELINE = "fixture"; uv run python -m tujie_agent
+  ```
 
-**Demo mode (no agent, no network):** the tray menu's *Demo* submenu replays each recorded drawing in `contracts/fixtures/` with its source, including hover highlights. To open straight into one, launch with `--demo=flow_attention.json` (or set `TUJIE_DEMO`). Items marked 🔊 are whole recorded live runs (`contracts/fixtures/recordings/<name>/`: `run.json`, `page.png`, `clips/`): the sample page opens in its own window and TuJie reads it aloud, lighting each word, writing its notes on the glass and building the diagram in step, all offline. Launch with `--demo=recording:photosynthesis_en` for the presenter shortcut.
+- **Demo mode (no agent, no network):** the tray menu's *Demo* submenu replays each recorded drawing in `contracts/fixtures/` with its source, including hover highlights. Items marked 🔊 are whole recorded live runs (`contracts/fixtures/recordings/<name>/`: `run.json`, `page.png`, `clips/`): the sample page opens in its own window and TuJie reads it aloud, lighting each word, writing its notes on the glass and building the diagram in step. To open straight into one, launch with `--demo=<name>` or set `TUJIE_DEMO`:
+
+  ```powershell
+  cd app; $env:TUJIE_DEMO = "recording:photosynthesis_en"; npm run dev    # or flow_attention.json
+  ```
 
 **Glossary notes:** the Glossary tab's *Export as Markdown* button saves the terms as a Markdown table.
 
@@ -194,10 +193,18 @@ curl.exe -L -o winCodeSign-2.6.0.7z https://cdn.npmmirror.com/binaries/electron-
 app\node_modules\7zip-bin\win\x64\7za.exe x -y "-o$c" winCodeSign-2.6.0.7z
 ```
 
+### Contracts and checks
+
+`contracts/*.json` define every request, event and visual. After changing one, regenerate the Python and TypeScript types with the agent's Python and commit them:
+
+```powershell
+agent\.venv\Scripts\python scripts/codegen.py
+```
+
 Checks (the same ones CI runs):
 
 ```powershell
-cd agent; uv run ruff check .; uv run mypy; uv run lint-imports; uv run pytest
+cd agent; uv run ruff check .; uv run ruff format --check .; uv run mypy; uv run lint-imports; uv run pytest -q
 ```
 
 ```powershell
@@ -208,7 +215,7 @@ cd app; npm run lint; npm run typecheck; npm test
 
 Two computer science students from Nanjing:
 
-- **Frontend:** the Electron app: selection overlay, panel and the eight visual renderers.
+- **Frontend:** the Electron app: selection overlay, glass, panel and the visual renderers.
 - **Backend:** the Python agent: OCR, pipeline, models and voice.
 
 ## License
