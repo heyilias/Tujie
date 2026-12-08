@@ -5,7 +5,12 @@
   "description": "TuJie desktop shell: hotkeys, selection, panel, renderers, audio.",
   "author": "TuJie team",
   "main": "out/main/index.js",
+  "engines": {
+    "node": ">=22 <23"
+  },
   "scripts": {
+    "postinstall": "node scripts/check-electron.mjs --postinstall",
+    "doctor": "node scripts/check-electron.mjs",
     "dev": "electron-vite dev",
     "build": "electron-vite build",
     "start": "electron-vite preview",
