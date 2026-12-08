@@ -12,7 +12,14 @@ import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import FIXTURES, offline_container
-from tests.test_live_pipeline import ATTENTION_SPEC, ROUTE_FLOW, SCRIPT, _replies, _request, _run
+from tests.test_live_pipeline import (
+    ATTENTION_SPEC,
+    ROUTE_FLOW,
+    SCRIPT,
+    _replies,
+    _request,
+    _run,
+)
 from tujie_agent.adapters.models import FakeModelClient
 from tujie_agent.adapters.voice import FakeTts
 from tujie_agent.api import create_app
@@ -185,11 +192,14 @@ class _Roles:
         self._script = script
         self._chunk_s = chunk_s
         self.narrator_done_at: float | None = None
+        self.calls: list[list[Message]] = []
 
     async def complete(self, messages, *, json_output, timeout_s):  # type: ignore[no-untyped-def]
+        self.calls.append(messages)
         return Completion(text=ROUTE_FLOW, model=self.model)
 
     async def stream(self, messages, *, timeout_s):  # type: ignore[no-untyped-def]
+        self.calls.append(messages)
         if not messages[0].content.startswith("# TuJie narration script"):
             yield ATTENTION_SPEC
             return
@@ -354,6 +364,29 @@ async def test_every_model_of_a_provider_shares_one_http_client(
     assert len(paths) == 2 and all(p.endswith("/chat/completions") for p in paths)
     assert connections.client("zhipu") is connections.client("zhipu")
     await connections.aclose()
+
+
+async def test_fixed_prompt_parts_come_first_and_are_byte_stable_for_prompt_caching(
+    live_settings: Settings,
+) -> None:
+    """Providers cache a prompt's longest repeated prefix: the system prompt (rules, worked
+    examples) must be the first message and identical across requests; what varies comes last."""
+
+    async def prompts(**fields: Any) -> tuple[dict[str, str], list[str]]:
+        container, models = _streaming_container(live_settings, FakeTts())
+        ctx = RequestContext(request_id="t", request=_request(**fields))
+        await container.orchestrator.run(ctx, EventBus())
+        calls = [messages for model in models.values() for messages in model.calls]
+        for messages in calls:
+            assert [m.role for m in messages] == ["system", "user"]
+        systems = {m[0].content.splitlines()[0]: m[0].content for m in calls}
+        return systems, [m[1].content for m in calls]
+
+    first, first_users = await prompts(language_override="zh")
+    second, second_users = await prompts(question="Why softmax?", language_override="en")
+    assert len(first) == 3  # router, filler, narrator
+    assert first == second
+    assert set(first_users).isdisjoint(second_users)  # what varies is only in the last message
 
 
 def test_the_agent_starts_and_warms_without_any_key(
