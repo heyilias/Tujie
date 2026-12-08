@@ -105,8 +105,11 @@ providers:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
     api_key_env: DASHSCOPE_API_KEY
   opendev:
-    base_url_env: OPENDEV_BASE_URL # check the OpenDev docs for the OpenAI-compatible URL
+    base_url_env: OPENDEV_BASE_URL # ends in /v1
     api_key_env: OPENDEV_API_KEY
+    # anthropic: POST <base>/messages, Claude's native API. On OpenDev it answers the first token
+    # in ~1.9 s (3.9 s over /chat/completions, measured) and takes prompt caching.
+    api: anthropic
   zhipu: # GLM (BigModel), OpenAI-compatible
     base_url: https://open.bigmodel.cn/api/paas/v4
     base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env

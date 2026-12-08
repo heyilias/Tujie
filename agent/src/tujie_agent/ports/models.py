@@ -23,6 +23,10 @@ class Completion:
     ms: int = 0
     cost_cny: float = 0.0
     attempts: list[str] = field(default_factory=list)
+    cache_read_tokens: int = 0
+    """Of tokens_in, how many were read from the provider's prompt cache (billed ~0.1x)."""
+    cache_write_tokens: int = 0
+    """Of tokens_in, how many were written to the prompt cache (billed ~1.25x)."""
 
 
 @dataclass(frozen=True)
@@ -30,8 +34,11 @@ class Usage:
     """Token counts of a streamed reply; an adapter yields it once, after the last text chunk."""
 
     tokens_in: int
+    """Every input token, cached or not."""
     tokens_out: int
     cost_cny: float = 0.0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
 
 
 StreamItem = str | Usage

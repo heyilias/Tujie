@@ -17,7 +17,11 @@ from pathlib import Path
 
 import httpx
 
-from tujie_agent.adapters.models import OpenAICompatibleClient, with_capabilities
+from tujie_agent.adapters.models import (
+    AnthropicMessagesClient,
+    OpenAICompatibleClient,
+    with_capabilities,
+)
 from tujie_agent.adapters.ocr import (
     PaddleLayoutDetector,
     PaddleOcrEngine,
@@ -116,7 +120,7 @@ class ProviderConnections:
             try:
                 await self.client(provider).get(
                     f"{base_url.rstrip('/')}/models",
-                    headers={"Authorization": f"Bearer {api_key}"},
+                    headers=_auth_headers(self._settings, provider, api_key),
                     timeout=WARM_TIMEOUT_S,
                 )
             except Exception as error:  # warming is best effort
@@ -155,6 +159,12 @@ class Container:
             await self.connections.aclose()
 
 
+def _auth_headers(settings: Settings, provider: str, api_key: str) -> dict[str, str]:
+    if settings.providers[provider].api == "anthropic":
+        return {"x-api-key": api_key, "anthropic-version": "2023-06-01"}
+    return {"Authorization": f"Bearer {api_key}"}
+
+
 def _provider_url_and_key(settings: Settings, provider_name: str) -> tuple[str, str]:
     provider = settings.providers[provider_name]
     base_url = os.environ.get(provider.base_url_env or "", "").strip() or provider.base_url or ""
@@ -171,6 +181,10 @@ def real_client_factory(
             missing = provider.base_url_env if not base_url else provider.api_key_env
             raise ConfigError(f"{missing} is not set in .env (needed by {choice.provider})")
         http = connections.client(choice.provider) if connections is not None else None
+        if settings.providers[choice.provider].api == "anthropic":
+            return AnthropicMessagesClient(
+                base_url=base_url, api_key=api_key, model=choice.model, http=http
+            )
         return OpenAICompatibleClient(
             base_url=base_url, api_key=api_key, model=choice.model, http=http
         )
