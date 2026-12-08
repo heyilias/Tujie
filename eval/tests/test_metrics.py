@@ -294,3 +294,16 @@ def test_summarize_counts_rates_over_known_values() -> None:
         "source": "client",
     }
     assert summary["cost_cny"]["total"] == 0.01
+
+
+def test_tables_and_code_must_be_read_as_such() -> None:
+    def run_with(kinds: list[str]) -> dict[str, Any]:
+        spec_final = final(SPEC)
+        spec_final["source"]["regions"] = [{"kind": k} for k in kinds]
+        return {"status": "done", "events": arrivals((1.0, spec_final), (2.0, done()))}
+
+    table = label(kind="table", expected_visual="table", acceptable_visuals=[])
+    assert score_item(table, run_with(["table"])).kind_detected is True
+    missed = score_item(table, run_with(["text"]))
+    assert missed.kind_detected is False and "read as text, not table" in missed.problems
+    assert score_item(label(), run_with(["text"])).kind_detected is None

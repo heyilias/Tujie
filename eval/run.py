@@ -177,6 +177,8 @@ def main() -> int:
     parser.add_argument("--write-agent-config", action="store_true")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="for --write-agent-config")
     args = parser.parse_args()
+    if hasattr(sys.stdout, "reconfigure"):  # a GBK console must not crash on "→" or "¥"
+        sys.stdout.reconfigure(errors="replace")
 
     if args.write_agent_config:
         print(write_eval_config(args.port))

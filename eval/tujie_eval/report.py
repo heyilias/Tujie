@@ -19,6 +19,7 @@ HEADLINE: list[tuple[str, str]] = [
     ("anchors_first_try", "Anchors grounded on first try"),
     ("repaired", "Repaired by the model"),
     ("fallback", "Text-card fallback"),
+    ("kind_detected", "Tables / code read as such by ingest"),
     ("errors", "Errors"),
     ("timeouts", "Timeouts"),
 ]

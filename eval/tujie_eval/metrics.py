@@ -44,6 +44,9 @@ _PUNCT = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "–": "
 
 LOW_COVERAGE = 0.5
 LOW_OCR = 0.9
+REGION_KIND = {"table": "table", "code": "code"}
+"""Content kinds whose region kind ingest should detect (tables and code have their own
+readers and visual types; the others are read as text, or formula with a layout model)."""
 
 
 # ---------------------------------------------------------------- text helpers
@@ -166,6 +169,9 @@ class ItemScore:
     terms_missing: list[str] = field(default_factory=list)
     ocr_accuracy: float | None = None
     ocr_errors: tuple[int, int] | None = None
+    region_kinds: list[str] = field(default_factory=list)
+    kind_detected: bool | None = None
+    """For tables and code: did ingest read a region of that kind? None for other kinds."""
     latency_client: dict[str, float | None] = field(default_factory=dict)
     latency_server: dict[str, float | None] = field(default_factory=dict)
     cost_cny: float | None = None
@@ -326,8 +332,15 @@ def score_item(label: Label, run: Mapping[str, Any]) -> ItemScore:
         if score.coverage < LOW_COVERAGE and not score.fallback:
             score.problems.append(f"coverage {raw:.0%} (missing: {', '.join(missing)})")
 
-    # OCR accuracy, when the Source was read from the crop.
+    # OCR accuracy, when the Source was read from the crop; region kinds found by ingest.
     source = (final or {}).get("source") or {}
+    score.region_kinds = [str(r.get("kind")) for r in source.get("regions", []) or []]
+    wanted = REGION_KIND.get(label.kind)
+    if wanted is not None and source:
+        score.kind_detected = wanted in score.region_kinds
+        if not score.kind_detected:
+            read_as = ", ".join(score.region_kinds) or "none"
+            score.problems.append(f"read as {read_as}, not {wanted}")
     if label.ocr_scored and source.get("origin") == "ocr":
         text = str(source.get("text", ""))
         score.ocr_accuracy = char_accuracy(text, label.source_text)
@@ -407,6 +420,7 @@ def summarize(scores: Sequence[ItemScore]) -> dict[str, Any]:
         "cache_hits": sum(1 for s in scores if s.cache_hit),
         "key_term_coverage": _mean(s.coverage for s in answered),
         "key_term_coverage_drawn": _mean(s.coverage for s in answered if not s.fallback),
+        "kind_detected": rate(s.kind_detected for s in scores).to_dict(),
         "ocr_accuracy": _mean(s.ocr_accuracy for s in scores),
         "ocr_accuracy_micro": (1 - sum(e[0] for e in edits) / ref_chars) if ref_chars else None,
         "latency_ms": latency,
