@@ -271,6 +271,39 @@ export interface DoneEvent {
   request_id: string;
   total_ms: number;
   total_cost_cny: number;
+  /**
+   * When the request's milestones were reached. Optional, for the trace panel and benchmarks: never needed to show the answer.
+   */
+  timings?: Timings | null;
+}
+/**
+ * Milliseconds from the start of the request to each milestone; null when it was not reached (a cache hit sends no spec_partial, a silent run no audio).
+ */
+export interface Timings {
+  /**
+   * The routed event.
+   */
+  routed_ms?: number | null;
+  /**
+   * The first spec_partial event.
+   */
+  first_partial_ms?: number | null;
+  /**
+   * The spec_final event.
+   */
+  spec_final_ms?: number | null;
+  /**
+   * The first script event in which an element's explanation (say) is written.
+   */
+  first_script_ms?: number | null;
+  /**
+   * The first audio event.
+   */
+  first_audio_ms?: number | null;
+  /**
+   * The done event.
+   */
+  done_ms?: number | null;
 }
 export interface ErrorEvent {
   event: "error";

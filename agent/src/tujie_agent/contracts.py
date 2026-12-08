@@ -26,6 +26,7 @@ from tujie_agent.generated.events import (
     ScriptSegment,
     SpecFinalEvent,
     SpecPartialEvent,
+    Timings,
     TraceEvent,
     WordMark,
 )
@@ -118,6 +119,7 @@ __all__ = [
     "TableBody",
     "TextCardBody",
     "TimelineBody",
+    "Timings",
     "TraceEvent",
     "VisualTypeName",
     "VoiceRequest",

@@ -23,6 +23,7 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import TuJieError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import Step
+from tujie_agent.pipeline.timings import Milestones
 
 log = logging.getLogger(__name__)
 
@@ -43,6 +44,8 @@ class Orchestrator:
         return [step.name for step in self._steps]
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
+        milestones = Milestones(ctx)
+        bus.subscribe(milestones)
         for step in self._steps:
             started = time.perf_counter()
             cost_before, calls_before, notes_before = ctx.cost_cny, len(ctx.calls), len(ctx.notes)
@@ -77,12 +80,14 @@ class Orchestrator:
             if ctx.finished:
                 break
 
+        total_ms = ctx.elapsed_ms()
         await bus.publish(
             DoneEvent(
                 event="done",
                 request_id=ctx.request_id,
-                total_ms=ctx.elapsed_ms(),
+                total_ms=total_ms,
                 total_cost_cny=round(ctx.cost_cny, 6),
+                timings=milestones.timings(total_ms),
             )
         )
 

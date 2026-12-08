@@ -146,14 +146,38 @@ class TraceEvent(BaseModel):
     note: str | None = None
 
 
-class DoneEvent(BaseModel):
+class Timings(BaseModel):
+    """
+    Milliseconds from the start of the request to each milestone; null when it was not reached (a cache hit sends no spec_partial, a silent run no audio).
+    """
+
     model_config = ConfigDict(
         extra="forbid",
     )
-    event: Literal["done"]
-    request_id: str
-    total_ms: int = Field(..., ge=0)
-    total_cost_cny: float = Field(..., ge=0.0)
+    routed_ms: int | None = Field(None, ge=0)
+    """
+    The routed event.
+    """
+    first_partial_ms: int | None = Field(None, ge=0)
+    """
+    The first spec_partial event.
+    """
+    spec_final_ms: int | None = Field(None, ge=0)
+    """
+    The spec_final event.
+    """
+    first_script_ms: int | None = Field(None, ge=0)
+    """
+    The first script event in which an element's explanation (say) is written.
+    """
+    first_audio_ms: int | None = Field(None, ge=0)
+    """
+    The first audio event.
+    """
+    done_ms: int | None = Field(None, ge=0)
+    """
+    The done event.
+    """
 
 
 class ErrorEvent(BaseModel):
@@ -197,6 +221,20 @@ class GroundingResult(BaseModel):
     The source words the anchor covers, each with its screen box, in reading order. Filled for OCR'd selections whose OCR gives word boxes; narration lights them up one by one.
     """
     reason: str | None = None
+
+
+class DoneEvent(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    event: Literal["done"]
+    request_id: str
+    total_ms: int = Field(..., ge=0)
+    total_cost_cny: float = Field(..., ge=0.0)
+    timings: Timings | None = None
+    """
+    When the request's milestones were reached. Optional, for the trace panel and benchmarks: never needed to show the answer.
+    """
 
 
 class SpecFinalEvent(BaseModel):
