@@ -5,6 +5,17 @@ on:
   push:
     branches: [main]
 
+# A new push to a pull request cancels its older, superseded run. Runs on main always finish.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+# Versions: Python from agent/.python-version, Node 22 LTS (keep in step with .nvmrc and
+# app/package.json "engines").
+
 jobs:
   agent:
     name: Agent (Python)
@@ -14,8 +25,12 @@ jobs:
         working-directory: agent
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: agent/.python-version
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --frozen
+      - run: uv run python --version
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run mypy
@@ -47,6 +62,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: agent/.python-version
       - uses: astral-sh/setup-uv@v5
       - uses: actions/setup-node@v4
         with:
@@ -58,6 +76,6 @@ jobs:
         working-directory: app
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
-      - run: python3 scripts/codegen.py
+      - run: python scripts/codegen.py
       - name: Fail if contracts/ changed without re-running codegen
         run: git diff --exit-code -- agent/src/tujie_agent/generated app/src/generated
