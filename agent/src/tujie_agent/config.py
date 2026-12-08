@@ -56,6 +56,9 @@ class Features(_Strict):
     crop_to_filler: bool = True
     """Send the selection's picture to the filler when its model can see images (`vision: true`).
     The OCR text stays the grounding truth either way."""
+    filler_chooses_type: bool = False
+    """A text selection skips the router: the filler chooses the visual type in the same call
+    that writes the spec (one model call instead of two, ~2 s sooner)."""
 
 
 class VisualSettings(_Strict):

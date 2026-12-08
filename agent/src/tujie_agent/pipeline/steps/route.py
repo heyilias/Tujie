@@ -63,6 +63,9 @@ def main_region(source: Source, wanted: str | None) -> str | None:
 class RouteStep:
     """Small model: picks the visual type and difficulty. Language follows fixed rules.
 
+    With `filler_chooses_type`, a text selection skips the router: the filler chooses the type
+    in the same call that writes the spec (one model call instead of two).
+
     Follow-ups: Example and language switch keep the previous type (no router call); a question
     re-routes with the previous spec as context.
     """
@@ -77,6 +80,8 @@ class RouteStep:
         enabled: frozenset[str],
         glossary: GlossaryRepo,
         max_chars: int,
+        *,
+        filler_chooses_type: bool = False,
     ) -> None:
         self._gateway = gateway
         self._prompts = prompts
@@ -84,6 +89,16 @@ class RouteStep:
         self._enabled = enabled
         self._glossary = glossary
         self._max_chars = max_chars
+        self._filler_chooses = filler_chooses_type
+
+    def filler_choices(self, ctx: RequestContext, kind: RegionKind) -> tuple[VisualTypeName, ...]:
+        """The types the filler may choose from itself (config `features.filler_chooses_type`):
+        a text selection's, on a first request (a follow-up has a previous type to keep or
+        re-route from). Empty means: ask the router."""
+        if not self._filler_chooses or kind != "text" or ctx.previous_spec is not None:
+            return ()
+        choices = tuple(t for t in get_args(VisualTypeName) if self._allowed(t, kind))
+        return choices if len(choices) > 1 else ()
 
     def _allowed(self, visual_type: str, kind: RegionKind) -> bool:
         return (
@@ -117,6 +132,16 @@ class RouteStep:
                 main_region=region_id,
                 reason=f"follow-up: {followup.kind}",
             )
+        elif choices := self.filler_choices(ctx, kind):
+            ctx.route = Route(
+                visual_type=self._default(kind),
+                language=language,
+                main_region=region_id,
+                reason="the filler chooses the type",
+                choices=choices,
+            )
+            ctx.notes.append("no router call: the filler chooses the type")
+            return  # `fill` sends `routed` as soon as the type is in its reply
         else:
             ctx.route = await self._ask_router(ctx, source, language, region_id, kind)
 

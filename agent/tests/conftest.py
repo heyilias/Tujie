@@ -56,9 +56,12 @@ def live_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
 
     It uses the `glm` model set, where the filler is a different model from the router and the
     script writer, so each fake gets its own scripted replies (in the default `claude` set one
-    model serves every role: see tests/test_vision.py for that set)."""
+    model serves every role: see tests/test_vision.py for that set). The router is always asked
+    (`features.filler_chooses_type` off): tests/test_filler_chooses.py covers the other path."""
     monkeypatch.setenv("TUJIE_MODELS", "glm")
-    return _offline(load_settings(AGENT_DIR / "config.yaml"), "live")
+    settings = load_settings(AGENT_DIR / "config.yaml")
+    features = settings.features.model_copy(update={"filler_chooses_type": False})
+    return _offline(settings.model_copy(update={"features": features}), "live")
 
 
 @pytest.fixture

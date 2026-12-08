@@ -25,6 +25,9 @@ class Route:
     main_region: str | None = None
     needs_vision: bool = False
     reason: str = ""
+    choices: tuple[VisualTypeName, ...] = ()
+    """Non-empty: no router call, the filler picks the type from these in its own reply (and
+    `fill` sends `routed`); `visual_type` is then the fallback until it has."""
 
 
 @dataclass

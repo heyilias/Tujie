@@ -25,6 +25,7 @@ features:
   glossary: true
   trace_panel: true
   crop_to_filler: true # the filler also sees the selection's picture, if its model has `vision: true`
+  filler_chooses_type: true # text selections: no router call, the filler picks the type itself
 
 visuals:
   # Only types that have an agent module AND a renderer. text_card must stay: it is the fallback.

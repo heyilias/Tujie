@@ -1,17 +1,23 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from typing import Any
 
-from tujie_agent.contracts import SpecPartialEvent
+from tujie_agent.contracts import PROTOCOL_VERSION, RoutedEvent, SpecPartialEvent, VisualTypeName
 from tujie_agent.gateway import ModelGateway
-from tujie_agent.pipeline.context import RequestContext
+from tujie_agent.pipeline.context import RequestContext, Route
 from tujie_agent.pipeline.errors import SpecInvalidError, UnsupportedContentError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import VisualType
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.pipeline.source_view import source_view, spec_view
-from tujie_agent.pipeline.spec_json import complete_elements, parse_partial, parse_spec
+from tujie_agent.pipeline.spec_json import (
+    complete_elements,
+    extract_object,
+    parse_partial,
+    parse_spec,
+)
 from tujie_agent.ports.models import Message
 from tujie_agent.registry import Registry
 
@@ -87,16 +93,33 @@ class FillStep:
         width, height = image_size(ctx)
         return ctx.request.crop_png_base64 if width and height else None
 
-    def messages(self, ctx: RequestContext) -> list[Message]:
-        assert ctx.source is not None and ctx.route is not None
-        visual = self._visuals.get(ctx.route.visual_type)
+    def _type_section(self, visual_type: str, examples: int, heading: str = "") -> str:
+        visual = self._visuals.get(visual_type)
+        text = heading + self._prompts.text(visual.prompt_file)
+        pairs = self._prompts.examples(visual.name, limit=examples)
+        for n, (source, spec) in enumerate(pairs, start=1):
+            text += f"\n\n## Worked example {n}\n\nSource:\n{source}\n\nSpec:\n{spec}"
+        return text
+
+    def system_prompt(self, route: Route) -> str:
         # "system.v1.md" names the prompt; config picks the version that is served (v2).
         system = self._prompts.text("system.v1.md")
-        system += "\n\n" + self._prompts.text(visual.prompt_file)
-        for n, (source, spec) in enumerate(self._prompts.examples(visual.name), start=1):
-            system += f"\n\n## Worked example {n}\n\nSource:\n{source}\n\nSpec:\n{spec}"
+        if not route.choices:
+            return system + "\n\n" + self._type_section(route.visual_type, examples=2)
+        # The filler chooses: how to choose, then every allowed type's rules and one example
+        # (in a fixed order, so the prompt is byte-stable and the provider can cache it).
+        system += "\n\n" + self._prompts.text("choose_type.v1.md")
+        for visual_type in route.choices:
+            heading = f"# Visual type `{visual_type}`\n\n"
+            system += "\n\n" + self._type_section(visual_type, examples=1, heading=heading)
+        return system
+
+    def messages(self, ctx: RequestContext) -> list[Message]:
+        assert ctx.source is not None and ctx.route is not None
+        system = self.system_prompt(ctx.route)
         payload: dict[str, Any] = {
-            "visual_type": ctx.route.visual_type,
+            "visual_type": None if ctx.route.choices else ctx.route.visual_type,
+            **({"choices": list(ctx.route.choices)} if ctx.route.choices else {}),
             "language": ctx.route.language,
             "level": ctx.route.level,
             "main_region": ctx.route.main_region,
@@ -118,14 +141,18 @@ class FillStep:
         ]
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
+        if ctx.route is not None and ctx.route.choices and ctx.spec is not None:
+            await _settle_type(ctx, bus, ctx.spec.type)  # a cache hit of a chosen type
         if ctx.spec is not None:
             return  # cache hit
         if ctx.source is None or ctx.route is None:
             raise SpecInvalidError("fill ran before ingest and route")
         if not ctx.source.text.strip() and self.image(ctx) is None:
             # A figure with no readable text: without its picture there is nothing to explain.
+            await _settle_type(ctx, bus, ctx.route.visual_type)
             raise UnsupportedContentError("a figure with no text, and the filler cannot see it")
-        route = ctx.route
+        choices = ctx.route.choices
+        fallback = ctx.route.visual_type
         buffer: list[str] = []
         shown = 0
 
@@ -135,6 +162,13 @@ class FillStep:
             partial = parse_partial("".join(buffer))
             if partial is None:
                 return
+            assert ctx.route is not None
+            if ctx.route.choices:
+                chosen = partial.get("type")
+                if chosen not in choices:
+                    return  # no drawing until its type is known (the reply starts with it)
+                await _settle_type(ctx, bus, chosen)
+            route = ctx.route
             count = complete_elements(partial)
             if count > shown:
                 shown = count
@@ -143,7 +177,45 @@ class FillStep:
                     SpecPartialEvent(event="spec_partial", request_id=ctx.request_id, spec=partial)
                 )
 
-        completion = await self._gateway.stream("filler", self.messages(ctx), on_text=on_text)
+        try:
+            completion = await self._gateway.stream("filler", self.messages(ctx), on_text=on_text)
+        except Exception:
+            await _settle_type(ctx, bus, fallback)  # the fallback card still follows `routed`
+            raise
+        if ctx.route.choices:
+            await _settle_type(ctx, bus, chosen_type(completion.text, choices, fallback))
+        route = ctx.route
         ctx.record(completion)
         ctx.draft_text = completion.text
         ctx.spec, ctx.problems = parse_spec(completion.text, route.visual_type, route.language)
+
+
+def chosen_type(
+    text: str, choices: tuple[VisualTypeName, ...], fallback: VisualTypeName
+) -> VisualTypeName:
+    """The type the filler wrote in its reply, if it is one of `choices`; else `fallback`."""
+    try:
+        written = extract_object(text).get("type")
+    except (ValueError, json.JSONDecodeError):
+        return fallback
+    return next((t for t in choices if t == written), fallback)
+
+
+async def _settle_type(ctx: RequestContext, bus: EventBus, visual_type: str) -> None:
+    """Once the filler has chosen (or failed to), the route gets that type and `routed` is sent.
+    Does nothing when the type was already settled (by the router, or earlier)."""
+    route = ctx.route
+    if route is None or not route.choices:
+        return
+    chosen = next((t for t in route.choices if t == visual_type), route.visual_type)
+    ctx.route = replace(route, visual_type=chosen, choices=(), reason="chosen by the filler")
+    ctx.notes.append(f"the filler chose '{chosen}'")
+    await bus.publish(
+        RoutedEvent(
+            event="routed",
+            request_id=ctx.request_id,
+            protocol_version=PROTOCOL_VERSION,
+            visual_type=chosen,
+            language=route.language,
+        )
+    )

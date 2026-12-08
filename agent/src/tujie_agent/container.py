@@ -218,6 +218,7 @@ def build_container(
         ),
         # The filler is sent the selection's picture only if its first model can see it.
         crop_to_filler=settings.features.crop_to_filler and settings.roles["filler"][0].vision,
+        filler_chooses_type=settings.features.filler_chooses_type,
         ocr=used.ocr,
         layout=used.layout,
         tts=used.tts,
