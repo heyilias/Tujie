@@ -42,11 +42,19 @@ export function Comparison({ spec, body, highlightedId, onHover }: RendererProps
               >
                 {element?.label}
               </th>
-              {dimension.values.map((value, i) => (
-                <td key={i} style={cell}>
-                  {value}
-                </td>
-              ))}
+              {dimension.values.map((value, i) => {
+                // Values are element ids (contracts/visuals/comparison.json); older specs held plain text.
+                const valueElement = byId.get(value);
+                return valueElement ? (
+                  <td key={i} {...hoverProps(value, onHover)} style={{ ...cell, ...elementStyle(valueElement, highlightedId === value) }}>
+                    {valueElement.label}
+                  </td>
+                ) : (
+                  <td key={i} style={cell}>
+                    {value}
+                  </td>
+                );
+              })}
             </tr>
           );
         })}

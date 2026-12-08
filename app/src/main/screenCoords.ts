@@ -3,6 +3,7 @@
 // is not simply its physical origin divided by its scale, so Electron's own converters are used
 // there. Elsewhere the pure helpers in @shared/geometry (multiply by the scale factor) are exact.
 import { screen, type Display } from "electron";
+import type { DisplayMap } from "@shared/board";
 import { toDisplayRect, toPhysicalBox, type Rect } from "@shared/geometry";
 import type { Box, OverlayRect } from "@shared/ipc/channels";
 
@@ -29,4 +30,11 @@ export function physicalToDisplayRect(box: Box): { display: Display; rect: Overl
     display,
     rect: { x: dip.x - display.bounds.x, y: dip.y - display.bounds.y, width: dip.width, height: dip.height },
   };
+}
+
+/** How `display`'s physical pixels map to DIP (linear within one display). */
+export function displayMapOf(display: Display): DisplayMap {
+  const dip = { x: display.bounds.x, y: display.bounds.y };
+  if (!win32) return { dip, physical: { x: dip.x * display.scaleFactor, y: dip.y * display.scaleFactor }, scale: display.scaleFactor };
+  return { dip, physical: screen.dipToScreenPoint(dip), scale: display.scaleFactor };
 }

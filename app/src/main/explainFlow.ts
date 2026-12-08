@@ -1,19 +1,23 @@
 // The explain hotkey: probe the selected text, freeze the screen, let the user drag a box,
-// then hand the selection to the panel. One run at a time.
+// then open the glass board over it and hand the selection to the panel (which stays hidden
+// unless the user had it open). One run at a time.
 import { screen, type BrowserWindow } from "electron";
 import type { AppConfig } from "@shared/appConfig";
+import { placeBoard } from "@shared/board";
 import { isUsableSelection, placePanel } from "@shared/geometry";
 import { Channels, type SelectionCaptured } from "@shared/ipc/channels";
+import type { Board } from "./board";
 import { captureDisplay, cropSelection } from "./capture";
 import { probeSelectedText } from "./clipboardProbe";
 import type { Highlighter } from "./highlighter";
-import { displayRectToPhysical } from "./screenCoords";
+import { displayMapOf, displayRectToPhysical } from "./screenCoords";
 import type { SettingsStore } from "./settings";
 import type { WindowsHelper } from "./windowsHelper";
 import { selectRegion } from "./windows";
 
 export interface ExplainFlowDeps {
   panel: BrowserWindow;
+  board: Board;
   helper: WindowsHelper;
   highlighter: Highlighter;
   settings: SettingsStore;
@@ -21,6 +25,9 @@ export interface ExplainFlowDeps {
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The frozen screen for the frosted glass: JPEG is plenty under a 26 px blur, and fast to send. */
+const BACKDROP_JPEG_QUALITY = 82;
 
 export class ExplainFlow {
   private busy = false;
@@ -40,16 +47,16 @@ export class ExplainFlow {
   }
 
   private async explain(): Promise<void> {
-    const { panel, helper, highlighter, settings, config } = this.deps;
+    const { panel, board, helper, highlighter, settings, config } = this.deps;
     const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
     const panelWasVisible = panel.isVisible();
+    const boardWasOpen = board.isOpen();
 
     // Keep TuJie itself out of the probe and the screenshot.
     highlighter.clear();
-    if (panelWasVisible) {
-      panel.hide();
-      await wait(80);
-    }
+    if (boardWasOpen) board.hide();
+    if (panelWasVisible) panel.hide();
+    if (panelWasVisible || boardWasOpen) await wait(80);
 
     const documentHint = await helper.foregroundTitle();
     const clipboardText = config.clipboardProbe.enabled
@@ -64,17 +71,31 @@ export class ExplainFlow {
     }
 
     const crop = cropSelection(screenshot, rect, display);
-    const selection: SelectionCaptured = {
-      clipboardText,
-      cropPngBase64: crop.toPNG().toString("base64"),
-      screenRect: displayRectToPhysical(rect, display),
-      documentHint,
-    };
+    const cropPngBase64 = crop.toPNG().toString("base64");
+    const screenRect = displayRectToPhysical(rect, display);
+    const selection: SelectionCaptured = { clipboardText, cropPngBase64, screenRect, documentHint };
 
+    // The board, exactly over the selection (grown to a useful size, kept on screen).
     const onScreen = { x: display.bounds.x + rect.x, y: display.bounds.y + rect.y, width: rect.width, height: rect.height };
-    const [width, height] = panel.getSize() as [number, number];
-    panel.setBounds(placePanel(onScreen, { width, height }, display.workArea));
+    const bounds = placeBoard(onScreen, display.workArea);
+    const wholeDisplay = displayRectToPhysical({ x: 0, y: 0, width: display.bounds.width, height: display.bounds.height }, display);
+    board.show({
+      bounds,
+      display: displayMapOf(display),
+      backdrop: {
+        blur: { url: `data:image/jpeg;base64,${screenshot.toJPEG(BACKDROP_JPEG_QUALITY).toString("base64")}`, box: wholeDisplay },
+        sharp: { url: `data:image/png;base64,${cropPngBase64}`, box: screenRect },
+        paper: "#ffffff",
+      },
+      selection: screenRect,
+      demo: false,
+    });
     panel.webContents.send(Channels.selectionCaptured, selection);
-    panel.show();
+    // The panel is optional: it comes back only if the user had it out, beside the board.
+    if (panelWasVisible) {
+      const [width, height] = panel.getSize() as [number, number];
+      panel.setBounds(placePanel(bounds, { width, height }, display.workArea));
+      panel.showInactive();
+    }
   }
 }

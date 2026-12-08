@@ -36,6 +36,18 @@ describe("renderers", () => {
     expect(html).toContain(firstLine.trim().replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").split(" ")[0]);
   });
 
+  it("comparison shows the labels of its value elements, not their ids", () => {
+    const html = render(readJson("fixtures", "specs", "comparison_tcp_udp.json"), null);
+    expect(html).toContain("面向连接");
+    expect(html).not.toMatch(/>e\d+</);
+    expect(html).toContain('data-element-id="e4"');
+  });
+
+  it("connectors name the elements they join, so the board draws them after both", () => {
+    const html = render(readJson("fixtures", "specs", "flow_tcp_handshake.json"), null);
+    expect(html).toMatch(/data-edge-from="[^"]+" data-edge-to="[^"]+"/);
+  });
+
   it("table and code say so when their region was not captured", () => {
     const html = render(readJson("fixtures", "specs", "table_results.json"), null);
     expect(html).toContain("was not captured");

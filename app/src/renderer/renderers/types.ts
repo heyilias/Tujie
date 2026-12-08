@@ -41,6 +41,8 @@ export interface RendererProps<K extends VisualTypeName> {
   source: Source | null;
   highlightedId: string | null;
   onHover: (elementId: string | null) => void;
+  /** The element being narrated: step-by-step views (stepper, code trace) move to its step. */
+  focusId?: string | null;
 }
 
 export type Renderer<K extends VisualTypeName> = ComponentType<RendererProps<K>>;

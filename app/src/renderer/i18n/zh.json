@@ -53,5 +53,15 @@
   "demoNoFollowup": "追问需要智能体；演示图解是预先录制的。",
   "pauseNarration": "暂停",
   "playNarration": "播放",
-  "replayNarration": "在原文上重播"
+  "replayNarration": "在原文上重播",
+  "boardReading": "正在阅读你的选区…",
+  "boardDrawing": "正在绘制",
+  "boardPause": "暂停",
+  "boardPlay": "播放",
+  "boardReplay": "重播",
+  "boardAsk": "追问",
+  "boardPanel": "详情面板",
+  "boardTheme": "切换玻璃",
+  "boardClose": "关闭",
+  "boardDemo": "演示 · 录制"
 }

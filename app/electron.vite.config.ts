@@ -1,3 +1,4 @@
+import { existsSync, realpathSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig, externalizeDepsPlugin } from "electron-vite";
 import react from "@vitejs/plugin-react";
@@ -10,6 +11,11 @@ const alias = {
   "@renderer": here("./src/renderer"),
 };
 
+// The dev server may also read the repo's fixtures (the board preview page replays them) and
+// node_modules wherever it really lives (a worktree may link it from the main checkout).
+const nodeModules = here("./node_modules");
+const devFiles = [here("."), here("../contracts/fixtures"), ...(existsSync(nodeModules) ? [realpathSync(nodeModules)] : [])];
+
 export default defineConfig({
   main: { plugins: [externalizeDepsPlugin()], resolve: { alias } },
   // One preload file for all windows (see src/preload/index.ts): sandboxed preloads cannot load chunks.
@@ -18,13 +24,15 @@ export default defineConfig({
     plugins: [react()],
     resolve: { alias },
     // Electron resolves "localhost" to 127.0.0.1 while Node's Vite may bind ::1 only: pin IPv4.
-    server: { host: "127.0.0.1" },
+    server: { host: "127.0.0.1", fs: { allow: devFiles } },
     build: {
       rollupOptions: {
+        // board-preview.html is a dev-only review page: it is not built into the app.
         input: {
           index: here("./src/renderer/index.html"),
           overlay: here("./src/renderer/overlay.html"),
           highlighter: here("./src/renderer/highlighter.html"),
+          board: here("./src/renderer/board.html"),
         },
       },
     },

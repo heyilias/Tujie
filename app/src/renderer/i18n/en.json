@@ -53,5 +53,15 @@
   "demoNoFollowup": "Follow-up questions need the agent; demo drawings are recorded.",
   "pauseNarration": "Pause",
   "playNarration": "Play",
-  "replayNarration": "Replay on the page"
+  "replayNarration": "Replay on the page",
+  "boardReading": "Reading your selection…",
+  "boardDrawing": "Drawing",
+  "boardPause": "Pause",
+  "boardPlay": "Play",
+  "boardReplay": "Replay",
+  "boardAsk": "Ask a follow-up",
+  "boardPanel": "Details panel",
+  "boardTheme": "Switch glass",
+  "boardClose": "Close",
+  "boardDemo": "Demo · recorded"
 }

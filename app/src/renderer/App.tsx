@@ -17,6 +17,9 @@ import { demoEvents } from "./state/demo";
 import { DEMO_CLIP, recordedEvents } from "@shared/demoRun";
 import { glassSceneAt, revealAt, revealKey, sceneKey, type Playhead, type Reveal } from "./state/conductor";
 import { groundingFor, initialPanelState, reducePanel } from "./state/panelState";
+import type { BoardClock, BoardIntent } from "@shared/board";
+import { BOARD_END_MS, boardContentOf, clockChanged, isVoiced } from "./state/boardFeed";
+import { playheadMs, scheduleBoard, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./board/timeline";
 
 const features = appConfig.features;
 /** How long the finished drawing stays on the page after the voice ends. */
@@ -102,7 +105,9 @@ export function App() {
             crop_png_base64: selection.cropPngBase64,
             clipboard_text: selection.clipboardText,
             document_hint: selection.documentHint,
-            language_override: settingsRef.current?.language ?? null,
+            // Follow the question's language (English by default). Only an explicit switch
+            // (the language button, a `language` follow-up) overrides it, never the saved preference.
+            language_override: null,
           },
           onEvent,
         ),
@@ -173,11 +178,27 @@ export function App() {
   const voiceOn = features.voiceOutput && (settings?.voiceOutput ?? true);
   const lastHeadRef = useRef<Playhead | null>(null);
   const endedAtRef = useRef<number | null>(null);
+  // The glass board (over the selection) draws the answer while it is open; the old glass on the
+  // page stays quiet then. Without a voice the board runs on a steady clock kept here, so the
+  // panel stays the one place time is decided.
+  const [boardOpen, setBoardOpen] = useState(false);
+  const boardOpenRef = useRef(false);
+  const steadyRef = useRef<{ spec: unknown; clock: SteadyClock; end: number } | null>(null);
+  const lastClockRef = useRef<BoardClock | null>(null);
   useEffect(() => {
     lastHeadRef.current = null;
     endedAtRef.current = null;
     setPaused(false);
   }, [state.requestId]);
+  useEffect(
+    () =>
+      window.tujie.onBoardState(({ open }) => {
+        boardOpenRef.current = open;
+        lastClockRef.current = null;
+        setBoardOpen(open);
+      }),
+    [],
+  );
   useEffect(() => {
     let lastKey = "";
     let lastReveal = "all";
@@ -188,10 +209,13 @@ export function App() {
       // The diagram in the panel follows the same playhead; it is whole whenever the glass is not
       // being conducted (no voice, wiped, or the narration has ended).
       let shown: Reveal | null = null;
-      const voiced = voiceOn && !(s.status === "done" && s.narration.length === 0);
+      const voiced = isVoiced(s, voiceOn);
+      let clock: BoardClock = { ms: 0, playing: false, at: Date.now() };
       if (glassWipedFor !== null && glassWipedFor === s.requestId) scene = null;
-      else if (!voiced) scene = glassSceneAt(s, null);
-      else {
+      else if (!voiced) {
+        scene = glassSceneAt(s, null);
+        clock = steadyClock(s.spec);
+      } else {
         const now = queue?.now() ?? null;
         if (now) {
           lastHeadRef.current = now;
@@ -207,10 +231,19 @@ export function App() {
           endedAtRef.current ??= Date.now();
           const stillShown = Date.now() - endedAtRef.current < GLASS_LINGER_MS;
           scene = stillShown ? glassSceneAt(s, null) : null;
+          clock = { ms: BOARD_END_MS, playing: false, at: Date.now() };
         } else {
           const head = lastHeadRef.current ?? { clip: -1, ms: 0 };
           scene = glassSceneAt(s, head);
           shown = revealAt(s, head);
+          clock = { ms: playheadMs(s.narration, head), playing: now !== null && !queue?.isPaused(), at: Date.now() };
+        }
+      }
+      if (boardOpenRef.current) {
+        scene = null;
+        if (clockChanged(lastClockRef.current, clock)) {
+          lastClockRef.current = clock;
+          window.tujie.sendBoardClock(clock);
         }
       }
       const rk = revealKey(shown);
@@ -225,8 +258,29 @@ export function App() {
       if (scene) window.tujie.showGlass(scene);
       else window.tujie.clearGlass();
     }, 50);
+    /** The steady clock for this spec (it restarts when a new drawing arrives). */
+    function steadyClock(spec: typeof stateRef.current.spec): BoardClock {
+      const at = Date.now();
+      if (!spec) return { ms: 0, playing: false, at };
+      if (steadyRef.current?.spec !== spec) {
+        const s = stateRef.current;
+        const end = scheduleBoard({ spec, script: s.script, narration: [], voiced: false }).end;
+        steadyRef.current = { spec, clock: startSteady(at), end };
+      }
+      const { clock, end } = steadyRef.current;
+      const ms = steadyMs(clock, at);
+      return { ms: Math.min(ms, end), playing: clock.pausedAt === null && ms < end, at };
+    }
     return () => clearInterval(timer);
   }, [voiceOn, glassWipedFor]);
+
+  // The board draws what the panel knows: send it each change (main drops it while closed).
+  useEffect(() => {
+    if (!boardOpen) return;
+    window.tujie.sendBoardContent(
+      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo }),
+    );
+  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo]);
   useEffect(
     () =>
       window.tujie.onGlassCleared(() => {
@@ -238,11 +292,19 @@ export function App() {
   );
 
   const togglePause = useCallback(() => {
+    if (!isVoiced(stateRef.current, voiceOn)) {
+      // No voice: pause the board's steady pen instead.
+      const steady = steadyRef.current;
+      if (!steady) return;
+      steady.clock = toggleSteady(steady.clock, Date.now());
+      setPaused(steady.clock.pausedAt !== null);
+      return;
+    }
     const queue = audio();
     if (queue.isPaused()) queue.resume();
     else queue.pause();
     setPaused(queue.isPaused());
-  }, [audio]);
+  }, [audio, voiceOn]);
 
   /** Plays the whole narration again, drawing on the page from the start. */
   const replay = useCallback(() => {
@@ -258,9 +320,21 @@ export function App() {
     playedRef.current = s.narration.length;
   }, [audio, clipUrl]);
 
+  /** The board's replay: the voice from the start, or (no voice) the steady pen from the start. */
+  const replayBoard = useCallback(() => {
+    if (isVoiced(stateRef.current, voiceOn)) return replay();
+    if (steadyRef.current) steadyRef.current.clock = startSteady(Date.now());
+    setPaused(false);
+  }, [replay, voiceOn]);
+
+  // What the user asks for on the board.
+  const boardIntentRef = useRef<(intent: BoardIntent) => void>(() => undefined);
+  useEffect(() => window.tujie.onBoardIntent((intent) => boardIntentRef.current(intent)), []);
+
   // Hover (or narration, when the glass is not showing it) → the element's source on screen.
+  // While the board is open it shows the source itself, through the glass.
   const highlightedId = hoveredId ?? speakingId;
-  const screenId = hoveredId ?? (glassActive ? null : speakingId);
+  const screenId = boardOpen ? null : (hoveredId ?? (glassActive ? null : speakingId));
   const grounding = highlightedId ? groundingFor(state, highlightedId) : undefined;
   const screenGrounding = screenId ? groundingFor(state, screenId) : undefined;
   useEffect(() => {
@@ -304,6 +378,30 @@ export function App() {
 
   // The talk hotkey toggles recording.
   useEffect(() => window.tujie.onVoiceToggle(() => void toggleMic()), [toggleMic]);
+
+  boardIntentRef.current = (intent: BoardIntent) => {
+    switch (intent.kind) {
+      case "toggle-pause":
+        return togglePause();
+      case "replay":
+        return replayBoard();
+      case "example":
+        return followup({ kind: "example" });
+      case "ask":
+        return followup({ kind: "question", question: intent.question });
+      case "hover":
+        return setHoveredId(intent.elementId);
+      case "close":
+        // The board was closed: stop the voice, and keep the old glass from taking over.
+        audio().clear();
+        setPaused(false);
+        setHoveredId(null);
+        setGlassWipedFor(stateRef.current.requestId);
+        return;
+      case "panel":
+        return; // main opens the panel
+    }
+  };
 
   const loadGlossary = useCallback(async () => {
     const documentId = stateRef.current.source?.document_id;
@@ -365,7 +463,8 @@ export function App() {
       }}
       onToggleVoice={() => void window.tujie.setSettings({ voiceOutput: !settings.voiceOutput }).then(setSettings)}
       onHide={() => {
-        audio().clear();
+        // With the board open the panel only steps aside; the board keeps explaining.
+        if (!boardOpen) audio().clear();
         window.tujie.hide();
       }}
     />
