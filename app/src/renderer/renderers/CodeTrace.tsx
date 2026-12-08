@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { elementStyle, elementsById, hoverProps } from "../primitives/hover";
 import { StateTable } from "../primitives/StateTable";
@@ -7,9 +7,14 @@ import { tokens } from "../theme/tokens";
 import type { RendererProps } from "./types";
 
 /** The captured code, stepped through line range by line range. The code is never run. */
-export function CodeTrace({ spec, body, source, highlightedId, onHover }: RendererProps<"code_trace">) {
+export function CodeTrace({ spec, body, source, highlightedId, onHover, focusId }: RendererProps<"code_trace">) {
   const byId = elementsById(spec);
   const [index, setIndex] = useState(0);
+  // Follow the narration: when it reaches a step's element, show that step.
+  useEffect(() => {
+    const at = body.steps.findIndex((s) => s.element_id === focusId);
+    if (at >= 0) setIndex(at);
+  }, [body.steps, focusId]);
   const region = source?.regions.find((r) => r.id === body.region);
   const lines = region?.lines ?? null;
   if (!lines || lines.length === 0) return <p style={{ color: tokens.color.muted }}>{t(spec.language, "missingRegion")}</p>;

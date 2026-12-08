@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { t } from "../i18n";
 import { elementStyle, elementsById, hoverProps } from "../primitives/hover";
 import { StateTable } from "../primitives/StateTable";
@@ -7,9 +7,14 @@ import { tokens } from "../theme/tokens";
 import type { RendererProps } from "./types";
 
 /** Walks through an algorithm one step at a time, showing the variables after each step. */
-export function Stepper({ spec, body, highlightedId, onHover }: RendererProps<"stepper">) {
+export function Stepper({ spec, body, highlightedId, onHover, focusId }: RendererProps<"stepper">) {
   const byId = elementsById(spec);
   const [index, setIndex] = useState(0);
+  // Follow the narration: when it reaches a step's element, show that step.
+  useEffect(() => {
+    const at = body.steps.findIndex((s) => s.element_id === focusId);
+    if (at >= 0) setIndex(at);
+  }, [body.steps, focusId]);
   const step = body.steps[Math.min(index, body.steps.length - 1)]!;
   const element = byId.get(step.element_id);
 

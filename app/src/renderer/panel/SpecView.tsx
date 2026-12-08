@@ -15,16 +15,23 @@ interface SpecViewProps {
   reveal?: Reveal | null;
 }
 
-/** Picks the renderer for `spec.type` from the registry. The agent has already validated the body. */
-export function SpecView(props: SpecViewProps) {
+/** The renderer for `spec.type`, guarded: the panel and the board both draw through this. */
+export function SpecRenderer(props: Omit<SpecViewProps, "reveal"> & { focusId?: string | null }) {
   const type: VisualTypeName = props.spec.type;
   const Component = renderers[type] as Renderer<typeof type>;
   return (
+    <RenderGuard key={`${props.spec.type}:${props.spec.title}`} fallback={<ElementList {...props} />}>
+      <Component {...props} body={props.spec.body as BodyByType[typeof type]} />
+    </RenderGuard>
+  );
+}
+
+/** Picks the renderer for `spec.type` from the registry. The agent has already validated the body. */
+export function SpecView({ reveal, ...props }: SpecViewProps) {
+  return (
     <div className={REVEAL_SCOPE}>
-      <style>{revealCss(props.reveal ?? null)}</style>
-        <RenderGuard key={`${props.spec.type}:${props.spec.title}`} fallback={<ElementList {...props} />}>
-        <Component {...props} body={props.spec.body as BodyByType[typeof type]} />
-      </RenderGuard>
+      <style>{revealCss(reveal ?? null)}</style>
+      <SpecRenderer {...props} focusId={reveal?.current ?? null} />
     </div>
   );
 }
@@ -46,7 +53,7 @@ class RenderGuard extends Component<{ children: ReactNode; fallback: ReactNode }
   }
 }
 
-function ElementList({ spec, source, highlightedId, onHover }: SpecViewProps) {
+function ElementList({ spec, source, highlightedId, onHover }: Omit<SpecViewProps, "reveal">) {
   const points = spec.elements.map((element) => element.id).slice(0, 5) as BodyByType["text_card"]["points"];
   return <TextCard spec={spec} source={source} body={{ points }} highlightedId={highlightedId} onHover={onHover} />;
 }
