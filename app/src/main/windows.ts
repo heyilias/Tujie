@@ -4,7 +4,7 @@ import { Channels, type OverlayRect, type UiLanguage, type WindowKind } from "@s
 
 const PRELOAD = join(__dirname, "../preload/index.js");
 
-function loadPage(win: BrowserWindow, page: "index" | "overlay" | "highlighter"): Promise<void> {
+function loadPage(win: BrowserWindow, page: "index" | "overlay" | "highlighter" | "board"): Promise<void> {
   if (process.env.ELECTRON_RENDERER_URL) {
     return win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${page}.html`);
   }
@@ -34,7 +34,9 @@ export function createPanelWindow(size: { width: number; height: number }): Brow
     skipTaskbar: false,
     title: "图解 TuJie",
     backgroundColor: "#ffffff",
-    webPreferences: secure("panel"),
+    // Hidden by default (the board shows the answer), but it still conducts: its clock and
+    // voice must not be throttled while hidden.
+    webPreferences: { ...secure("panel"), backgroundThrottling: false },
   });
   void loadPage(win, "index");
   win.on("close", (event) => {
@@ -117,5 +119,33 @@ export function createHighlighterWindow(display: Display): BrowserWindow {
   win.setIgnoreMouseEvents(true);
   win.setAlwaysOnTop(true, "screen-saver");
   void loadPage(win, "highlighter");
+  return win;
+}
+
+/**
+ * The glass board: transparent, frameless, always on top, over the selection. It is shown
+ * without taking focus (showInactive) and only takes it when the user clicks it. Created once
+ * and reused, so it opens the moment the selection is made.
+ */
+export function createBoardWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 480,
+    height: 320,
+    frame: false,
+    transparent: true,
+    backgroundColor: "#00000000",
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    hasShadow: false,
+    show: false,
+    title: "TuJie board",
+    webPreferences: secure("board"),
+  });
+  win.setAlwaysOnTop(true, "floating");
+  void loadPage(win, "board");
   return win;
 }

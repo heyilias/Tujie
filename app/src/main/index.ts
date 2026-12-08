@@ -2,9 +2,10 @@
 // tray and IPC to them. The explain flow itself lives in explainFlow.ts.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { app, globalShortcut, ipcMain, screen, session } from "electron";
+import { app, globalShortcut, ipcMain, screen, session, type Rectangle } from "electron";
 import { config as loadEnv } from "dotenv";
 import { appConfig } from "@shared/appConfig";
+import { centreBoard, placeBoard, type BoardClock, type BoardContent, type BoardInit, type BoardIntent } from "@shared/board";
 import { placePanel } from "@shared/geometry";
 import type { GlassScene } from "@shared/glass";
 import {
@@ -15,6 +16,7 @@ import {
   type Settings,
 } from "@shared/ipc/channels";
 import { allowAgentCors } from "./agentCors";
+import { Board } from "./board";
 import { listDemos, loadDemo } from "./demo";
 import { closeDemoPage, showDemoPage } from "./demoPage";
 import { shiftRun } from "@shared/demoRun";
@@ -23,6 +25,7 @@ import { exportGlossary } from "./glossaryExport";
 import { Highlighter } from "./highlighter";
 import { registerHotkeys } from "./hotkeys";
 import { SettingsStore } from "./settings";
+import { displayMapOf, physicalToDisplayRect } from "./screenCoords";
 import { createTray } from "./tray";
 import { WindowsHelper } from "./windowsHelper";
 import { createPanelWindow } from "./windows";
@@ -57,7 +60,31 @@ void app.whenReady().then(() => {
     avoid: () => (panel.isVisible() ? [panel.getBounds()] : []),
     onEscape: () => panel.webContents.send(Channels.glassCleared),
   });
-  const flow = new ExplainFlow({ panel, helper, highlighter, settings, config: appConfig });
+  const board = new Board({
+    onState: (open) => panel.webContents.send(Channels.boardState, { open }),
+    onClose: () => closeBoard(),
+  });
+  board.prepare();
+  const flow = new ExplainFlow({ panel, board, helper, highlighter, settings, config: appConfig });
+
+  /** The board closes: the voice stops (the panel is told), a demo's page goes with it. */
+  const closeBoard = () => {
+    if (!board.isOpen()) return;
+    panel.webContents.send(Channels.boardIntent, { kind: "close" } satisfies BoardIntent);
+    board.hide();
+    highlighter.clear();
+    closeDemoPage();
+  };
+  /** The panel, out beside the board (or wherever it was), or back in. */
+  const togglePanel = () => {
+    if (panel.isVisible()) return panel.hide();
+    const anchor = board.bounds();
+    if (anchor) {
+      const [width, height] = panel.getSize() as [number, number];
+      panel.setBounds(placePanel(anchor, { width, height }, screen.getDisplayMatching(anchor).workArea));
+    }
+    panel.show();
+  };
 
   // Only the panel may use the microphone (push-to-talk); every other permission is refused.
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
@@ -84,32 +111,78 @@ void app.whenReady().then(() => {
   );
   ipcMain.on(Channels.panelHide, (event) => {
     if (!fromPanel(event)) return;
-    highlighter.clear();
-    closeDemoPage();
+    // With the board open the panel only steps aside.
+    if (!board.isOpen()) {
+      highlighter.clear();
+      closeDemoPage();
+    }
     panel.hide();
   });
+  // The board: the panel streams the answer and the clock to it; it sends back what the user asks.
+  ipcMain.on(Channels.boardContent, (event, content: BoardContent) => {
+    if (fromPanel(event) && content && typeof content === "object") board.sendContent(content);
+  });
+  ipcMain.on(Channels.boardClock, (event, clock: BoardClock) => {
+    if (fromPanel(event) && typeof clock?.ms === "number") board.sendClock(clock);
+  });
+  ipcMain.on(Channels.boardIntent, (event, intent: BoardIntent) => {
+    if (!board.isBoard(event.sender) || typeof intent?.kind !== "string") return;
+    if (intent.kind === "close") return closeBoard();
+    if (intent.kind === "panel") return togglePanel();
+    panel.webContents.send(Channels.boardIntent, intent);
+  });
 
-  // Demo mode: replay a recorded drawing with no agent. The panel opens at its usual size, centred.
-  // A recording (a whole live run, with voice) also shows its page, and the panel sits beside it.
+  // Demo mode: replay a recorded drawing with no agent, on the board. A recording (a whole live
+  // run, with voice) also shows its page, and the board lies over the recorded selection; a
+  // fixture drawing opens the board in the middle of the screen over a faux page of its source.
   const playDemo = (name: string) => {
     const loaded = loadDemo(name);
     if (!loaded) return;
     closeDemoPage();
+    board.hide();
     highlighter.clear();
     let replay = loaded.replay;
-    const [width, height] = panel.getSize() as [number, number];
-    const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    let init: BoardInit;
     if (loaded.page) {
       const shown = showDemoPage(loaded.page, "Sample page · TuJie demo (recorded, offline)");
       replay = shiftRun(replay, shown.origin.x, shown.origin.y);
-      panel.setBounds(placePanel(shown.bounds, { width, height }, workArea));
+      const { x, y } = shown.origin;
+      const page = {
+        url: `data:image/png;base64,${loaded.page.png.toString("base64")}`,
+        box: [x, y, x + loaded.page.width, y + loaded.page.height] as [number, number, number, number],
+      };
+      const selection = replay.source.screen_rect as [number, number, number, number];
+      const placed = physicalToDisplayRect(selection);
+      const onScreen: Rectangle = {
+        x: placed.display.bounds.x + placed.rect.x,
+        y: placed.display.bounds.y + placed.rect.y,
+        width: placed.rect.width,
+        height: placed.rect.height,
+      };
+      init = {
+        bounds: placeBoard(onScreen, placed.display.workArea),
+        display: displayMapOf(placed.display),
+        backdrop: { blur: page, sharp: page, paper: "#ffffff" },
+        selection,
+        demo: true,
+      };
     } else {
-      const centre = { x: workArea.x + workArea.width / 2, y: workArea.y + workArea.height / 2, width: 0, height: 0 };
-      panel.setBounds(placePanel({ ...centre, x: centre.x - width / 2 - 12 }, { width, height }, workArea));
+      init = {
+        bounds: centreBoard(display.workArea),
+        display: displayMapOf(display),
+        backdrop: { blur: null, sharp: null, paper: "#fbfaf7", pageText: replay.source.text },
+        selection: null,
+        demo: true,
+      };
     }
     const send = () => {
+      board.show(init);
       panel.webContents.send(Channels.demoReplay, replay);
-      panel.show();
+      if (panel.isVisible()) {
+        const [width, height] = panel.getSize() as [number, number];
+        panel.setBounds(placePanel(init.bounds, { width, height }, display.workArea));
+      }
     };
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", send);
     else send();
@@ -123,6 +196,7 @@ void app.whenReady().then(() => {
       },
       showPanel: () => panel.show(),
       hidePanel: () => {
+        closeBoard();
         highlighter.clear();
         closeDemoPage();
         panel.hide();
@@ -170,6 +244,7 @@ void app.whenReady().then(() => {
     globalShortcut.unregisterAll();
     helper.stop();
     highlighter.destroy();
+    board.destroy();
   });
 });
 

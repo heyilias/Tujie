@@ -1,4 +1,5 @@
-import { globalShortcut, type BrowserWindow, type Display, type Rectangle } from "electron";
+import type { BrowserWindow, Display, Rectangle } from "electron";
+import { holdEscape } from "./escapeKey";
 import type { GlassScene, GlassSceneDraw } from "@shared/glass";
 import { Channels, type Box, type HighlightDraw, type OverlayRect } from "@shared/ipc/channels";
 import { physicalToDisplayRect } from "./screenCoords";
@@ -104,15 +105,16 @@ export class Highlighter {
   /** Esc is taken only while there is something on the glass, then given back. */
   private setEscape(wanted: boolean): void {
     if (wanted === this.escapeHeld) return;
-    if (wanted) {
-      this.escapeHeld = globalShortcut.register("Escape", () => {
-        this.clear();
-        this.options.onEscape();
-      });
-    } else {
-      globalShortcut.unregister("Escape");
-      this.escapeHeld = false;
-    }
+    this.escapeHeld = wanted;
+    holdEscape(
+      "glass",
+      wanted
+        ? () => {
+            this.clear();
+            this.options.onEscape();
+          }
+        : null,
+    );
   }
 
   private windowFor(display: Display): BrowserWindow {

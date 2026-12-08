@@ -1,0 +1,125 @@
+// The glass board's window, seen from main: open it over a selection, forward the panel's
+// answer and clock to it, move it with the user, and close it. The window is created once and
+// reused, so the board appears the moment the box is drawn (well inside the Doherty threshold).
+import type { BrowserWindow, Rectangle } from "electron";
+import type { BoardClock, BoardContent, BoardInit, BoardIntent } from "@shared/board";
+import { Channels } from "@shared/ipc/channels";
+import { holdEscape } from "./escapeKey";
+import { createBoardWindow } from "./windows";
+
+export interface BoardHooks {
+  /** The board opened or closed (the panel switches between board and glass). */
+  onState: (open: boolean) => void;
+  /** Esc, or the board's close button. */
+  onClose: () => void;
+}
+
+export class Board {
+  private win: BrowserWindow | null = null;
+  private open = false;
+  private ready = false;
+  private init: BoardInit | null = null;
+  /** The latest content, held until the board has its init (the page may still be loading). */
+  private content: BoardContent | null = null;
+
+  constructor(private readonly hooks: BoardHooks) {}
+
+  /** Creates the (hidden) window ahead of time. */
+  prepare(): void {
+    this.window();
+  }
+
+  isOpen(): boolean {
+    return this.open;
+  }
+
+  webContents(): Electron.WebContents | null {
+    return this.win && !this.win.isDestroyed() ? this.win.webContents : null;
+  }
+
+  bounds(): Rectangle | null {
+    return this.open && this.win && !this.win.isDestroyed() ? this.win.getBounds() : null;
+  }
+
+  show(init: BoardInit): void {
+    const win = this.window();
+    this.init = init;
+    this.content = null;
+    win.setBounds(init.bounds);
+    const send = () => {
+      if (!this.init || win.isDestroyed()) return;
+      win.webContents.send(Channels.boardInit, this.init);
+      if (this.content) win.webContents.send(Channels.boardContent, this.content);
+      // Shown without focus: the user's app keeps the keyboard until they touch the board.
+      win.showInactive();
+      win.setAlwaysOnTop(true, "floating");
+    };
+    if (this.ready) send();
+    else win.webContents.once("did-finish-load", send);
+    if (!this.open) {
+      this.open = true;
+      this.hooks.onState(true);
+    }
+    holdEscape("board", () => this.hooks.onClose());
+  }
+
+  /** Hides it (for a screenshot, or when closed); the window is kept for next time. */
+  hide(): void {
+    holdEscape("board", null);
+    if (this.win && !this.win.isDestroyed()) this.win.hide();
+    if (this.open) {
+      this.open = false;
+      this.hooks.onState(false);
+    }
+  }
+
+  sendContent(content: BoardContent): void {
+    this.content = content;
+    if (this.open && this.ready) this.webContents()?.send(Channels.boardContent, content);
+  }
+
+  sendClock(clock: BoardClock): void {
+    if (this.open && this.ready) this.webContents()?.send(Channels.boardClock, clock);
+  }
+
+  isBoard(sender: Electron.WebContents): boolean {
+    return sender === this.webContents();
+  }
+
+  /** The board's own intents handled here; the rest go to the panel. */
+  static handledInMain(intent: BoardIntent): boolean {
+    return intent.kind === "close" || intent.kind === "panel";
+  }
+
+  destroy(): void {
+    holdEscape("board", null);
+    if (this.win && !this.win.isDestroyed()) this.win.destroy();
+    this.win = null;
+  }
+
+  private window(): BrowserWindow {
+    if (this.win && !this.win.isDestroyed()) return this.win;
+    const win = createBoardWindow();
+    this.ready = false;
+    win.webContents.once("did-finish-load", () => (this.ready = true));
+    // Dragged by its edge: the frozen backdrop slides with it, so the glass stays true. (The
+    // display map stays the one the screenshot was taken on: its pixels map through it.)
+    win.on("move", () => {
+      if (!this.open || !this.init) return;
+      const bounds = win.getBounds();
+      this.init = { ...this.init, bounds };
+      win.webContents.send(Channels.boardBounds, bounds);
+    });
+    win.on("closed", () => {
+      this.win = null;
+      this.ready = false;
+      if (this.open) {
+        this.open = false;
+        holdEscape("board", null);
+        this.hooks.onState(false);
+      }
+    });
+    this.win = win;
+    return win;
+  }
+}
