@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "type": "concept_map",
+  "language": "zh",
+  "title": "注意力：先比相似度，再加权取值",
+  "summary": "每个 query 和所有 key 做点积得到分数，除以 √d_k 防止 softmax 饱和，再用 softmax 权重对 values 加权求和。缩放是为了保住梯度。",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Q：要找什么",
+      "term_en": "query",
+      "kind": "source",
+      "anchor": { "quote": "Each query is compared with every key" }
+    },
+    {
+      "id": "e2",
+      "label": "K：可被匹配的键",
+      "term_en": "key",
+      "kind": "source",
+      "anchor": { "quote": "queries and keys of dimension d_k" }
+    },
+    {
+      "id": "e3",
+      "label": "V：被取出的值",
+      "term_en": "value",
+      "kind": "source",
+      "anchor": { "quote": "values of dimension d_v" }
+    },
+    {
+      "id": "e4",
+      "label": "QKᵀ 相似度",
+      "term_en": "dot product",
+      "kind": "source",
+      "anchor": { "quote": "by a dot product" }
+    },
+    {
+      "id": "e5",
+      "label": "除以 √d_k",
+      "term_en": "scaling",
+      "kind": "source",
+      "anchor": { "quote": "the scores are divided by √d_k" }
+    },
+    {
+      "id": "e6",
+      "label": "softmax 变权重",
+      "term_en": "softmax",
+      "kind": "source",
+      "anchor": { "quote": "a softmax turns them into weights over the values" }
+    },
+    {
+      "id": "e7",
+      "label": "注意力输出",
+      "term_en": "attention output",
+      "kind": "source",
+      "anchor": { "quote": "Attention(Q, K, V) = softmax(QK^T / √d_k) V" }
+    },
+    {
+      "id": "e8",
+      "label": "防止梯度消失",
+      "term_en": "vanishing gradients",
+      "kind": "source",
+      "anchor": { "quote": "pushes the softmax into regions with tiny gradients" }
+    }
+  ],
+  "glossary": [
+    { "en": "scaled dot-product attention", "zh": "缩放点积注意力" },
+    { "en": "query / key / value", "zh": "查询 / 键 / 值" },
+    { "en": "softmax", "zh": "softmax 归一化" },
+    { "en": "gradient", "zh": "梯度" }
+  ],
+  "body": {
+    "nodes": ["e1", "e2", "e4", "e5", "e6", "e3", "e7", "e8"],
+    "edges": [
+      { "source": "e1", "target": "e4" },
+      { "source": "e2", "target": "e4" },
+      { "source": "e4", "target": "e5" },
+      { "source": "e5", "target": "e6" },
+      { "source": "e6", "target": "e7" },
+      { "source": "e3", "target": "e7" },
+      { "source": "e5", "target": "e8" }
+    ],
+    "center": "e7"
+  }
+}

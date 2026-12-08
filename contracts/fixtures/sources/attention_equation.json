@@ -1,0 +1,29 @@
+{
+  "source_id": "fixture-attention-equation",
+  "origin": "clipboard",
+  "text": "Scaled dot-product attention takes queries and keys of dimension d_k and values of dimension d_v. Each query is compared with every key by a dot product, the scores are divided by √d_k, and a softmax turns them into weights over the values.\n\nAttention(Q, K, V) = softmax(QK^T / √d_k) V\n\nWithout the scaling, large d_k makes the dot products large, which pushes the softmax into regions with tiny gradients.",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "text",
+      "box": [360, 180, 1160, 420],
+      "text": "Scaled dot-product attention takes queries and keys of dimension d_k and values of dimension d_v. Each query is compared with every key by a dot product, the scores are divided by √d_k, and a softmax turns them into weights over the values."
+    },
+    {
+      "id": "r2",
+      "kind": "formula",
+      "box": [360, 180, 1160, 420],
+      "text": "Attention(Q, K, V) = softmax(QK^T / √d_k) V",
+      "latex": "Attention(Q, K, V) = softmax(QK^T / √d_k) V"
+    },
+    {
+      "id": "r3",
+      "kind": "text",
+      "box": [360, 180, 1160, 420],
+      "text": "Without the scaling, large d_k makes the dot products large, which pushes the softmax into regions with tiny gradients."
+    }
+  ],
+  "screen_rect": [360, 180, 1160, 420],
+  "document_id": "fixture-paper",
+  "question": "这个公式里为什么要除以 √d_k？"
+}
