@@ -1,0 +1,216 @@
+{
+  "items": [
+    {
+      "id": "para-backprop",
+      "sha256": "b3d3e77e4be4bf4d487d0ba3698a2ce2b3bff7dcfab1d6dd2e958c23ed8e238d"
+    },
+    {
+      "id": "para-pcr",
+      "sha256": "f9c910938b903cd702ffa9a263dd9b0483ee60073acdbe192e1869db8426fe9b"
+    },
+    {
+      "id": "para-crispr",
+      "sha256": "dfa231b68ad89c55ba39a9c414024f6145c802addea865d2504fcf9354f6edd3"
+    },
+    {
+      "id": "para-mapreduce",
+      "sha256": "548202391f3cba834f19602341f7c33967c14ce93af4675df074cfc92df5993d"
+    },
+    {
+      "id": "para-rag",
+      "sha256": "6143ab3ffe9abae4478a4ff359c0f6def16289b432d0955691b523f63ffbf4ed"
+    },
+    {
+      "id": "para-diffusion",
+      "sha256": "ecbb88b5f3654acd88664d67391ffde9a8e6b3e4fed4af9fdb087ffd1a8a5e06"
+    },
+    {
+      "id": "para-photosynthesis-zh",
+      "sha256": "35b1b83c23c3be5d1cabf91ea9f033a271dc6d473ff694523a7039220d98432d"
+    },
+    {
+      "id": "para-transformer-zh",
+      "sha256": "fae5d7f3858f25964cc11bce19292cc8941a1b59f647bf00fd7c2d193cbcc26b"
+    },
+    {
+      "id": "para-kmeans",
+      "sha256": "17f59d3c42b602bc107dcc3c2a206770d7eb53939d0ddfe01abae8bb6abaf393"
+    },
+    {
+      "id": "para-gradient-descent",
+      "sha256": "e7aff94038323c353a6be7c90484343631cb543e08270ed29acb339abe310e79"
+    },
+    {
+      "id": "para-lstm",
+      "sha256": "1ca294e3dc47598334bd9093e8971750d2db185c8f2057349e70f08d982747c1"
+    },
+    {
+      "id": "para-enzyme",
+      "sha256": "9e1f3ecc13fcfe0e53d33d4099d1f798cb663fac9fcc3ded50378c5bbc8878f8"
+    },
+    {
+      "id": "para-batchnorm",
+      "sha256": "cedf038dee055d0d454b85661fe94827a6f5cd39d695b1454d77f4d9adb28aff"
+    },
+    {
+      "id": "para-immune",
+      "sha256": "74963c259716f60cd8a184ac5b34e9dc0ed025fa64017185a5749c37652a481e"
+    },
+    {
+      "id": "para-rlhf",
+      "sha256": "4b4b1a94a5b1b8cead8d6d867c234f77ca1263617958192b8da9ac397d9baa9d"
+    },
+    {
+      "id": "para-dropout",
+      "sha256": "a1ecc7c659721f13d1c2b6abb79fb9a72bcf0768eea6bc76760bb70522cf31f8"
+    },
+    {
+      "id": "para-pvalue",
+      "sha256": "2f765c87e75c6d1364abc62e1e4207acb9762374737944115b5b972dd5ac42bc"
+    },
+    {
+      "id": "para-cnn-vs-vit",
+      "sha256": "f2e0e060ad16846e5a8f17c308817a3da0e61c276ba65824e102ff8ed2f2ed73"
+    },
+    {
+      "id": "para-sgd-vs-adam",
+      "sha256": "b3c00652ce17992f6e3237920dd71d8c2b0fd155c4443d2757a81c85a88a2a4d"
+    },
+    {
+      "id": "para-l1-vs-l2",
+      "sha256": "75670d484a42848c7978a16f8648eebd7c2f9cba6728e3e774c674cb4b823aa2"
+    },
+    {
+      "id": "para-bert-vs-gpt",
+      "sha256": "3e47f490b7b71e59a41230e09e358e0b4228df0d15f1bdee79418c8c149085d8"
+    },
+    {
+      "id": "para-dna-vs-rna-zh",
+      "sha256": "92d1af10025916a1deefaa185bfae515edc0dd18ce775361d30a50309923ea55"
+    },
+    {
+      "id": "para-dl-history",
+      "sha256": "eafc55513878ded3c24891992a3ca0c6f3e710aeaac65fa234f7d96cf2225eac"
+    },
+    {
+      "id": "para-quantum-history",
+      "sha256": "59dd899c5cd1b4b5db37a69e7cb4f701b6a2b837fc76995877c626b27429a2c2"
+    },
+    {
+      "id": "para-crispr-history",
+      "sha256": "92638cb2c627cfa5c66b5ffe664f72f9f09af66bc36f348d2ca0f8cf051ba34e"
+    },
+    {
+      "id": "para-llm-history-zh",
+      "sha256": "026d9454005fd7e21b6e1d9e77e8f724ca11e918c1eec618ee7c5aed71c5fee1"
+    },
+    {
+      "id": "eq-bayes",
+      "sha256": "2c26da1a808d47227547477f3908f65213818aa38231cacce791969908382619"
+    },
+    {
+      "id": "eq-softmax",
+      "sha256": "6ae52dec18cb7b11fc50a2f43c4ee0c49e130d26252a602a3b3501097c6e5759"
+    },
+    {
+      "id": "eq-attention",
+      "sha256": "297274da56e6b04a037b94dd627be540532a9d623b66e02c047bda5703461abf"
+    },
+    {
+      "id": "eq-cross-entropy",
+      "sha256": "9fba62fd40d4379edff77f15d92865a0264485d347dfaaf864183f602e563509"
+    },
+    {
+      "id": "eq-adam",
+      "sha256": "22a9cbf8ae0d657b017ff71a255c252db0d502ba5c2d6baa7308bb93d558dad0"
+    },
+    {
+      "id": "eq-kl",
+      "sha256": "34856111b18f41e9a64895d420b3c07214398a3ecf6b963387a3a23567bb69c7"
+    },
+    {
+      "id": "eq-michaelis",
+      "sha256": "e6f828ef7f8c501a05e17baba71bca4c021c7746ca63da6acd1825c0a4b62913"
+    },
+    {
+      "id": "eq-gaussian",
+      "sha256": "87d216d166ed68fafb0dcf86ebd183d3495d5e24ea92e7edfe563f391c6eedf4"
+    },
+    {
+      "id": "table-ablation",
+      "sha256": "2e49fd94fc1636fe08fd34af26f831f2c94edcc4276ac6d79f78b31ca4a6a354"
+    },
+    {
+      "id": "table-pretraining",
+      "sha256": "d506249ecfc7cd5207c9c9ba6e9469315c28d6d9f5fe6d022df6e40d213d25f1"
+    },
+    {
+      "id": "table-lora-vs-full",
+      "sha256": "377bbee21b77f619f08b1ea9e46be5aaf40efb7305790b8ed72a86a968c4c0d1"
+    },
+    {
+      "id": "table-models-zh",
+      "sha256": "cb6a84e062bd05ce503e04d8a2d8413511c88521ec3e20218337f1bbf4b2a60f"
+    },
+    {
+      "id": "table-trial",
+      "sha256": "336d59a15b5d530bf304481d8f184f5c28429459ef674e3cbd218aa5ca8675f5"
+    },
+    {
+      "id": "table-complexity",
+      "sha256": "61d07cbfa13405a41b3d16c028a91672cdf8a092e84749f892bd25b211253550"
+    },
+    {
+      "id": "code-partition",
+      "sha256": "5a4ffb81dea60353e533995a74bd0c1210994702647ff7ca407e99dea0eb198c"
+    },
+    {
+      "id": "code-attention-numpy",
+      "sha256": "906c390b89b9e5c17472186cbba0b8681df19ac57cf0f5da9c937e6901f1ada5"
+    },
+    {
+      "id": "code-reverse-list-c",
+      "sha256": "8b35a04c7afa4ea899273de9be940a299b9fd91e973212812131d8de6b503ce4"
+    },
+    {
+      "id": "code-debounce-js",
+      "sha256": "7810e38fa0d05946af15758276fd5dc0c826b53328aea66f7c931bb3f907c53e"
+    },
+    {
+      "id": "code-train-loop",
+      "sha256": "0cff9a5c7938d8285839f47e76be80fc328f9c184fa83ee2a14db21edc268aab"
+    },
+    {
+      "id": "code-dijkstra",
+      "sha256": "d2db329589da95f82ec6c17fb02f380836e301e3a5ce0e613779d7b19093cc02"
+    },
+    {
+      "id": "chart-scaling",
+      "sha256": "bbcf5f94f2bd6c2fc47e15f3ba72566e0192d435f0791ad632f1e9d27e690474"
+    },
+    {
+      "id": "chart-overfitting",
+      "sha256": "6a5feffefb90131d10d9ddaa34ee3eed7753a9bc65c2e7a0ea5b349ce9157985"
+    },
+    {
+      "id": "chart-grouped",
+      "sha256": "e498f84ecf069ddab93c8660ca47246bba72bfd1076d86c7601157a1e4156ada"
+    },
+    {
+      "id": "chart-latency-zh",
+      "sha256": "c3f10559f190e05fac3f96dd05288a97d7ba699195fb19fc4f7a95cb22e58a14"
+    },
+    {
+      "id": "social-test-time-compute",
+      "sha256": "f60223d20c0fb6afe9cf28ea758c92e67361e086a81224990ee9adcce83e1909"
+    },
+    {
+      "id": "social-reading-tips",
+      "sha256": "5f8f00d7c82bfc7e7fc99e1d22118c8d3f1d59b8778100e6a868ae35421b900b"
+    },
+    {
+      "id": "social-benchmark-zh",
+      "sha256": "30c22832f3f05c76b0a34a0ba8aff5bf38f9d4e551ac29f6e314a25ce7c29bcb"
+    }
+  ]
+}

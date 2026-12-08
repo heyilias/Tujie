@@ -1,0 +1,51 @@
+{
+  "id": "para-rag",
+  "image": "para-rag.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "embedding",
+      "embed"
+    ],
+    [
+      "retriev"
+    ],
+    [
+      "vector index",
+      "vector database",
+      "nearest neighbo"
+    ],
+    [
+      "prompt",
+      "context"
+    ],
+    [
+      "generat"
+    ],
+    [
+      "hallucinat",
+      "grounded"
+    ]
+  ],
+  "source_text": "3 Method\nRetrieval-augmented generation (RAG) answers a question in four stages. The question is first encoded into\nan embedding by the same encoder that indexed the corpus. The system then retrieves the k nearest\npassages from a vector index. These passages are inserted into the prompt as context, ahead of the\nquestion. Finally, the language model generates an answer conditioned on that context, which reduces\nhallucination because the answer can cite the retrieved text.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    458
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      278
+    ]
+  }
+}

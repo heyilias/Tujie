@@ -1,0 +1,48 @@
+{
+  "id": "para-dl-history",
+  "image": "para-dl-history.png",
+  "kind": "paragraph",
+  "topic": "history",
+  "expected_visual": "timeline",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "1958",
+      "perceptron"
+    ],
+    [
+      "1986",
+      "backpropagation"
+    ],
+    [
+      "1998",
+      "LeNet"
+    ],
+    [
+      "2012",
+      "AlexNet"
+    ],
+    [
+      "2017",
+      "Transformer"
+    ]
+  ],
+  "source_text": "1 Introduction\nNeural networks have been reinvented several times. In 1958, Rosenblatt introduced the perceptron, a single\ntrainable neuron. In 1986, Rumelhart, Hinton and Williams popularised backpropagation for training networks\nwith hidden layers. In 1998, LeCun's LeNet-5 read handwritten digits with a convolutional network. In 2012,\nAlexNet won the ImageNet challenge by a wide margin using GPUs, starting the deep learning boom. In 2017,\nthe Transformer replaced recurrence with attention and became the basis of today's language models.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    432
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      252
+    ]
+  }
+}

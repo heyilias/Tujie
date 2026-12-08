@@ -1,0 +1,53 @@
+{
+  "id": "para-l1-vs-l2",
+  "image": "para-l1-vs-l2.png",
+  "kind": "paragraph",
+  "topic": "comparison",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "L1",
+      "lasso"
+    ],
+    [
+      "L2",
+      "ridge",
+      "weight decay"
+    ],
+    [
+      "sparse",
+      "sparsity",
+      "zero"
+    ],
+    [
+      "absolute value"
+    ],
+    [
+      "squared"
+    ],
+    [
+      "prior",
+      "Laplace",
+      "Gaussian"
+    ]
+  ],
+  "source_text": "L1 and L2 regularisation both penalise large weights, but in different ways. L1 adds the sum of the absolute\nvalues of the weights to the loss; its constant pull towards zero drives many weights exactly to zero, which\nyields sparse models and acts as feature selection. L2 adds the sum of the squared weights; it shrinks all\nweights smoothly but rarely makes any of them zero. From a Bayesian view, L1 corresponds to a Laplace\nprior on the weights and L2 to a Gaussian prior.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    403
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      223
+    ]
+  }
+}

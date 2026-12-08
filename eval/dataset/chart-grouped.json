@@ -1,0 +1,46 @@
+{
+  "id": "chart-grouped",
+  "image": "chart-grouped.png",
+  "kind": "chart",
+  "topic": "figure",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "text_card",
+    "table"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "Method A"
+    ],
+    [
+      "Method B"
+    ],
+    [
+      "dataset"
+    ],
+    [
+      "higher",
+      "outperform",
+      "better"
+    ],
+    [
+      "accuracy"
+    ]
+  ],
+  "source_text": "Accuracy on three benchmarks\nMethod A Method B\n100\n75\n50\n25\n0\nAccuracy (%)\nDataset 1 Dataset 2 Dataset 3\nFigure 2: Method B beats Method A on two of three datasets (synthetic data).",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    880,
+    610
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      640,
+      430
+    ]
+  }
+}

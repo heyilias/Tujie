@@ -1,0 +1,52 @@
+{
+  "id": "code-attention-numpy",
+  "image": "code-attention-numpy.png",
+  "kind": "code",
+  "topic": "implementation",
+  "expected_visual": "code_trace",
+  "acceptable_visuals": [
+    "stepper",
+    "flow"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "query"
+    ],
+    [
+      "key"
+    ],
+    [
+      "scal",
+      "sqrt"
+    ],
+    [
+      "softmax"
+    ],
+    [
+      "weighted sum",
+      "weights @ v",
+      "matmul"
+    ],
+    [
+      "max",
+      "numerical stability",
+      "stable"
+    ]
+  ],
+  "source_text": "import numpy as np\n\ndef attention(q, k, v):\n    d = q.shape[-1]\n    scores = q @ k.T / np.sqrt(d)\n    scores -= scores.max(axis=-1, keepdims=True)\n    weights = np.exp(scores)\n    weights /= weights.sum(axis=-1, keepdims=True)\n    return weights @ v",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    780,
+    454
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      540,
+      274
+    ]
+  }
+}

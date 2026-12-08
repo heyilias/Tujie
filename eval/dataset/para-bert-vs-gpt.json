@@ -1,0 +1,50 @@
+{
+  "id": "para-bert-vs-gpt",
+  "image": "para-bert-vs-gpt.png",
+  "kind": "paragraph",
+  "topic": "comparison",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "encoder"
+    ],
+    [
+      "decoder"
+    ],
+    [
+      "bidirectional"
+    ],
+    [
+      "autoregressive",
+      "left-to-right",
+      "next token"
+    ],
+    [
+      "masked language model",
+      "masked",
+      "MLM"
+    ],
+    [
+      "generat"
+    ]
+  ],
+  "source_text": "BERT and GPT use the same Transformer blocks for opposite purposes. BERT is an encoder: it is pretrained\nas a masked language model, so each token attends to context on both sides, and its bidirectional\nrepresentations suit classification and extraction. GPT is a decoder: it is pretrained autoregressively to predict\nthe next token from the tokens on its left only, which makes it a natural generator of text.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    372
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      192
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "code-dijkstra",
+  "image": "code-dijkstra.png",
+  "kind": "code",
+  "topic": "algorithm",
+  "expected_visual": "stepper",
+  "acceptable_visuals": [
+    "code_trace"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "priority queue",
+      "heap"
+    ],
+    [
+      "distance",
+      "dist"
+    ],
+    [
+      "relax"
+    ],
+    [
+      "shortest"
+    ],
+    [
+      "visited",
+      "settled",
+      "skip"
+    ],
+    [
+      "neighbo"
+    ]
+  ],
+  "source_text": "import heapq\n\ndef dijkstra(graph, source):\n    dist = {source: 0}\n    heap = [(0, source)]\n    while heap:\n        d, u = heapq.heappop(heap)\n        if d > dist[u]:\n            continue\n        for v, w in graph[u]:\n            if d + w < dist.get(v, float('inf')):\n                dist[v] = d + w\n                heapq.heappush(heap, (d + w, v))\n    return dist",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    770,
+    584
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      530,
+      404
+    ]
+  }
+}

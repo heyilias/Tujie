@@ -1,0 +1,47 @@
+{
+  "id": "para-pvalue",
+  "image": "para-pvalue.png",
+  "kind": "paragraph",
+  "topic": "definition",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "null hypothesis"
+    ],
+    [
+      "probability"
+    ],
+    [
+      "at least as extreme",
+      "as extreme"
+    ],
+    [
+      "not the probability",
+      "misinterpret",
+      "does not"
+    ],
+    [
+      "significance",
+      "0.05"
+    ]
+  ],
+  "source_text": "A p-value is the probability, computed under the assumption that the null hypothesis is true, of observing data at\nleast as extreme as the data actually observed. It is not the probability that the null hypothesis is true, and it says\nnothing about the size of an effect. A result with p < 0.05 is conventionally called statistically significant, but\nthis threshold is arbitrary, and a large sample can make a tiny effect significant.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    356
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      176
+    ]
+  }
+}

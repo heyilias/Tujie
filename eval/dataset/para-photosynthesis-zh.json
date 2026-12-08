@@ -1,0 +1,53 @@
+{
+  "id": "para-photosynthesis-zh",
+  "image": "para-photosynthesis-zh.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "光反应",
+      "light reaction",
+      "light-dependent"
+    ],
+    [
+      "ATP"
+    ],
+    [
+      "NADPH"
+    ],
+    [
+      "卡尔文循环",
+      "Calvin cycle",
+      "暗反应"
+    ],
+    [
+      "二氧化碳",
+      "CO2",
+      "carbon dioxide"
+    ],
+    [
+      "氧气",
+      "oxygen"
+    ]
+  ],
+  "source_text": "2.3 光合作用的过程\n光合作用分为两个阶段。在光反应阶段，类囊体膜上的叶绿素吸收光能，水被分解并释放出氧气，同时\n生成 ATP 和 NADPH。在暗反应阶段，也就是卡尔文循环中，叶绿体基质利用光反应产生的 ATP 和\nNADPH，把二氧化碳固定并还原成糖类。两个阶段紧密相连：光反应提供能量和还原力，暗反应则把\n这些能量储存在有机物中。",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    432
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      252
+    ]
+  }
+}

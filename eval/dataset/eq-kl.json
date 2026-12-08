@@ -1,0 +1,47 @@
+{
+  "id": "eq-kl",
+  "image": "eq-kl.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "divergence",
+      "KL"
+    ],
+    [
+      "distribution"
+    ],
+    [
+      "not symmetric",
+      "asymmetric"
+    ],
+    [
+      "log"
+    ],
+    [
+      "zero",
+      "non-negative",
+      "≥ 0"
+    ]
+  ],
+  "source_text": "DKL(P ‖ Q) = Σx P(x) log ( P(x) / Q(x) ) (4)\nThe KL divergence is non-negative, equals zero only when P = Q, and is not symmetric in P and Q.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1144,
+    334
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      904,
+      154
+    ]
+  }
+}

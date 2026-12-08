@@ -1,0 +1,51 @@
+{
+  "id": "para-gradient-descent",
+  "image": "para-gradient-descent.png",
+  "kind": "paragraph",
+  "topic": "algorithm",
+  "expected_visual": "stepper",
+  "acceptable_visuals": [
+    "flow",
+    "formula"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "learning rate",
+      "step size"
+    ],
+    [
+      "gradient"
+    ],
+    [
+      "loss"
+    ],
+    [
+      "iterat",
+      "repeat"
+    ],
+    [
+      "minimum",
+      "minimi"
+    ],
+    [
+      "overshoot",
+      "diverge"
+    ]
+  ],
+  "source_text": "Gradient descent minimises a loss function by repeated small steps. At each iteration it computes the\ngradient of the loss at the current parameters, which points in the direction of steepest increase, and moves\nthe parameters a small distance in the opposite direction. The size of that move is the learning rate. If the\nlearning rate is too small, progress is slow; if it is too large, the steps overshoot the minimum and the loss\ncan diverge. The iterations stop when the gradient is close to zero.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    403
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      223
+    ]
+  }
+}

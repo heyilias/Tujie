@@ -1,0 +1,50 @@
+{
+  "id": "para-kmeans",
+  "image": "para-kmeans.png",
+  "kind": "paragraph",
+  "topic": "algorithm",
+  "expected_visual": "stepper",
+  "acceptable_visuals": [
+    "flow"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "centroid",
+      "center"
+    ],
+    [
+      "assign",
+      "nearest"
+    ],
+    [
+      "mean",
+      "average"
+    ],
+    [
+      "converge"
+    ],
+    [
+      "initializ",
+      "initialis"
+    ],
+    [
+      "cluster"
+    ]
+  ],
+  "source_text": "The k-means algorithm alternates two steps until nothing changes. It begins by initialising k centroids, for\nexample by picking k data points at random. In the assignment step, every point is assigned to the cluster of its\nnearest centroid. In the update step, each centroid is moved to the mean of the points assigned to it. These two\nsteps repeat until the assignments stop changing, at which point the algorithm has converged to a local\nminimum of the within-cluster sum of squares.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    388
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      208
+    ]
+  }
+}

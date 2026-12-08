@@ -1,0 +1,51 @@
+{
+  "id": "table-lora-vs-full",
+  "image": "table-lora-vs-full.png",
+  "kind": "table",
+  "topic": "results",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "table"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "LoRA",
+      "low-rank"
+    ],
+    [
+      "full fine-tuning",
+      "full"
+    ],
+    [
+      "trainable parameters",
+      "trainable"
+    ],
+    [
+      "memory"
+    ],
+    [
+      "accuracy"
+    ],
+    [
+      "trade-off",
+      "cheaper",
+      "fewer"
+    ]
+  ],
+  "source_text": "Table 2: Full fine-tuning versus LoRA on the same 7B model.\n\tFull fine-tuning\tLoRA (r = 8)\nTrainable params\t7.0B\t4.2M\nGPU memory\t112 GB\t18 GB\nTraining time\t21 h\t6 h\nAccuracy (%)\t71.8\t71.1",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    758,
+    480
+  ],
+  "notes": "synthetic numbers; two things compared, so comparison fits best",
+  "render": {
+    "size": [
+      518,
+      300
+    ]
+  }
+}

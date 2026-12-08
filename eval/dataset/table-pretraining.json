@@ -1,0 +1,49 @@
+{
+  "id": "table-pretraining",
+  "image": "table-pretraining.png",
+  "kind": "table",
+  "topic": "results",
+  "expected_visual": "table",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "baseline"
+    ],
+    [
+      "pretraining"
+    ],
+    [
+      "distillation"
+    ],
+    [
+      "accuracy"
+    ],
+    [
+      "parameters",
+      "params"
+    ],
+    [
+      "best",
+      "highest",
+      "improve"
+    ]
+  ],
+  "source_text": "Method\tParams\tAcc. (%)\tF1\tLatency\nBaseline\t110M\t84.1\t0.832\t12 ms\n+ Pretraining\t110M\t87.6\t0.869\t12 ms\n+ Distillation\t66M\t86.9\t0.861\t7 ms\nOurs\t66M\t88.3\t0.877\t7 ms",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    809,
+    470
+  ],
+  "notes": "synthetic numbers; no caption, so the crop is the table alone",
+  "render": {
+    "size": [
+      569,
+      290
+    ]
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "id": "para-dna-vs-rna-zh",
+  "image": "para-dna-vs-rna-zh.png",
+  "kind": "paragraph",
+  "topic": "comparison",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "table",
+    "text_card"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "脱氧核糖",
+      "deoxyribose"
+    ],
+    [
+      "核糖",
+      "ribose"
+    ],
+    [
+      "胸腺嘧啶",
+      "thymine"
+    ],
+    [
+      "尿嘧啶",
+      "uracil"
+    ],
+    [
+      "双链",
+      "double-stranded",
+      "double helix"
+    ],
+    [
+      "单链",
+      "single-stranded"
+    ]
+  ],
+  "source_text": "DNA 和 RNA 都是核酸，但在结构和功能上有明显区别。DNA 的五碳糖是脱氧核糖，RNA 的则是核糖。\nDNA 含有胸腺嘧啶（T），而 RNA 用尿嘧啶（U）代替它。DNA 通常是稳定的双链双螺旋，主要负责\n长期储存遗传信息；RNA 一般是单链，寿命较短，负责把遗传信息翻译成蛋白质。",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    342
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      162
+    ]
+  }
+}

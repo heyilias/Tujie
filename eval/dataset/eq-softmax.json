@@ -1,0 +1,46 @@
+{
+  "id": "eq-softmax",
+  "image": "eq-softmax.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "exponential",
+      "exp"
+    ],
+    [
+      "normaliz",
+      "sum to one",
+      "sums to 1",
+      "probabilit"
+    ],
+    [
+      "logit"
+    ],
+    [
+      "temperature",
+      "largest",
+      "max"
+    ]
+  ],
+  "source_text": "softmax(z)i = exp(zi) / Σj exp(zj) (2)\nwhere z is the vector of logits; the outputs are positive and sum to one.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    929,
+    334
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      689,
+      154
+    ]
+  }
+}

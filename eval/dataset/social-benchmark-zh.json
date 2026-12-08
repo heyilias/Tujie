@@ -1,0 +1,50 @@
+{
+  "id": "social-benchmark-zh",
+  "image": "social-benchmark-zh.png",
+  "kind": "social",
+  "topic": "claim",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "开源",
+      "open-source",
+      "open source"
+    ],
+    [
+      "闭源",
+      "closed"
+    ],
+    [
+      "差距",
+      "gap"
+    ],
+    [
+      "缩小",
+      "narrow",
+      "shrink"
+    ],
+    [
+      "基准",
+      "benchmark"
+    ]
+  ],
+  "source_text": "AI 观察者\n@ai_watcher · 5小时前\n一张图看懂：过去两年，开源模型与闭源模型在同一基准上的差距从 18 分\n缩小到了 4 分。差距还在，但已经不是一个时代的差距了。\n基准得分\n闭源 开源\n100\n75\n50\n25\n0\n得分\n2024 上 2024 下 2025 上 2025 下\n评论 320   转发 1.5K   赞 8.7K",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    840,
+    616
+  ],
+  "notes": "fictional account and synthetic numbers",
+  "render": {
+    "size": [
+      600,
+      436
+    ]
+  }
+}

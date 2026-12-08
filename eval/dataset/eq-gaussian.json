@@ -1,0 +1,50 @@
+{
+  "id": "eq-gaussian",
+  "image": "eq-gaussian.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "mean",
+      "μ"
+    ],
+    [
+      "standard deviation",
+      "variance",
+      "σ"
+    ],
+    [
+      "normal",
+      "Gaussian"
+    ],
+    [
+      "bell",
+      "peak",
+      "symmetric"
+    ],
+    [
+      "normaliz",
+      "integrates to one"
+    ]
+  ],
+  "source_text": "f(x) = (1 / (σ√(2π))) · exp( −(x − μ)2 / (2σ2) ) (3)\nthe density of the normal distribution with mean μ and standard deviation σ.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    981,
+    334
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      741,
+      154
+    ]
+  }
+}

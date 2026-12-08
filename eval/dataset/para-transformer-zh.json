@@ -1,0 +1,53 @@
+{
+  "id": "para-transformer-zh",
+  "image": "para-transformer-zh.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "嵌入",
+      "embedding"
+    ],
+    [
+      "位置编码",
+      "positional encoding"
+    ],
+    [
+      "自注意力",
+      "self-attention"
+    ],
+    [
+      "残差",
+      "residual"
+    ],
+    [
+      "层归一化",
+      "layer norm"
+    ],
+    [
+      "前馈",
+      "feed-forward",
+      "FFN"
+    ]
+  ],
+  "source_text": "Transformer 编码器的每一层按固定顺序处理输入。输入的词元首先经过嵌入层，并加上位置编码，使\n模型知道每个词的位置。接着，多头自注意力层让每个位置与序列中所有位置交换信息。然后，残差连\n接把注意力的输出与输入相加，再做层归一化。最后，每个位置分别通过一个两层的前馈网络，同样接\n残差连接和层归一化，得到这一层的输出。",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    380
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      200
+    ]
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "id": "code-train-loop",
+  "image": "code-train-loop.png",
+  "kind": "code",
+  "topic": "implementation",
+  "expected_visual": "code_trace",
+  "acceptable_visuals": [
+    "flow",
+    "stepper"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "zero_grad",
+      "reset the gradient",
+      "clear"
+    ],
+    [
+      "forward"
+    ],
+    [
+      "loss"
+    ],
+    [
+      "backward"
+    ],
+    [
+      "step",
+      "update"
+    ],
+    [
+      "epoch",
+      "batch"
+    ]
+  ],
+  "source_text": "for epoch in range(num_epochs):\n    for x, y in loader:\n        optimizer.zero_grad()\n        logits = model(x)\n        loss = loss_fn(logits, y)\n        loss.backward()\n        optimizer.step()\n    print(epoch, loss.item())",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    610,
+    428
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      370,
+      248
+    ]
+  }
+}

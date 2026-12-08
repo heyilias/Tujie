@@ -1,0 +1,51 @@
+{
+  "id": "para-rlhf",
+  "image": "para-rlhf.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map",
+    "stepper"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "supervised fine-tuning",
+      "SFT"
+    ],
+    [
+      "reward model"
+    ],
+    [
+      "preference",
+      "comparison",
+      "ranking"
+    ],
+    [
+      "PPO",
+      "reinforcement learning"
+    ],
+    [
+      "KL"
+    ],
+    [
+      "policy"
+    ]
+  ],
+  "source_text": "Background: RLHF\nReinforcement learning from human feedback (RLHF) has three stages. A pretrained model is first adapted\nby supervised fine-tuning (SFT) on demonstrations written by people. Annotators then compare pairs of\nmodel answers, and a reward model is trained to predict which answer they prefer. Finally, the SFT model is\noptimised as a policy with PPO to maximise the learned reward, while a KL penalty keeps it close to the SFT\nmodel so it does not exploit flaws in the reward model.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    458
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      278
+    ]
+  }
+}

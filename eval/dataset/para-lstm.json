@@ -1,0 +1,46 @@
+{
+  "id": "para-lstm",
+  "image": "para-lstm.png",
+  "kind": "paragraph",
+  "topic": "mechanism",
+  "expected_visual": "concept_map",
+  "acceptable_visuals": [
+    "flow"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "forget gate"
+    ],
+    [
+      "input gate"
+    ],
+    [
+      "output gate"
+    ],
+    [
+      "cell state"
+    ],
+    [
+      "hidden state"
+    ],
+    [
+      "vanishing gradient"
+    ]
+  ],
+  "source_text": "Long short-term memory\nAn LSTM cell controls what it remembers with three gates. The forget gate looks at the previous hidden\nstate and the current input and decides which parts of the cell state to erase. The input gate decides which\nnew candidate values are written into the cell state. The output gate decides which parts of the updated cell\nstate are exposed as the new hidden state. Because the cell state is updated additively, gradients can flow\nacross many time steps, which mitigates the vanishing gradient problem of plain RNNs.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    449
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      269
+    ]
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "id": "para-enzyme",
+  "image": "para-enzyme.png",
+  "kind": "paragraph",
+  "topic": "mechanism",
+  "expected_visual": "concept_map",
+  "acceptable_visuals": [
+    "flow",
+    "formula"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "substrate"
+    ],
+    [
+      "enzyme-substrate complex",
+      "ES complex"
+    ],
+    [
+      "active site"
+    ],
+    [
+      "Vmax",
+      "maximum rate"
+    ],
+    [
+      "Km",
+      "Michaelis constant"
+    ],
+    [
+      "saturat"
+    ]
+  ],
+  "source_text": "In the Michaelis–Menten model, an enzyme E binds its substrate S at the active site to form an enzyme–substrate\ncomplex ES, which either falls apart again or converts the substrate into product P and releases the free enzyme.\nAt low substrate concentration the rate rises almost linearly with [S]; at high concentration nearly every enzyme\nis occupied, the enzyme is saturated, and the rate approaches its maximum Vmax. The Michaelis constant Km is\nthe substrate concentration at which the rate is half of Vmax.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    388
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      208
+    ]
+  }
+}

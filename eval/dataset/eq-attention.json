@@ -1,0 +1,51 @@
+{
+  "id": "eq-attention",
+  "image": "eq-attention.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "flow",
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "query"
+    ],
+    [
+      "key"
+    ],
+    [
+      "value"
+    ],
+    [
+      "scal",
+      "√d",
+      "square root"
+    ],
+    [
+      "softmax"
+    ],
+    [
+      "dot product",
+      "QKᵀ",
+      "similarity"
+    ]
+  ],
+  "source_text": "Attention(Q, K, V) = softmax(QKT / √dk) V (1)\nwhere Q, K and V are the query, key and value matrices; the scores are scaled by the square root of the\nkey dimension.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1179,
+    369
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      939,
+      189
+    ]
+  }
+}

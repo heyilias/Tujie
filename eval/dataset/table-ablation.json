@@ -1,0 +1,48 @@
+{
+  "id": "table-ablation",
+  "image": "table-ablation.png",
+  "kind": "table",
+  "topic": "results",
+  "expected_visual": "table",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "ablation"
+    ],
+    [
+      "attention"
+    ],
+    [
+      "residual"
+    ],
+    [
+      "augmentation"
+    ],
+    [
+      "drop",
+      "decrease",
+      "lower"
+    ],
+    [
+      "full model"
+    ]
+  ],
+  "source_text": "Table 3: Ablation study on the validation set. Removing residual\nconnections hurts the most.\nVariant\tTop-1 (%)\tTop-5 (%)\tΔ Top-1\nFull model\t78.4\t94.1\t–\nw/o attention\t74.9\t92.0\t−3.5\nw/o residual\t71.2\t89.7\t−7.2\nw/o augmentation\t76.8\t93.3\t−1.6",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    805,
+    510
+  ],
+  "notes": "synthetic numbers",
+  "render": {
+    "size": [
+      565,
+      330
+    ]
+  }
+}

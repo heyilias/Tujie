@@ -1,0 +1,49 @@
+{
+  "id": "table-complexity",
+  "image": "table-complexity.png",
+  "kind": "table",
+  "topic": "reference",
+  "expected_visual": "table",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "time complexity",
+      "O("
+    ],
+    [
+      "self-attention"
+    ],
+    [
+      "recurrent",
+      "RNN"
+    ],
+    [
+      "convolution"
+    ],
+    [
+      "sequential operations",
+      "parallel"
+    ],
+    [
+      "path length"
+    ]
+  ],
+  "source_text": "Table 1: Cost of layer types for sequence length n and dimension d.\nLayer type\tComplexity per layer\tSequential ops\tMax path length\nSelf-attention\tO(n² · d)\tO(1)\tO(1)\nRecurrent\tO(n · d²)\tO(n)\tO(n)\nConvolutional\tO(k · n · d²)\tO(1)\tO(log_k n)",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    968,
+    438
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      728,
+      258
+    ]
+  }
+}
