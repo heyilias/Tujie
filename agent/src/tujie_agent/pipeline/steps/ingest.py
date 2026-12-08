@@ -107,7 +107,8 @@ class IngestStep:
     """Builds the Source.
 
     - Clipboard text, when there is some: split into blocks, each tagged text / table / code /
-      formula, and read by the reader for its kind. Exact text beats OCR.
+      formula, and read by the reader for its kind. Exact text beats OCR; the crop, when it
+      comes too, is still OCR'd, only for the screen boxes of its lines (`ctx.ocr_lines`).
     - Otherwise the crop: local OCR for the lines, layout detection for the regions, each region
       read by the reader for its kind. Formula crops are kept (in memory) for `read_formula`.
       Figures are kept with the labels found in them; a figure may have no text at all (the
@@ -145,6 +146,12 @@ class IngestStep:
                 RawRegion(kind=kind, box=rect, text=text) for kind, text in split_blocks(clipboard)
             ]
             origin = "clipboard"
+            if request.crop_png_base64 and self._ocr is not None:
+                # The clipboard is the better text; OCR of the crop (~0.25 s) only gives its
+                # lines screen boxes, so the glass can light up what an anchor quotes.
+                ctx.ocr_lines = await asyncio.to_thread(
+                    self._lines_for_boxes, request.crop_png_base64, rect
+                )
         elif request.crop_png_base64:
             raws = await asyncio.to_thread(
                 self._from_image, self._decode(request.crop_png_base64), rect
@@ -184,6 +191,16 @@ class IngestStep:
             return base64.b64decode(data, validate=True)
         except (binascii.Error, ValueError) as error:
             raise OcrEmptyError("the selection image could not be read") from error
+
+    def _lines_for_boxes(self, data: str, rect: BoxT) -> list[OcrLine]:
+        """OCR lines of the crop in screen pixels, for boxes only: a line the OCR misread is
+        not found in the clipboard text and gets no box. Never fails the request."""
+        assert self._ocr is not None
+        try:
+            lines = self._ocr.read_lines(base64.b64decode(data, validate=True))
+        except Exception:  # boxes are a nicety; the clipboard text is enough
+            return []
+        return [line.shifted(rect[0], rect[1]) for line in lines]
 
     def _from_image(self, image: bytes, rect: BoxT) -> list[RawRegion]:
         """Runs in a worker thread: OCR and layout detection are CPU-bound."""
