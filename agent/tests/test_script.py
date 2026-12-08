@@ -89,7 +89,7 @@ async def test_the_script_event_reads_the_source_then_says_and_notes(
     assert first.read == "dot product of the query with each key"
     assert first.read_language == "en"
     assert (first.say, first.note) == ("why step 1 matters", "step 1")
-    assert script.language == "zh"
+    assert script.language == "en"  # no question: English
     assert ctx.script == script.segments
 
     names = [n for n in recorder.names if n != "trace"]

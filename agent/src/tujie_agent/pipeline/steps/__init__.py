@@ -55,6 +55,8 @@ class StepDeps:
     cache: CacheRepo | None = None
     tts_cny_per_10k_chars: float = 0.0
     repair_budget_s: float = 20.0
+    crop_to_filler: bool = False
+    """The filler's first model can see images: it is sent the selection's picture too."""
 
     @property
     def checker(self) -> SpecChecker:
@@ -71,6 +73,7 @@ class StepDeps:
             self.need(self.prompts, "prompts"),
             self.visuals,
             self.source_chars,
+            sees_images=self.crop_to_filler,
         )
 
 

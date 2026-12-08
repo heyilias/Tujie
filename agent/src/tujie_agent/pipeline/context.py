@@ -33,7 +33,7 @@ class RequestContext:
 
     request_id: str
     request: ExplainRequest
-    default_language: Language = "zh"
+    default_language: Language = "en"
     followup: FollowupRequest | None = None
     """Set when this request follows up an earlier one (Example, a question, a language switch)."""
     previous_spec: Spec | None = None

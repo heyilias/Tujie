@@ -53,6 +53,9 @@ class Features(_Strict):
     example_button: bool = True
     glossary: bool = True
     trace_panel: bool = True
+    crop_to_filler: bool = True
+    """Send the selection's picture to the filler when its model can see images (`vision: true`).
+    The OCR text stays the grounding truth either way."""
 
 
 class VisualSettings(_Strict):
@@ -101,6 +104,15 @@ class VoiceSettings(_Strict):
     tts_cny_per_10k_chars: float = 0.0
 
 
+class PromptSettings(_Strict):
+    """Which version of each prompt runs: prompts/<name>.<version>.md. A changed prompt is a
+    new file, so the eval can compare versions side by side."""
+
+    version: str = "v1"
+    pinned: dict[str, str] = {}
+    """Per prompt (e.g. `formula_reader`, `visuals/flow`), a version that replaces `version`."""
+
+
 class StorageSettings(_Strict):
     sqlite_path: str | None = None
     """None keeps memory in RAM (lost on restart). `~` is expanded."""
@@ -124,6 +136,8 @@ class ModelChoice(_Strict):
     model: str
     model_env: str | None = None
     """Env variable (e.g. ZHIPU_MODEL in .env) that, when set and non-empty, replaces `model`."""
+    vision: bool = False
+    """The model can see images. Images are only ever sent to models marked so."""
 
     @model_validator(mode="after")
     def _model_from_env(self) -> ModelChoice:
@@ -138,7 +152,9 @@ class Settings(_Strict):
     pipeline: PipelineSettings
     features: Features = Features()
     visuals: VisualSettings
-    default_language: Literal["zh", "en"] = "zh"
+    default_language: Literal["zh", "en"] = "en"
+    """The answer's language when the question does not show one (decision: English)."""
+    prompts: PromptSettings = PromptSettings()
     grounding: GroundingSettings = GroundingSettings()
     limits: Limits = Limits()
     ocr: OcrSettings = OcrSettings()
@@ -181,6 +197,9 @@ class Settings(_Strict):
                     raise ValueError(f"role '{role}' uses unknown provider '{choice.provider}'")
             if role not in self.timeouts_s:
                 raise ValueError(f"role '{role}' has no timeout in timeouts_s")
+        for choice in self.roles.get("vision", []):
+            if not choice.vision:
+                raise ValueError(f"role 'vision' uses '{choice.model}', not marked `vision: true`")
         if self.voice.provider not in self.providers:
             raise ValueError(f"voice uses unknown provider '{self.voice.provider}'")
         return self

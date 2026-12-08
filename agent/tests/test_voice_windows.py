@@ -112,7 +112,7 @@ async def test_without_a_script_the_narrator_model_writes_the_segments(
     audio = [e for e in recorder.events if isinstance(e, AudioEvent)]
     assert [e.element_id for e in audio] == ["e1", "e2", "e3", "e4"]
     assert all(e.part is None for e in audio)
-    assert tts.calls[0] == ("segment 1", "zh")
+    assert tts.calls[0] == ("segment 1", "en")
 
 
 @real_voice

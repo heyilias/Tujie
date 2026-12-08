@@ -32,7 +32,7 @@ def test_every_registered_visual_is_in_the_contract_and_has_a_schema() -> None:
 
 
 def test_every_anchor_kind_in_the_contract_has_a_checker() -> None:
-    assert build_anchor_registry(90).keys() == {"quote", "cell", "lines"}
+    assert build_anchor_registry(90).keys() == {"quote", "cell", "lines", "box"}
 
 
 def test_config_only_names_known_steps(settings: Settings) -> None:
@@ -81,13 +81,16 @@ def test_roles_come_from_the_chosen_model_set(
 ) -> None:
     from tujie_agent.config import AGENT_DIR, load_settings
 
-    assert settings.models == "glm"
-    assert {c.provider for chain in settings.roles.values() for c in chain} == {"zhipu"}
+    assert settings.models == "claude"  # the default: Claude through OpenDev
+    assert settings.roles["filler"][0].provider == "opendev"
+    monkeypatch.setenv("TUJIE_MODELS", "glm")
+    glm = load_settings(AGENT_DIR / "config.yaml")
+    assert {c.provider for chain in glm.roles.values() for c in chain} == {"zhipu"}
     monkeypatch.setenv("TUJIE_MODELS", "production")
     production = load_settings(AGENT_DIR / "config.yaml")
     assert production.roles["filler"][0].model == "claude-sonnet-5-5"
     # GLM's own router limit replaces the default one; the production set keeps the default.
-    assert settings.timeouts_s["router"] == settings.model_set_timeouts_s["glm"]["router"]
+    assert glm.timeouts_s["router"] == settings.model_set_timeouts_s["glm"]["router"]
     assert production.timeouts_s["router"] == 3
     assert production.timeouts_s["filler"] == settings.timeouts_s["filler"]
     monkeypatch.setenv("TUJIE_MODELS", "nope")
@@ -110,6 +113,7 @@ def test_zhipu_model_in_env_replaces_the_marked_glm_models(
     from tujie_agent.config import AGENT_DIR, load_settings
 
     monkeypatch.setenv("ZHIPU_MODEL", "glm-test-model")
+    monkeypatch.setenv("TUJIE_MODELS", "glm")
     roles = load_settings(AGENT_DIR / "config.yaml").roles
     assert roles["router"][0].model == "glm-test-model"
     assert roles["narrator"][0].model == "glm-test-model"

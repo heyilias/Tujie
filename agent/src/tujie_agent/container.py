@@ -13,7 +13,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from tujie_agent.adapters.models import OpenAICompatibleClient
+from tujie_agent.adapters.models import OpenAICompatibleClient, with_capabilities
 from tujie_agent.adapters.ocr import (
     PaddleLayoutDetector,
     PaddleOcrEngine,
@@ -150,7 +150,12 @@ def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGat
     chains: dict[Role, FallbackChain] = {}
     for role, choices in settings.roles.items():
         clients: list[ModelClient] = [
-            CostingClient(RetryingClient(TimeoutClient(client_factory(choice))), prices)
+            CostingClient(
+                RetryingClient(
+                    TimeoutClient(with_capabilities(client_factory(choice), vision=choice.vision))
+                ),
+                prices,
+            )
             for choice in choices
         ]
         chains[role] = FallbackChain(clients)
@@ -206,7 +211,13 @@ def build_container(
         repair_budget_s=settings.limits.repair_budget_s,
         fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,
         gateway=gateway,
-        prompts=PromptLibrary(fixtures_dir=settings.resolve_path(fixtures) if fixtures else None),
+        prompts=PromptLibrary(
+            fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,
+            version=settings.prompts.version,
+            pinned=settings.prompts.pinned,
+        ),
+        # The filler is sent the selection's picture only if its first model can see it.
+        crop_to_filler=settings.features.crop_to_filler and settings.roles["filler"][0].vision,
         ocr=used.ocr,
         layout=used.layout,
         tts=used.tts,
