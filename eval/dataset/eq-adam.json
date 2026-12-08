@@ -1,0 +1,50 @@
+{
+  "id": "eq-adam",
+  "image": "eq-adam.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "stepper",
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "first moment",
+      "momentum",
+      "mean"
+    ],
+    [
+      "second moment",
+      "variance"
+    ],
+    [
+      "bias correction",
+      "m̂"
+    ],
+    [
+      "learning rate",
+      "α"
+    ],
+    [
+      "ε",
+      "epsilon"
+    ]
+  ],
+  "source_text": "mt = β1 mt−1 + (1 − β1) gt\nvt = β2 vt−1 + (1 − β2) gt2\nθt = θt−1 − α · m̂t / (√v̂t + ε)\nwhere g is the gradient at step t, and m̂ and v̂ are the bias-corrected moments.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    915,
+    440
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      675,
+      260
+    ]
+  }
+}

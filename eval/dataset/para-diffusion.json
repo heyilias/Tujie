@@ -1,0 +1,53 @@
+{
+  "id": "para-diffusion",
+  "image": "para-diffusion.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "stepper",
+    "concept_map"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "forward process",
+      "forward diffusion"
+    ],
+    [
+      "Gaussian noise",
+      "noise"
+    ],
+    [
+      "denois"
+    ],
+    [
+      "reverse process",
+      "reverse"
+    ],
+    [
+      "sampling",
+      "sample"
+    ],
+    [
+      "predict the noise",
+      "noise prediction",
+      "ε"
+    ]
+  ],
+  "source_text": "A denoising diffusion model is trained by corrupting data on purpose. The forward process adds a small\namount of Gaussian noise to an image at each of T steps, until after step T nothing but noise remains. A\nneural network is then trained to predict the noise that was added at a randomly chosen step. To generate a\nnew image, sampling runs the reverse process: it starts from pure noise and repeatedly subtracts the\npredicted noise, one step at a time, until a clean image emerges.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    403
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      223
+    ]
+  }
+}

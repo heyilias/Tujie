@@ -1,0 +1,53 @@
+{
+  "id": "para-immune",
+  "image": "para-immune.png",
+  "kind": "paragraph",
+  "topic": "mechanism",
+  "expected_visual": "concept_map",
+  "acceptable_visuals": [
+    "flow"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "antigen-presenting cell",
+      "antigen presenting",
+      "APC",
+      "dendritic"
+    ],
+    [
+      "helper T cell",
+      "CD4"
+    ],
+    [
+      "B cell"
+    ],
+    [
+      "antibod"
+    ],
+    [
+      "cytotoxic T cell",
+      "CD8",
+      "killer T"
+    ],
+    [
+      "memory cell",
+      "memory"
+    ]
+  ],
+  "source_text": "The adaptive immune response is coordinated by helper T cells. Antigen-presenting cells, such as dendritic cells,\nengulf a pathogen and display its fragments on MHC molecules. Helper T cells that recognise a fragment\nbecome activated and release cytokines. These signals activate B cells, which mature into plasma cells that secrete\nantibodies, and cytotoxic T cells, which kill infected cells directly. Some activated B and T cells persist as\nmemory cells, so a second infection is cleared faster.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    388
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      208
+    ]
+  }
+}

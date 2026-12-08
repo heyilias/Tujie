@@ -1,0 +1,52 @@
+{
+  "id": "para-backprop",
+  "image": "para-backprop.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "stepper"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "forward pass"
+    ],
+    [
+      "activation"
+    ],
+    [
+      "loss"
+    ],
+    [
+      "chain rule"
+    ],
+    [
+      "backward pass",
+      "backpropagat"
+    ],
+    [
+      "gradient"
+    ],
+    [
+      "update",
+      "optimizer",
+      "SGD"
+    ]
+  ],
+  "source_text": "2.1 Training by backpropagation\nBackpropagation computes all gradients of a network in two passes. In the forward pass, each layer is\nevaluated in turn and its activations are cached. The loss is then computed by comparing the output with\nthe target. In the backward pass, the chain rule is applied layer by layer, starting from the loss: each layer\nreceives the gradient of the loss with respect to its output and turns it into gradients for its weights and its\ninputs. Finally, an optimizer such as SGD uses these gradients to update the weights.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    449
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      269
+    ]
+  }
+}

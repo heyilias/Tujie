@@ -1,0 +1,48 @@
+{
+  "id": "para-crispr-history",
+  "image": "para-crispr-history.png",
+  "kind": "paragraph",
+  "topic": "history",
+  "expected_visual": "timeline",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "1987"
+    ],
+    [
+      "2005",
+      "spacer"
+    ],
+    [
+      "2012",
+      "Doudna",
+      "Charpentier"
+    ],
+    [
+      "2013",
+      "human cells"
+    ],
+    [
+      "2020",
+      "Nobel"
+    ]
+  ],
+  "source_text": "CRISPR was found long before it was understood. In 1987, Japanese researchers noticed unusual repeated\nsequences in the genome of E. coli. In 2005, three groups showed that the spacers between the repeats match the\nDNA of viruses, hinting at an immune system for bacteria. In 2012, Jennifer Doudna and Emmanuelle\nCharpentier reprogrammed Cas9 to cut any chosen DNA sequence in a test tube. In 2013, several labs used it to\nedit genes in human cells, and in 2020 Doudna and Charpentier received the Nobel Prize in Chemistry.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    388
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      208
+    ]
+  }
+}

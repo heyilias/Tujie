@@ -1,0 +1,49 @@
+{
+  "id": "social-reading-tips",
+  "image": "social-reading-tips.png",
+  "kind": "social",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "stepper",
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "abstract"
+    ],
+    [
+      "figures",
+      "figure"
+    ],
+    [
+      "method"
+    ],
+    [
+      "skim",
+      "first pass",
+      "three passes",
+      "passes"
+    ],
+    [
+      "conclusion",
+      "results"
+    ]
+  ],
+  "source_text": "Dr. Sam Patel\n@sampatel_phd · 1d\nHow I read a paper in three passes: 1) Read the title, abstract and\nconclusion, and look at every figure (5 min). 2) Read the introduction and\nresults, skipping the proofs (30 min). 3) Only if it matters for your work,\nre-derive the method and check the experiments line by line.\n64 replies   2.3K reposts   11K likes",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    840,
+    438
+  ],
+  "notes": "fictional account; text only",
+  "render": {
+    "size": [
+      600,
+      258
+    ]
+  }
+}

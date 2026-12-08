@@ -1,0 +1,47 @@
+{
+  "id": "eq-cross-entropy",
+  "image": "eq-cross-entropy.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "cross-entropy",
+      "cross entropy"
+    ],
+    [
+      "log"
+    ],
+    [
+      "one-hot",
+      "true label",
+      "target"
+    ],
+    [
+      "predicted probabilit",
+      "prediction"
+    ],
+    [
+      "loss"
+    ]
+  ],
+  "source_text": "L = − Σc yc log pc\nwhere y is the one-hot target and p the predicted class probabilities; the cross-entropy loss is\nminimised when p puts all its mass on the true class.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1035,
+    369
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      795,
+      189
+    ]
+  }
+}

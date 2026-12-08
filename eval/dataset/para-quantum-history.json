@@ -1,0 +1,48 @@
+{
+  "id": "para-quantum-history",
+  "image": "para-quantum-history.png",
+  "kind": "paragraph",
+  "topic": "history",
+  "expected_visual": "timeline",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "1981",
+      "Feynman"
+    ],
+    [
+      "1994",
+      "Shor"
+    ],
+    [
+      "1996",
+      "Grover"
+    ],
+    [
+      "2019",
+      "supremacy",
+      "Sycamore"
+    ],
+    [
+      "qubit"
+    ]
+  ],
+  "source_text": "The idea of a quantum computer goes back to 1981, when Richard Feynman argued that simulating\nquantum physics efficiently would require a machine that is itself quantum. In 1994, Peter Shor showed\nthat such a machine could factor large integers in polynomial time, threatening RSA encryption. In 1996,\nLov Grover found a quantum algorithm that searches an unsorted list quadratically faster than any classical\none. In 2019, Google reported that its 53-qubit Sycamore processor had performed a sampling task beyond\nthe reach of classical supercomputers, a claim called quantum supremacy.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    438
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      258
+    ]
+  }
+}

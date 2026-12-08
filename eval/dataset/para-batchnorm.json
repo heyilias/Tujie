@@ -1,0 +1,54 @@
+{
+  "id": "para-batchnorm",
+  "image": "para-batchnorm.png",
+  "kind": "paragraph",
+  "topic": "mechanism",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map",
+    "stepper",
+    "formula"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "mini-batch",
+      "batch"
+    ],
+    [
+      "mean"
+    ],
+    [
+      "variance"
+    ],
+    [
+      "normaliz",
+      "normalis"
+    ],
+    [
+      "scale and shift",
+      "γ",
+      "gamma"
+    ],
+    [
+      "running average",
+      "moving average",
+      "inference"
+    ]
+  ],
+  "source_text": "Batch normalization standardises each feature inside the network. During training it computes the mean\nand variance of the feature over the current mini-batch, subtracts the mean and divides by the standard\ndeviation. A learned scale γ and shift β then let the layer recover any distribution it needs. At inference time\nthere may be no batch, so the layer uses running averages of the mean and variance collected during\ntraining.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    403
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      223
+    ]
+  }
+}

@@ -1,0 +1,47 @@
+{
+  "id": "eq-michaelis",
+  "image": "eq-michaelis.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "Vmax",
+      "maximum"
+    ],
+    [
+      "Km",
+      "Michaelis"
+    ],
+    [
+      "substrate",
+      "[S]"
+    ],
+    [
+      "half"
+    ],
+    [
+      "rate",
+      "velocity"
+    ]
+  ],
+  "source_text": "v = Vmax [S] / (Km + [S])\nwhere v is the reaction rate and [S] the substrate concentration; when [S] equals the Michaelis\nconstant, the rate is half of the maximum rate.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1044,
+    369
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      804,
+      189
+    ]
+  }
+}

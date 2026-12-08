@@ -1,0 +1,47 @@
+{
+  "id": "code-reverse-list-c",
+  "image": "code-reverse-list-c.png",
+  "kind": "code",
+  "topic": "implementation",
+  "expected_visual": "code_trace",
+  "acceptable_visuals": [
+    "stepper"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "pointer"
+    ],
+    [
+      "prev"
+    ],
+    [
+      "next"
+    ],
+    [
+      "reverse"
+    ],
+    [
+      "head"
+    ],
+    [
+      "NULL",
+      "null"
+    ]
+  ],
+  "source_text": "struct node *reverse(struct node *head) {\n    struct node *prev = NULL;\n    while (head != NULL) {\n        struct node *next = head->next;\n        head->next = prev;\n        prev = head;\n        head = next;\n    }\n    return prev;\n}",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    690,
+    480
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      450,
+      300
+    ]
+  }
+}

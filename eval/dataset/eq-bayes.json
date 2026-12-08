@@ -1,0 +1,42 @@
+{
+  "id": "eq-bayes",
+  "image": "eq-bayes.png",
+  "kind": "equation",
+  "topic": "formula",
+  "expected_visual": "formula",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "posterior"
+    ],
+    [
+      "likelihood"
+    ],
+    [
+      "prior"
+    ],
+    [
+      "evidence",
+      "marginal",
+      "normaliz"
+    ]
+  ],
+  "source_text": "P(A | B) = P(B | A) · P(A) / P(B) (1)\nwhere P(A) is the prior, P(B | A) the likelihood, P(B) the evidence, and P(A | B) the posterior\nprobability of A after observing B.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1098,
+    369
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      858,
+      189
+    ]
+  }
+}

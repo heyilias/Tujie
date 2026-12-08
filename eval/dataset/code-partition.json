@@ -1,0 +1,45 @@
+{
+  "id": "code-partition",
+  "image": "code-partition.png",
+  "kind": "code",
+  "topic": "algorithm",
+  "expected_visual": "stepper",
+  "acceptable_visuals": [
+    "code_trace"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "pivot"
+    ],
+    [
+      "partition"
+    ],
+    [
+      "swap"
+    ],
+    [
+      "index"
+    ],
+    [
+      "smaller",
+      "less than",
+      "<="
+    ]
+  ],
+  "source_text": "def partition(a, lo, hi):\n    pivot = a[hi]\n    i = lo - 1\n    for j in range(lo, hi):\n        if a[j] <= pivot:\n            i += 1\n            a[i], a[j] = a[j], a[i]\n    a[i + 1], a[hi] = a[hi], a[i + 1]\n    return i + 1",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    650,
+    454
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      410,
+      274
+    ]
+  }
+}

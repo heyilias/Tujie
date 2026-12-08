@@ -1,0 +1,46 @@
+{
+  "id": "para-mapreduce",
+  "image": "para-mapreduce.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "stepper"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "map"
+    ],
+    [
+      "shuffle"
+    ],
+    [
+      "reduce"
+    ],
+    [
+      "key-value",
+      "key/value",
+      "key value"
+    ],
+    [
+      "parallel",
+      "workers"
+    ]
+  ],
+  "source_text": "A MapReduce job runs in three phases. First, the input is split into chunks and each map worker applies\nthe user's map function to its chunk, emitting intermediate key/value pairs. Next, in the shuffle phase, the\nframework sorts these pairs and routes all values with the same key to the same reduce worker. Finally,\neach reduce worker merges the values of every key it owns and writes the result to the distributed file\nsystem. Because map and reduce tasks are independent, they run in parallel on thousands of machines,\nand a failed task is simply re-executed.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    426
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      246
+    ]
+  }
+}

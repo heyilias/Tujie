@@ -1,0 +1,49 @@
+{
+  "id": "chart-latency-zh",
+  "image": "chart-latency-zh.png",
+  "kind": "chart",
+  "topic": "figure",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "comparison",
+    "table"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "延迟",
+      "latency"
+    ],
+    [
+      "批大小",
+      "batch size",
+      "batch"
+    ],
+    [
+      "增加",
+      "增长",
+      "increase",
+      "grow"
+    ],
+    [
+      "吞吐",
+      "throughput",
+      "线性"
+    ]
+  ],
+  "source_text": "推理延迟与批大小\n60\n40\n20\n0\n延迟 (ms)\n1 2 4 8 16 32\n批大小\n图 5：批大小超过 8 之后，推理延迟近似线性增长（合成数据）。",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    880,
+    613
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      640,
+      433
+    ]
+  }
+}

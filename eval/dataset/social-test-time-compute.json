@@ -1,0 +1,50 @@
+{
+  "id": "social-test-time-compute",
+  "image": "social-test-time-compute.png",
+  "kind": "social",
+  "topic": "claim",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "test-time compute",
+      "inference compute",
+      "test time"
+    ],
+    [
+      "parameters",
+      "model size",
+      "scaling"
+    ],
+    [
+      "math",
+      "reasoning"
+    ],
+    [
+      "accuracy"
+    ],
+    [
+      "compute budget",
+      "budget",
+      "FLOPs"
+    ]
+  ],
+  "source_text": "Lena Ortiz\n@lena_ml · 3h\nNew paper! We find that spending more test-time compute (sampling\nand verifying more answers) beats scaling the model 4x on math\nreasoning, at the same total FLOPs. Small model + more thinking > big\nmodel + one shot.\nMath accuracy vs. compute budget\nmore samples bigger model\n80\n60\n40\n20\n0\nAccuracy (%)\n1x 2x 4x 8x\n128 replies   912 reposts   4.1K likes",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    840,
+    688
+  ],
+  "notes": "fictional account and synthetic numbers",
+  "render": {
+    "size": [
+      600,
+      508
+    ]
+  }
+}

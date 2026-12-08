@@ -1,0 +1,51 @@
+{
+  "id": "para-crispr",
+  "image": "para-crispr.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "guide RNA",
+      "gRNA",
+      "sgRNA"
+    ],
+    [
+      "PAM"
+    ],
+    [
+      "Cas9"
+    ],
+    [
+      "double-strand break",
+      "DSB"
+    ],
+    [
+      "NHEJ",
+      "non-homologous end joining"
+    ],
+    [
+      "HDR",
+      "homology-directed repair"
+    ]
+  ],
+  "source_text": "Mechanism of Cas9 targeting\nGenome editing with CRISPR–Cas9 starts when a single guide RNA (sgRNA) loads into the Cas9 protein.\nThe complex scans the genome for a short protospacer adjacent motif (PAM); once it finds one, Cas9\nunwinds the neighbouring DNA and checks whether it pairs with the 20-nucleotide spacer of the guide. A\nmatch activates two nuclease domains, which cut both strands and leave a double-strand break three bases\nupstream of the PAM. The cell then repairs the break, either by error-prone non-homologous end joining\n(NHEJ), which often disrupts the gene, or by homology-directed repair (HDR) from a supplied donor\ntemplate.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    519
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      339
+    ]
+  }
+}

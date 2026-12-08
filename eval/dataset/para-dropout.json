@@ -1,0 +1,49 @@
+{
+  "id": "para-dropout",
+  "image": "para-dropout.png",
+  "kind": "paragraph",
+  "topic": "argument",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "concept_map"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "dropout"
+    ],
+    [
+      "regulariz",
+      "regularis",
+      "overfitting"
+    ],
+    [
+      "probability"
+    ],
+    [
+      "ensemble"
+    ],
+    [
+      "test time",
+      "inference"
+    ],
+    [
+      "co-adapt"
+    ]
+  ],
+  "source_text": "Dropout regularises a network by randomly setting each hidden unit to zero with probability p during\ntraining. Because a unit cannot rely on any particular other unit being present, units are discouraged from\nco-adapting and must learn features that are useful on their own. Training with dropout can be seen as\ntraining an exponential ensemble of thinned networks that share weights; at test time, all units are kept and\nactivations are scaled so that their expected value matches training.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    403
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      223
+    ]
+  }
+}

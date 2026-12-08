@@ -1,0 +1,53 @@
+{
+  "id": "para-pcr",
+  "image": "para-pcr.png",
+  "kind": "paragraph",
+  "topic": "process",
+  "expected_visual": "flow",
+  "acceptable_visuals": [
+    "stepper",
+    "timeline"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "denaturation",
+      "denature"
+    ],
+    [
+      "annealing",
+      "anneal"
+    ],
+    [
+      "extension",
+      "elongation"
+    ],
+    [
+      "primer"
+    ],
+    [
+      "polymerase",
+      "Taq"
+    ],
+    [
+      "exponential",
+      "doubles",
+      "doubling"
+    ]
+  ],
+  "source_text": "Each cycle of the polymerase chain reaction (PCR) has three steps. During denaturation, the reaction is heated to\nabout 95 °C so that the double-stranded DNA template separates into single strands. During annealing, the\ntemperature is lowered to 50–65 °C and short primers bind to complementary sequences that flank the target\nregion. During extension, at 72 °C, Taq polymerase adds nucleotides to the primers and synthesises new\nstrands. Because every new strand serves as a template in the next cycle, the target doubles each cycle, and 30\ncycles yield an exponential amplification.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    420
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      240
+    ]
+  }
+}

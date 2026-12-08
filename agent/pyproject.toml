@@ -43,6 +43,11 @@ dev = [
     "import-linter>=2.1",
     "datamodel-code-generator>=0.26",
 ]
+# The eval in ../eval: Pillow renders the dataset; websockets reads the agent's event stream.
+eval = [
+    "pillow>=10.4",
+    "websockets>=13.0",
+]
 
 [build-system]
 requires = ["hatchling"]

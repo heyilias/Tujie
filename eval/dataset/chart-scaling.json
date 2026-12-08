@@ -1,0 +1,48 @@
+{
+  "id": "chart-scaling",
+  "image": "chart-scaling.png",
+  "kind": "chart",
+  "topic": "figure",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "table",
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "model size",
+      "parameters",
+      "size"
+    ],
+    [
+      "accuracy"
+    ],
+    [
+      "increase",
+      "improve",
+      "grow"
+    ],
+    [
+      "diminishing",
+      "saturat",
+      "flatten",
+      "smaller gain"
+    ]
+  ],
+  "source_text": "Accuracy vs. model size\n100\n75\n50\n25\n0\nAccuracy (%)\nS M L XL\nModel size\nFigure 3: Accuracy grows with model size, with diminishing returns beyond L\n(synthetic data).",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    880,
+    640
+  ],
+  "notes": "figure: only short labels and a caption; no BoxAnchor yet, so text_card is expected",
+  "render": {
+    "size": [
+      640,
+      460
+    ]
+  }
+}

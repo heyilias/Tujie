@@ -1,0 +1,50 @@
+{
+  "id": "para-cnn-vs-vit",
+  "image": "para-cnn-vs-vit.png",
+  "kind": "paragraph",
+  "topic": "comparison",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "inductive bias"
+    ],
+    [
+      "locality",
+      "local"
+    ],
+    [
+      "translation",
+      "equivariance"
+    ],
+    [
+      "self-attention",
+      "global"
+    ],
+    [
+      "patch"
+    ],
+    [
+      "data",
+      "pretraining"
+    ]
+  ],
+  "source_text": "Related work\nConvolutional networks and Vision Transformers differ mainly in their inductive bias. A CNN builds\nlocality and translation equivariance into every layer, because each filter sees only a small neighbourhood\nand is shared across positions. A ViT instead splits the image into patches and lets self-attention relate\nevery patch to every other from the first layer, so its receptive field is global. As a result, CNNs learn well\nfrom modest datasets, while ViTs need large-scale pretraining but scale better with data and compute.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    449
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      269
+    ]
+  }
+}

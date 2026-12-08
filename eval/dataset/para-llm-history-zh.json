@@ -1,0 +1,48 @@
+{
+  "id": "para-llm-history-zh",
+  "image": "para-llm-history-zh.png",
+  "kind": "paragraph",
+  "topic": "history",
+  "expected_visual": "timeline",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "zh",
+  "key_terms": [
+    [
+      "2013",
+      "word2vec"
+    ],
+    [
+      "2017",
+      "Transformer"
+    ],
+    [
+      "2018",
+      "BERT"
+    ],
+    [
+      "2020",
+      "GPT-3"
+    ],
+    [
+      "2022",
+      "ChatGPT"
+    ]
+  ],
+  "source_text": "1 引言\n大语言模型的发展大致经历了几个阶段。2013 年，word2vec 让词语第一次有了实用的向量表示。\n2017 年，Transformer 架构提出，完全依靠注意力机制处理序列。2018 年，BERT 和 GPT 证明了先\n预训练、再微调的路线行之有效。2020 年，拥有 1750 亿参数的 GPT-3 展示了少样本学习能力。\n2022 年底，ChatGPT 发布，大语言模型开始被大众广泛使用。",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    432
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      252
+    ]
+  }
+}

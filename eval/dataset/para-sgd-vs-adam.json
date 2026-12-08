@@ -1,0 +1,50 @@
+{
+  "id": "para-sgd-vs-adam",
+  "image": "para-sgd-vs-adam.png",
+  "kind": "paragraph",
+  "topic": "comparison",
+  "expected_visual": "comparison",
+  "acceptable_visuals": [
+    "text_card"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "learning rate"
+    ],
+    [
+      "momentum"
+    ],
+    [
+      "adaptive",
+      "per-parameter"
+    ],
+    [
+      "second moment",
+      "variance"
+    ],
+    [
+      "generaliz",
+      "generalis"
+    ],
+    [
+      "tuning",
+      "sensitive"
+    ]
+  ],
+  "source_text": "SGD with momentum and Adam make different trade-offs. SGD applies one global learning rate to every\nparameter and smooths its steps with momentum; it is sensitive to the learning-rate schedule but often generalises\nbetter on image classification. Adam keeps per-parameter estimates of the first and second moments of the\ngradient and divides each step by the square root of the second moment, so every parameter gets an adaptive\nstep size. Adam needs less tuning and converges faster on transformers and sparse gradients.",
+  "ocr_scored": true,
+  "screen_rect": [
+    240,
+    180,
+    1148,
+    388
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      908,
+      208
+    ]
+  }
+}

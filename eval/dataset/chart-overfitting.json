@@ -1,0 +1,48 @@
+{
+  "id": "chart-overfitting",
+  "image": "chart-overfitting.png",
+  "kind": "chart",
+  "topic": "figure",
+  "expected_visual": "text_card",
+  "acceptable_visuals": [
+    "comparison"
+  ],
+  "language": "en",
+  "key_terms": [
+    [
+      "training loss",
+      "train"
+    ],
+    [
+      "validation loss",
+      "validation"
+    ],
+    [
+      "overfitting",
+      "overfit"
+    ],
+    [
+      "epoch"
+    ],
+    [
+      "early stopping",
+      "rises",
+      "increase"
+    ]
+  ],
+  "source_text": "Training and validation loss\ntrain validation\n100\n75\n50\n25\n0\nLoss (×100)\n0 10 20 30 40 50\nEpoch\nFigure 4: Validation loss starts to rise after epoch 30 while training loss keeps\nfalling, a sign of overfitting (synthetic data).",
+  "ocr_scored": false,
+  "screen_rect": [
+    240,
+    180,
+    880,
+    640
+  ],
+  "notes": "",
+  "render": {
+    "size": [
+      640,
+      460
+    ]
+  }
+}
