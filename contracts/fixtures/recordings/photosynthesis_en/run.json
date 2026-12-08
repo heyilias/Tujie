@@ -1,0 +1,1426 @@
+{
+ "width": 976,
+ "height": 118,
+ "events": [
+  {
+   "event": "routed",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "protocol_version": 1,
+   "visual_type": "flow",
+   "language": "en"
+  },
+  {
+   "event": "spec_final",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "spec": {
+    "version": 1,
+    "type": "flow",
+    "language": "en",
+    "title": "Photosynthesis Process",
+    "summary": "Photosynthesis occurs in two main stages: light reactions and the Calvin cycle.",
+    "elements": [
+     {
+      "id": "e1",
+      "label": "Light Reactions",
+      "term_en": "light reactions",
+      "kind": "source",
+      "anchor": {
+       "quote": "In the light reactions, chlorophyll absorbs light"
+      }
+     },
+     {
+      "id": "e2",
+      "label": "Water Splitting",
+      "term_en": "water splitting",
+      "kind": "source",
+      "anchor": {
+       "quote": "splits water, releasing oxygen"
+      }
+     },
+     {
+      "id": "e3",
+      "label": "Energy Production",
+      "term_en": "ATP and NADPH",
+      "kind": "source",
+      "anchor": {
+       "quote": "producing ATP and NADPH"
+      }
+     },
+     {
+      "id": "e4",
+      "label": "Calvin Cycle",
+      "term_en": "Calvin cycle",
+      "kind": "source",
+      "anchor": {
+       "quote": "In the Calvin cycle, the plant uses that ATP and NADPH"
+      }
+     },
+     {
+      "id": "e5",
+      "label": "Carbon Fixation",
+      "term_en": "carbon fixation",
+      "kind": "source",
+      "anchor": {
+       "quote": "fix carbon dioxide into sugar"
+      }
+     }
+    ],
+    "glossary": [
+     {
+      "en": "photosynthesis",
+      "zh": "光合作用"
+     },
+     {
+      "en": "chlorophyll",
+      "zh": "叶绿素"
+     },
+     {
+      "en": "ATP",
+      "zh": "三磷酸腺苷"
+     },
+     {
+      "en": "NADPH",
+      "zh": "还原型烟酰胺腺嘌呤二核苷酸磷酸"
+     }
+    ],
+    "body": {
+     "steps": [
+      "e1",
+      "e2",
+      "e4",
+      "e5"
+     ],
+     "edges": [
+      {
+       "source": "e1",
+       "target": "e2"
+      },
+      {
+       "source": "e2",
+       "target": "e4",
+       "label_id": "e3"
+      },
+      {
+       "source": "e4",
+       "target": "e5"
+      }
+     ]
+    }
+   },
+   "grounding": [
+    {
+     "element_id": "e1",
+     "ok": true,
+     "char_range": [
+      38,
+      87
+     ],
+     "boxes": [
+      [
+       447,
+       12,
+       956,
+       38
+      ]
+     ],
+     "words": [
+      {
+       "text": "In",
+       "box": [
+        447,
+        12,
+        464,
+        32
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        473,
+        12,
+        508,
+        32
+       ]
+      },
+      {
+       "text": "light",
+       "box": [
+        517,
+        12,
+        564,
+        37
+       ]
+      },
+      {
+       "text": "reactions,",
+       "box": [
+        573,
+        12,
+        676,
+        34
+       ]
+      },
+      {
+       "text": "chlorophyll",
+       "box": [
+        684,
+        12,
+        805,
+        38
+       ]
+      },
+      {
+       "text": "absorbs",
+       "box": [
+        814,
+        12,
+        900,
+        32
+       ]
+      },
+      {
+       "text": "light",
+       "box": [
+        908,
+        12,
+        956,
+        37
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e2",
+     "ok": true,
+     "char_range": [
+      92,
+      122
+     ],
+     "boxes": [
+      [
+       64,
+       48,
+       384,
+       74
+      ]
+     ],
+     "words": [
+      {
+       "text": "splits",
+       "box": [
+        64,
+        48,
+        118,
+        74
+       ]
+      },
+      {
+       "text": "water,",
+       "box": [
+        126,
+        51,
+        191,
+        72
+       ]
+      },
+      {
+       "text": "releasing",
+       "box": [
+        200,
+        48,
+        297,
+        74
+       ]
+      },
+      {
+       "text": "oxygen",
+       "box": [
+        306,
+        55,
+        384,
+        74
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e3",
+     "ok": true,
+     "char_range": [
+      127,
+      150
+     ],
+     "boxes": [
+      [
+       442,
+       48,
+       746,
+       74
+      ]
+     ],
+     "words": [
+      {
+       "text": "producing",
+       "box": [
+        442,
+        48,
+        552,
+        74
+       ]
+      },
+      {
+       "text": "ATP",
+       "box": [
+        561,
+        50,
+        602,
+        68
+       ]
+      },
+      {
+       "text": "and",
+       "box": [
+        610,
+        48,
+        650,
+        68
+       ]
+      },
+      {
+       "text": "NADPH.",
+       "box": [
+        660,
+        50,
+        746,
+        68
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e4",
+     "ok": true,
+     "char_range": [
+      152,
+      206
+     ],
+     "boxes": [
+      [
+       756,
+       48,
+       956,
+       74
+      ],
+      [
+       14,
+       86,
+       404,
+       112
+      ]
+     ],
+     "words": [
+      {
+       "text": "In",
+       "box": [
+        756,
+        50,
+        774,
+        68
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        782,
+        48,
+        816,
+        68
+       ]
+      },
+      {
+       "text": "Calvin",
+       "box": [
+        825,
+        48,
+        889,
+        68
+       ]
+      },
+      {
+       "text": "cycle,",
+       "box": [
+        898,
+        48,
+        956,
+        74
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        14,
+        87,
+        49,
+        106
+       ]
+      },
+      {
+       "text": "plant",
+       "box": [
+        58,
+        86,
+        112,
+        112
+       ]
+      },
+      {
+       "text": "uses",
+       "box": [
+        120,
+        92,
+        168,
+        106
+       ]
+      },
+      {
+       "text": "that",
+       "box": [
+        175,
+        86,
+        218,
+        106
+       ]
+      },
+      {
+       "text": "ATP",
+       "box": [
+        226,
+        88,
+        266,
+        106
+       ]
+      },
+      {
+       "text": "and",
+       "box": [
+        275,
+        86,
+        314,
+        106
+       ]
+      },
+      {
+       "text": "NADPH",
+       "box": [
+        324,
+        88,
+        404,
+        106
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e5",
+     "ok": true,
+     "char_range": [
+      210,
+      239
+     ],
+     "boxes": [
+      [
+       444,
+       86,
+       762,
+       112
+      ]
+     ],
+     "words": [
+      {
+       "text": "fix",
+       "box": [
+        444,
+        87,
+        468,
+        106
+       ]
+      },
+      {
+       "text": "carbon",
+       "box": [
+        476,
+        87,
+        550,
+        106
+       ]
+      },
+      {
+       "text": "dioxide",
+       "box": [
+        560,
+        86,
+        639,
+        106
+       ]
+      },
+      {
+       "text": "into",
+       "box": [
+        648,
+        88,
+        689,
+        106
+       ]
+      },
+      {
+       "text": "sugar.",
+       "box": [
+        697,
+        92,
+        762,
+        112
+       ]
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "source": {
+    "source_id": "79e4e816a0807ac5fe5e36703d46373c623e10f47307fcde9ec0f45ce9079639",
+    "origin": "ocr",
+    "text": "Photosynthesis happens in two stages. In the light reactions, chlorophyll absorbs light and splits water, releasing oxygen and producing ATP and NADPH. In the Calvin cycle, the plant uses that ATP and NADPH to fix carbon dioxide into sugar.",
+    "regions": [
+     {
+      "id": "r1",
+      "kind": "text",
+      "box": [
+       0,
+       0,
+       976,
+       118
+      ],
+      "supported": true,
+      "text": "Photosynthesis happens in two stages. In the light reactions, chlorophyll absorbs light and splits water, releasing oxygen and producing ATP and NADPH. In the Calvin cycle, the plant uses that ATP and NADPH to fix carbon dioxide into sugar.",
+      "latex": null,
+      "cells": null,
+      "lines": null,
+      "language": null
+     }
+    ],
+    "screen_rect": [
+     0,
+     0,
+     976,
+     118
+    ],
+    "document_id": "0f8b4fb030a27615",
+    "question": null
+   }
+  },
+  {
+   "event": "script",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "language": "en",
+   "segments": [
+    {
+     "element_id": "e1",
+     "read": "In the light reactions, chlorophyll absorbs light",
+     "read_language": "en",
+     "say": "Chlorophyll absorbs light to start the process.",
+     "note": "Light absorption starts reactions",
+     "words": [
+      {
+       "text": "In",
+       "box": [
+        447,
+        12,
+        464,
+        32
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        473,
+        12,
+        508,
+        32
+       ]
+      },
+      {
+       "text": "light",
+       "box": [
+        517,
+        12,
+        564,
+        37
+       ]
+      },
+      {
+       "text": "reactions,",
+       "box": [
+        573,
+        12,
+        676,
+        34
+       ]
+      },
+      {
+       "text": "chlorophyll",
+       "box": [
+        684,
+        12,
+        805,
+        38
+       ]
+      },
+      {
+       "text": "absorbs",
+       "box": [
+        814,
+        12,
+        900,
+        32
+       ]
+      },
+      {
+       "text": "light",
+       "box": [
+        908,
+        12,
+        956,
+        37
+       ]
+      }
+     ]
+    },
+    {
+     "element_id": "e2",
+     "read": "splits water, releasing oxygen",
+     "read_language": "en",
+     "say": "This splits water, creating oxygen.",
+     "note": "Water splitting releases oxygen",
+     "words": [
+      {
+       "text": "splits",
+       "box": [
+        64,
+        48,
+        118,
+        74
+       ]
+      },
+      {
+       "text": "water,",
+       "box": [
+        126,
+        51,
+        191,
+        72
+       ]
+      },
+      {
+       "text": "releasing",
+       "box": [
+        200,
+        48,
+        297,
+        74
+       ]
+      },
+      {
+       "text": "oxygen",
+       "box": [
+        306,
+        55,
+        384,
+        74
+       ]
+      }
+     ]
+    },
+    {
+     "element_id": "e4",
+     "read": "In the Calvin cycle, the plant uses that ATP and NADPH",
+     "read_language": "en",
+     "say": "The Calvin cycle uses this ATP and NADPH.",
+     "note": "ATP and NADPH fuel Calvin cycle",
+     "words": [
+      {
+       "text": "In",
+       "box": [
+        756,
+        50,
+        774,
+        68
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        782,
+        48,
+        816,
+        68
+       ]
+      },
+      {
+       "text": "Calvin",
+       "box": [
+        825,
+        48,
+        889,
+        68
+       ]
+      },
+      {
+       "text": "cycle,",
+       "box": [
+        898,
+        48,
+        956,
+        74
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        14,
+        87,
+        49,
+        106
+       ]
+      },
+      {
+       "text": "plant",
+       "box": [
+        58,
+        86,
+        112,
+        112
+       ]
+      },
+      {
+       "text": "uses",
+       "box": [
+        120,
+        92,
+        168,
+        106
+       ]
+      },
+      {
+       "text": "that",
+       "box": [
+        175,
+        86,
+        218,
+        106
+       ]
+      },
+      {
+       "text": "ATP",
+       "box": [
+        226,
+        88,
+        266,
+        106
+       ]
+      },
+      {
+       "text": "and",
+       "box": [
+        275,
+        86,
+        314,
+        106
+       ]
+      },
+      {
+       "text": "NADPH",
+       "box": [
+        324,
+        88,
+        404,
+        106
+       ]
+      }
+     ]
+    },
+    {
+     "element_id": "e5",
+     "read": "fix carbon dioxide into sugar.",
+     "read_language": "en",
+     "say": "Carbon dioxide is fixed into sugar in this cycle.",
+     "note": "Carbon fixation forms sugar",
+     "words": [
+      {
+       "text": "fix",
+       "box": [
+        444,
+        87,
+        468,
+        106
+       ]
+      },
+      {
+       "text": "carbon",
+       "box": [
+        476,
+        87,
+        550,
+        106
+       ]
+      },
+      {
+       "text": "dioxide",
+       "box": [
+        560,
+        86,
+        639,
+        106
+       ]
+      },
+      {
+       "text": "into",
+       "box": [
+        648,
+        88,
+        689,
+        106
+       ]
+      },
+      {
+       "text": "sugar.",
+       "box": [
+        697,
+        92,
+        762,
+        112
+       ]
+      }
+     ]
+    },
+    {
+     "element_id": "e3",
+     "read": "producing ATP and NADPH.",
+     "read_language": "en",
+     "say": "This produces ATP and NADPH, energy carriers.",
+     "note": "Energy production for next steps",
+     "words": [
+      {
+       "text": "producing",
+       "box": [
+        442,
+        48,
+        552,
+        74
+       ]
+      },
+      {
+       "text": "ATP",
+       "box": [
+        561,
+        50,
+        602,
+        68
+       ]
+      },
+      {
+       "text": "and",
+       "box": [
+        610,
+        48,
+        650,
+        68
+       ]
+      },
+      {
+       "text": "NADPH.",
+       "box": [
+        660,
+        50,
+        746,
+        68
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e1",
+   "url": "clips/clip0.wav",
+   "duration_ms": 3815,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 2,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 226,
+     "start": 3,
+     "end": 6,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 331,
+     "start": 7,
+     "end": 12,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 591,
+     "start": 13,
+     "end": 22,
+     "words": [
+      3
+     ]
+    },
+    {
+     "ms": 1556,
+     "start": 24,
+     "end": 35,
+     "words": [
+      4
+     ]
+    },
+    {
+     "ms": 2131,
+     "start": 36,
+     "end": 43,
+     "words": [
+      5
+     ]
+    },
+    {
+     "ms": 2666,
+     "start": 44,
+     "end": 49,
+     "words": [
+      6
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e1",
+   "url": "clips/clip1.wav",
+   "duration_ms": 3460,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 11,
+     "words": []
+    },
+    {
+     "ms": 636,
+     "start": 12,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1176,
+     "start": 20,
+     "end": 25,
+     "words": []
+    },
+    {
+     "ms": 1421,
+     "start": 26,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1541,
+     "start": 29,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 1891,
+     "start": 35,
+     "end": 38,
+     "words": []
+    },
+    {
+     "ms": 1976,
+     "start": 39,
+     "end": 46,
+     "words": []
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e2",
+   "url": "clips/clip2.wav",
+   "duration_ms": 3055,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 6,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 536,
+     "start": 7,
+     "end": 12,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 1221,
+     "start": 14,
+     "end": 23,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 1706,
+     "start": 24,
+     "end": 30,
+     "words": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e2",
+   "url": "clips/clip3.wav",
+   "duration_ms": 3160,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 286,
+     "start": 5,
+     "end": 11,
+     "words": []
+    },
+    {
+     "ms": 656,
+     "start": 12,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1341,
+     "start": 19,
+     "end": 27,
+     "words": []
+    },
+    {
+     "ms": 1816,
+     "start": 28,
+     "end": 34,
+     "words": []
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e4",
+   "url": "clips/clip4.wav",
+   "duration_ms": 4530,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 2,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 226,
+     "start": 3,
+     "end": 6,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 306,
+     "start": 7,
+     "end": 13,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 736,
+     "start": 14,
+     "end": 19,
+     "words": [
+      3
+     ]
+    },
+    {
+     "ms": 1461,
+     "start": 21,
+     "end": 24,
+     "words": [
+      4
+     ]
+    },
+    {
+     "ms": 1546,
+     "start": 25,
+     "end": 30,
+     "words": [
+      5
+     ]
+    },
+    {
+     "ms": 1971,
+     "start": 31,
+     "end": 35,
+     "words": [
+      6
+     ]
+    },
+    {
+     "ms": 2356,
+     "start": 36,
+     "end": 40,
+     "words": [
+      7
+     ]
+    },
+    {
+     "ms": 2556,
+     "start": 41,
+     "end": 44,
+     "words": [
+      8
+     ]
+    },
+    {
+     "ms": 3126,
+     "start": 45,
+     "end": 48,
+     "words": [
+      9
+     ]
+    },
+    {
+     "ms": 3276,
+     "start": 49,
+     "end": 54,
+     "words": [
+      10
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e4",
+   "url": "clips/clip5.wav",
+   "duration_ms": 3575,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 3,
+     "words": []
+    },
+    {
+     "ms": 201,
+     "start": 4,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 641,
+     "start": 11,
+     "end": 16,
+     "words": []
+    },
+    {
+     "ms": 1031,
+     "start": 17,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 1396,
+     "start": 22,
+     "end": 26,
+     "words": []
+    },
+    {
+     "ms": 1611,
+     "start": 27,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 2186,
+     "start": 31,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 2326,
+     "start": 35,
+     "end": 40,
+     "words": []
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e5",
+   "url": "clips/clip6.wav",
+   "duration_ms": 2955,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 3,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 406,
+     "start": 4,
+     "end": 10,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 821,
+     "start": 11,
+     "end": 18,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 1501,
+     "start": 19,
+     "end": 23,
+     "words": [
+      3
+     ]
+    },
+    {
+     "ms": 1751,
+     "start": 24,
+     "end": 29,
+     "words": [
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e5",
+   "url": "clips/clip7.wav",
+   "duration_ms": 3875,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 6,
+     "words": []
+    },
+    {
+     "ms": 491,
+     "start": 7,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 1196,
+     "start": 15,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1356,
+     "start": 18,
+     "end": 23,
+     "words": []
+    },
+    {
+     "ms": 1731,
+     "start": 24,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1961,
+     "start": 29,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 2366,
+     "start": 35,
+     "end": 37,
+     "words": []
+    },
+    {
+     "ms": 2501,
+     "start": 38,
+     "end": 42,
+     "words": []
+    },
+    {
+     "ms": 2666,
+     "start": 43,
+     "end": 48,
+     "words": []
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e3",
+   "url": "clips/clip8.wav",
+   "duration_ms": 2580,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 9,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 616,
+     "start": 10,
+     "end": 13,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 1191,
+     "start": 14,
+     "end": 17,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 1331,
+     "start": 18,
+     "end": 23,
+     "words": [
+      3
+     ]
+    }
+   ]
+  },
+  {
+   "event": "audio",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "element_id": "e3",
+   "url": "clips/clip9.wav",
+   "duration_ms": 4135,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 101,
+     "start": 0,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 296,
+     "start": 5,
+     "end": 13,
+     "words": []
+    },
+    {
+     "ms": 941,
+     "start": 14,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1511,
+     "start": 18,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 1651,
+     "start": 22,
+     "end": 27,
+     "words": []
+    },
+    {
+     "ms": 2346,
+     "start": 29,
+     "end": 35,
+     "words": []
+    },
+    {
+     "ms": 2736,
+     "start": 36,
+     "end": 44,
+     "words": []
+    }
+   ]
+  },
+  {
+   "event": "done",
+   "request_id": "d03c499d14b4473f9e7b0a52ad14dc30",
+   "total_ms": 14120,
+   "total_cost_cny": 0.0
+  }
+ ]
+}

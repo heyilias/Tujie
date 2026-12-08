@@ -1,0 +1,120 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FormulaBody",
+  "description": "A formula with a slider per variable and an optional live plot. `expression` uses mathjs syntax (^ for powers, sqrt(), exp(), log()); the agent checks it with sympy after converting ^ to **.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "expression",
+    "variables"
+  ],
+  "properties": {
+    "latex": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "description": "For display only."
+    },
+    "expression": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "result_element_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "description": "element id"
+    },
+    "variables": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 4,
+      "items": {
+        "$ref": "#/$defs/FormulaVariable"
+      }
+    },
+    "plot": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FormulaPlot"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    }
+  },
+  "$defs": {
+    "FormulaVariable": {
+      "title": "FormulaVariable",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "element_id",
+        "min",
+        "max",
+        "default"
+      ],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "element_id": {
+          "type": "string",
+          "description": "element id"
+        },
+        "min": {
+          "type": "number"
+        },
+        "max": {
+          "type": "number"
+        },
+        "default": {
+          "type": "number"
+        },
+        "step": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "default": null
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "FormulaPlot": {
+      "title": "FormulaPlot",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "x"
+      ],
+      "properties": {
+        "x": {
+          "type": "string",
+          "description": "symbol on the x axis"
+        },
+        "points": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 400,
+          "default": 120
+        }
+      }
+    }
+  }
+}

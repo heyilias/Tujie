@@ -1,0 +1,114 @@
+[project]
+name = "tujie-agent"
+version = "0.1.0"
+description = "TuJie agent service: ingest, pipeline, model gateway, glossary and cache."
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "pydantic>=2.8",
+    "httpx>=0.27",
+    "pyyaml>=6.0",
+    "python-dotenv>=1.0",
+    "rapidfuzz>=3.9",
+    "winrt-runtime>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-media-ocr>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-graphics-imaging>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-storage-streams>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-foundation>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-foundation-collections>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-globalization>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-media-speechsynthesis>=2.3 ; sys_platform == 'win32'",
+    "winrt-windows-media-core>=2.3 ; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+# Installed in later phases; kept out of the base install so Phase 0/1 stays light.
+# Phase 2 adds: ocr = ["paddleocr>=2.8", "paddlepaddle>=2.6"]  (large; add when OCR work starts)
+formula = ["sympy>=1.13"]
+code = ["pygments>=2.18"]
+ocr = [
+    "paddleocr>=3.0,<4",
+    "paddlepaddle>=3.0,<4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "pytest-asyncio>=0.24",
+    "jsonschema>=4.23",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "types-PyYAML>=6.0",
+    "import-linter>=2.1",
+    "datamodel-code-generator>=0.26",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[[tool.uv.index]]
+url = "https://mirrors.aliyun.com/pypi/simple"
+default = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/tujie_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = ["src/tujie_agent/generated"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # Chinese full-width punctuation is intentional
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+packages = ["tujie_agent"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "tujie_agent.generated.*"
+ignore_errors = true
+
+# Dependency direction: the core never imports adapters or the API.
+[tool.importlinter]
+root_package = "tujie_agent"
+
+[[tool.importlinter.contracts]]
+name = "Core does not depend on adapters, API or wiring"
+type = "forbidden"
+source_modules = [
+    "tujie_agent.pipeline",
+    "tujie_agent.ports",
+    "tujie_agent.anchors",
+    "tujie_agent.readers",
+    "tujie_agent.visuals",
+    "tujie_agent.gateway",
+]
+forbidden_modules = [
+    "tujie_agent.adapters",
+    "tujie_agent.api",
+    "tujie_agent.container",
+]
+
+[[tool.importlinter.contracts]]
+name = "Ports are pure interfaces"
+type = "forbidden"
+source_modules = ["tujie_agent.ports"]
+forbidden_modules = [
+    "tujie_agent.pipeline",
+    "tujie_agent.gateway",
+    "tujie_agent.anchors",
+    "tujie_agent.readers",
+    "tujie_agent.visuals",
+]

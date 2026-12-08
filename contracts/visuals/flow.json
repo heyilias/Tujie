@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FlowBody",
+  "description": "An ordered process. Refers to elements by id only; never carries its own text.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["steps", "edges"],
+  "properties": {
+    "steps": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 7,
+      "items": { "type": "string", "description": "element id" }
+    },
+    "edges": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/FlowEdge" }
+    },
+    "loops": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/FlowEdge" }
+    }
+  },
+  "$defs": {
+    "FlowEdge": {
+      "title": "FlowEdge",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target"],
+      "properties": {
+        "source": { "type": "string", "pattern": "^e[0-9]+$" },
+        "target": { "type": "string", "pattern": "^e[0-9]+$" },
+        "label_id": {
+          "type": ["string", "null"],
+          "default": null
+        }
+      }
+    }
+  }
+}

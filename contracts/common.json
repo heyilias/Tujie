@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Common",
+  "description": "Small types shared by every other contract.",
+  "$defs": {
+    "Language": {
+      "title": "Language",
+      "type": "string",
+      "enum": ["zh", "en"]
+    },
+    "Box": {
+      "title": "Box",
+      "description": "Screen rectangle in pixels: [x1, y1, x2, y2].",
+      "type": "array",
+      "items": { "type": "integer" },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "VisualTypeName": {
+      "title": "VisualTypeName",
+      "type": "string",
+      "enum": [
+        "flow",
+        "formula",
+        "stepper",
+        "concept_map",
+        "timeline",
+        "comparison",
+        "table",
+        "code_trace",
+        "text_card"
+      ]
+    },
+    "RegionKind": {
+      "title": "RegionKind",
+      "type": "string",
+      "enum": ["text", "formula", "table", "code", "figure"]
+    },
+    "ElementId": {
+      "title": "ElementId",
+      "type": "string",
+      "pattern": "^e[0-9]+$"
+    }
+  }
+}

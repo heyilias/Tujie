@@ -1,0 +1,112 @@
+"""Reading model replies as JSON: whole (for the final spec) or partial (while streaming).
+
+Models sometimes wrap JSON in ``` fences or add a sentence around it; both are tolerated.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+from pydantic import ValidationError
+
+from tujie_agent.contracts import Language, Spec, VisualTypeName
+
+
+def _scan(text: str) -> tuple[str, int | None, list[tuple[int, list[str]]], list[str], bool]:
+    """Scans from the first '{'. Returns (text from '{', end of the first complete object or None,
+    cut points with the closers each needs, closers still open at the end, inside a string)."""
+    start = text.find("{")
+    if start < 0:
+        return "", None, [], [], False
+    s = text[start:]
+    stack: list[str] = []
+    cuts: list[tuple[int, list[str]]] = []
+    in_str = escaped = False
+    for i, ch in enumerate(s):
+        if in_str:
+            if escaped:
+                escaped = False
+            elif ch == "\\":
+                escaped = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+            cuts.append((i + 1, list(stack)))
+        elif ch in "}]":
+            if stack:
+                stack.pop()
+            if not stack:
+                return s, i + 1, cuts, [], False
+            cuts.append((i + 1, list(stack)))
+        elif ch == ",":
+            cuts.append((i, list(stack)))
+    return s, None, cuts, stack, in_str
+
+
+def _close(stack: list[str]) -> str:
+    return "".join(reversed(stack))
+
+
+def extract_object(text: str) -> dict[str, Any]:
+    """The first complete JSON object in `text`. Raises ValueError if there is none."""
+    s, end, _, _, _ = _scan(text)
+    if end is None:
+        raise ValueError("the reply has no complete JSON object")
+    value = json.loads(s[:end])
+    if not isinstance(value, dict):
+        raise ValueError("the reply is not a JSON object")
+    return value
+
+
+def parse_partial(text: str) -> dict[str, Any] | None:
+    """The object as far as it has arrived: incomplete values are cut back to the last complete
+    one and the open brackets closed. None if nothing usable has arrived yet."""
+    s, end, cuts, stack, in_str = _scan(text)
+    if not s:
+        return None
+    if end is not None:
+        attempts = [s[:end]]
+    else:
+        attempts = [s[:index] + _close(closers) for index, closers in reversed(cuts[-30:])]
+        attempts.append(s + ('"' if in_str else "") + _close(stack))
+    for attempt in attempts:
+        try:
+            value = json.loads(attempt)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(value, dict):
+            return value
+    return None
+
+
+def complete_elements(partial: dict[str, Any]) -> int:
+    elements = partial.get("elements")
+    if not isinstance(elements, list):
+        return 0
+    return sum(1 for e in elements if isinstance(e, dict) and {"id", "label", "kind"} <= e.keys())
+
+
+def parse_spec(
+    text: str, visual_type: VisualTypeName, language: Language
+) -> tuple[Spec | None, list[str]]:
+    """The final spec, with version, type and language forced to what was routed.
+
+    Returns (spec, []) or (None, problems) where problems say what to repair.
+    """
+    try:
+        data = extract_object(text)
+    except (ValueError, json.JSONDecodeError) as error:
+        return None, [f"invalid JSON: {error}"]
+    data.update(version=1, type=visual_type, language=language)
+    data.setdefault("glossary", [])
+    try:
+        return Spec.model_validate(data), []
+    except ValidationError as error:
+        return None, [
+            f"spec {'.'.join(map(str, issue['loc']))}: {issue['msg']}" for issue in error.errors()
+        ]

@@ -1,0 +1,16 @@
+{
+  "hotkeys": {
+    "explain": "CommandOrControl+Shift+E",
+    "talk": "CommandOrControl+Shift+Space"
+  },
+  "panel": { "width": 520, "height": 640 },
+  "agent": { "defaultBaseUrl": "http://127.0.0.1:8765" },
+  "clipboardProbe": { "enabled": true, "timeoutMs": 1500 },
+  "features": {
+    "voiceInput": true,
+    "voiceOutput": true,
+    "exampleButton": true,
+    "glossary": true,
+    "tracePanel": true
+  }
+}

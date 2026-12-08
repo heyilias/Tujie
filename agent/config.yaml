@@ -1,0 +1,143 @@
+# TuJie agent configuration. Validated at startup by tujie_agent/config.py: a typo fails fast.
+# Secrets are NOT here: they come from ../.env (see ../.env.example).
+
+server:
+  host: 127.0.0.1
+  port: 8765
+
+pipeline:
+  # Which step list runs. Env TUJIE_PIPELINE overrides it (TUJIE_PIPELINE=fixture for offline demos).
+  profile: live
+  profiles:
+    # Steps after `publish` can fail without taking the answer away.
+    live: [ingest, read_formula, route, cache, fill, check, repair, publish, script, narrate, remember]
+    # No model, no key: replays contracts/fixtures specs (the paired spec when the selected text is
+    # a fixture source, else fixture_spec). Used by the tests and for offline demos.
+    # `script` there has no model: each element's script is its label.
+    fixture: [ingest, fixture_spec, check, publish, script, remember]
+  fixture_spec: ../contracts/fixtures/specs/flow_attention.json
+  fixtures_dir: ../contracts/fixtures # also the worked examples appended to the filler prompt
+
+# Turn features off here when they are cut.
+features:
+  voice_input: true
+  example_button: true
+  glossary: true
+  trace_panel: true
+
+visuals:
+  # Only types that have an agent module AND a renderer. text_card must stay: it is the fallback.
+  enabled: [flow, formula, stepper, concept_map, timeline, comparison, table, code_trace, text_card]
+
+default_language: zh # overridden by the first-run choice in the app
+
+grounding:
+  fuzzy_threshold: 90
+  max_ungrounded_ratio: 0.2
+
+limits:
+  source_chars: 1500
+  repair_budget_s: 20 # no repair call this late into a request; the fallback card instead
+
+timeouts_s:
+  router: 3
+  filler: 8 # one repair call (not streamed)
+  vision: 6
+  narrator: 4
+
+# A streamed answer is judged by when it finishes: the filler writes the whole spec in one stream.
+stream_timeouts_s:
+  filler: 25
+  narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
+
+ocr:
+  # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).
+  #   No layout model: tables and code are recognised from the lines' text and positions.
+  # paddle: PaddleOCR + PP-DocLayout, 8-15 s a selection on CPU; finds formulas and figures.
+  #   Needs `uv sync --extra ocr`. none: clipboard text only.
+  engine: windows
+  lang: ch # paddle only: Chinese + English
+  layout: true # paddle only: PP-DocLayout splits the crop into text / formula / table / code / figure
+  layout_model: PP-DocLayout-L
+
+voice:
+  # Speech out. windows: the voices installed in Windows (free, local, ~0.1-0.3 s a sentence)
+  #   with word timings for the glass. bailian: CosyVoice (needs DASHSCOPE_API_KEY). none: silent.
+  tts_engine: windows
+  windows_voices: { zh: Microsoft Huihui, en: Microsoft Zira }
+  windows_rate: 1.0
+  # The provider below serves speech in (ASR), and speech out when tts_engine is bailian.
+  provider: bailian # uses its API key (DASHSCOPE_API_KEY)
+  asr_model: qwen3-asr-flash # push-to-talk, over the OpenAI-compatible endpoint
+  tts_model: cosyvoice-v2
+  voices: { zh: longxiaochun_v2, en: longxiaochun_v2 } # check the CosyVoice voice list
+  sample_rate: 22050
+  tts_cny_per_10k_chars: 2.0 # cosyvoice-v2 list price; verify
+
+storage:
+  sqlite_path: ~/.tujie/memory.sqlite # glossary + cache; only extracted text, never screenshots
+
+providers:
+  bailian:
+    base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
+    api_key_env: DASHSCOPE_API_KEY
+  opendev:
+    base_url_env: OPENDEV_BASE_URL # check the OpenDev docs for the OpenAI-compatible URL
+    api_key_env: OPENDEV_API_KEY
+  zhipu: # GLM (BigModel), OpenAI-compatible
+    base_url: https://open.bigmodel.cn/api/paas/v4
+    base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env
+    api_key_env: ZHIPU_API_KEY
+
+# Which model set serves the roles. Env TUJIE_MODELS overrides it.
+# `glm` is for testing only, with one key (ZHIPU_API_KEY); `production` is the real set.
+models: glm
+
+# Time limits for one model set that replace those in timeouts_s.
+# GLM answers the router in 3-5 s (measured), so its 3 s budget always timed out.
+model_set_timeouts_s:
+  glm:
+    router: 8
+
+# Each role is a fallback chain: the first model is tried first.
+model_sets:
+  # ZHIPU_MODEL in .env, when set, replaces the models marked `model_env: ZHIPU_MODEL` below.
+  # Vision keeps glm-4v-flash and the backup filler keeps glm-4-flash. A model missing from
+  # prices_cny_per_million is counted as free in the trace panel: add its price there.
+  glm: # check the ids on https://open.bigmodel.cn (models get renamed)
+    router:
+      - { provider: zhipu, model: glm-4-flash, model_env: ZHIPU_MODEL }
+    filler:
+      - { provider: zhipu, model: glm-4-plus, model_env: ZHIPU_MODEL }
+      - { provider: zhipu, model: glm-4-flash }
+    vision:
+      - { provider: zhipu, model: glm-4v-flash }
+    narrator:
+      - { provider: zhipu, model: glm-4-flash, model_env: ZHIPU_MODEL }
+  production: # the OpenDev id for Sonnet may differ: check the provider's model list
+    router:
+      - { provider: bailian, model: qwen-turbo }
+      - { provider: bailian, model: qwen-plus }
+    filler:
+      - { provider: opendev, model: claude-sonnet-5-5 }
+      - { provider: bailian, model: qwen-max }
+    vision:
+      - { provider: bailian, model: qwen-vl-plus }
+      - { provider: opendev, model: claude-sonnet-5-5 }
+    narrator:
+      - { provider: bailian, model: qwen-turbo }
+      - { provider: bailian, model: qwen-plus }
+
+# CNY per million tokens: [input, output]. Mainland-China list prices as of late 2026 (Bailian),
+# and Anthropic's USD 3 / 15 at 7.2 CNY per USD for Sonnet. Verify before quoting them in the demo:
+# https://help.aliyun.com/zh/model-studio/model-pricing and the OpenDev price page.
+prices_cny_per_million:
+  qwen-turbo: [0.3, 0.6]
+  qwen-plus: [0.8, 2.0]
+  qwen-max: [2.4, 9.6]
+  qwen-vl-plus: [1.5, 4.5]
+  claude-sonnet-5-5: [21.6, 108.0]
+  # GLM test set: list prices to verify on the BigModel price page (flash models have been free).
+  glm-4-flash: [0, 0]
+  glm-4v-flash: [0, 0]
+  glm-4-plus: [5.0, 5.0]

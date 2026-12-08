@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "type": "stepper",
+  "language": "en",
+  "title": "Bubble sort, one pass",
+  "summary": "Each swap pushes the largest value right.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Compare 5 and 1, swap",
+      "kind": "source",
+      "anchor": {
+        "quote": "compares adjacent elements and swaps them"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "Compare 5 and 4, swap",
+      "kind": "source",
+      "anchor": {
+        "quote": "swaps them if they are in the wrong order"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "Compare 5 and 2, swap",
+      "kind": "source",
+      "anchor": {
+        "quote": "swaps them if they are in the wrong order"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "5 is now at the end",
+      "kind": "source",
+      "anchor": {
+        "quote": "the largest remaining element moves to the end"
+      }
+    }
+  ],
+  "glossary": [],
+  "body": {
+    "initial_state": {
+      "array": "5 1 4 2"
+    },
+    "steps": [
+      {
+        "element_id": "e1",
+        "state": {
+          "array": "1 5 4 2"
+        },
+        "highlight": [
+          "array"
+        ]
+      },
+      {
+        "element_id": "e2",
+        "state": {
+          "array": "1 4 5 2"
+        },
+        "highlight": [
+          "array"
+        ]
+      },
+      {
+        "element_id": "e3",
+        "state": {
+          "array": "1 4 2 5"
+        },
+        "highlight": [
+          "array"
+        ]
+      },
+      {
+        "element_id": "e4",
+        "state": {
+          "array": "1 4 2 5",
+          "sorted": "5"
+        },
+        "highlight": [
+          "sorted"
+        ]
+      }
+    ]
+  }
+}

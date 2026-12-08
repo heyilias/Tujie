@@ -1,0 +1,40 @@
+# Windows packaging: `npm run dist` → dist/TuJie-<version>-portable.exe (one file, no install)
+# and dist/TuJie-Setup-<version>.exe (NSIS installer). Put a .env with TUJIE_TOKEN next to the
+# exe you run; the app reads it from there when packaged (src/main/index.ts).
+appId: ai.tujie.app
+productName: TuJie
+copyright: TuJie team
+directories:
+  output: dist
+  buildResources: resources
+files:
+  - out/**
+  - package.json
+# config.json is compiled into the bundle (src/shared/appConfig.ts); a copy ships for reference.
+extraResources:
+  - from: resources/icon.png
+    to: icon.png
+  - from: config.json
+    to: config.json
+  # Demo mode replays these with no agent and no network (src/main/demo.ts).
+  - from: ../contracts/fixtures
+    to: fixtures
+    filter:
+      - pairs.json
+      - specs/*.json
+      - sources/*.json
+asar: true
+win:
+  icon: resources/icon.png
+  target:
+    - target: portable
+      arch: [x64]
+    - target: nsis
+      arch: [x64]
+  signAndEditExecutable: true
+portable:
+  artifactName: TuJie-${version}-portable.${ext}
+nsis:
+  artifactName: TuJie-Setup-${version}.${ext}
+  oneClick: false
+  allowToChangeInstallationDirectory: true

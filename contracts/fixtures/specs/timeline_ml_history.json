@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "type": "timeline",
+  "language": "en",
+  "title": "Milestones of neural networks",
+  "summary": "Sixty years from the perceptron to the Transformer.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Perceptron",
+      "kind": "source",
+      "anchor": {
+        "quote": "The perceptron was introduced in 1958"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "Backpropagation",
+      "kind": "source",
+      "anchor": {
+        "quote": "Backpropagation was popularized in 1986"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "AlexNet wins ImageNet",
+      "kind": "source",
+      "anchor": {
+        "quote": "AlexNet won ImageNet in 2012"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "Transformer",
+      "kind": "source",
+      "anchor": {
+        "quote": "The Transformer architecture appeared in 2017"
+      }
+    }
+  ],
+  "glossary": [],
+  "body": {
+    "events": [
+      {
+        "element_id": "e1",
+        "date_text": "1958"
+      },
+      {
+        "element_id": "e2",
+        "date_text": "1986"
+      },
+      {
+        "element_id": "e3",
+        "date_text": "2012"
+      },
+      {
+        "element_id": "e4",
+        "date_text": "2017"
+      }
+    ]
+  }
+}

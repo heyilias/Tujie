@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "type": "table",
+  "language": "en",
+  "title": "Which model is most accurate?",
+  "summary": "RoBERTa is the most accurate, with only slightly more parameters.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Highest accuracy",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "row": 3,
+        "col": 1,
+        "value": "92.8"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "Lowest accuracy",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "row": 2,
+        "col": 1,
+        "value": "89.7"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "Smallest model",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "row": 1,
+        "col": 2,
+        "value": "110M"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "More parameters did not always mean higher accuracy",
+      "kind": "added"
+    }
+  ],
+  "glossary": [],
+  "body": {
+    "region": "r1",
+    "header_rows": 1,
+    "focus": [
+      {
+        "element_id": "e1",
+        "cells": [
+          [
+            3,
+            0
+          ],
+          [
+            3,
+            1
+          ]
+        ]
+      },
+      {
+        "element_id": "e2",
+        "cells": [
+          [
+            2,
+            1
+          ]
+        ]
+      },
+      {
+        "element_id": "e3",
+        "cells": [
+          [
+            1,
+            2
+          ]
+        ]
+      }
+    ],
+    "insights": [
+      "e4"
+    ]
+  }
+}

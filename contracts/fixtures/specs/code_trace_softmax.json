@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "type": "code_trace",
+  "language": "zh",
+  "title": "softmax 代码逐行解读",
+  "summary": "先减去最大值防止溢出，再取指数并归一化。",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "定义函数",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "from_line": 1,
+        "to_line": 1,
+        "quote": "def softmax(x):"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "减去最大值，防止溢出",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "from_line": 2,
+        "to_line": 2,
+        "quote": "x - x.max()"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "逐个取指数",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "from_line": 3,
+        "to_line": 3,
+        "quote": "np.exp(shifted)"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "除以总和，归一化",
+      "kind": "source",
+      "anchor": {
+        "region": "r1",
+        "from_line": 4,
+        "to_line": 4,
+        "quote": "e / e.sum()"
+      }
+    }
+  ],
+  "glossary": [
+    {
+      "en": "softmax",
+      "zh": "归一化指数函数"
+    }
+  ],
+  "body": {
+    "region": "r1",
+    "steps": [
+      {
+        "element_id": "e1",
+        "from_line": 1,
+        "to_line": 1,
+        "state": {
+          "x": "[1, 2, 3]"
+        }
+      },
+      {
+        "element_id": "e2",
+        "from_line": 2,
+        "to_line": 2,
+        "state": {
+          "x": "[1, 2, 3]",
+          "shifted": "[-2, -1, 0]"
+        }
+      },
+      {
+        "element_id": "e3",
+        "from_line": 3,
+        "to_line": 3,
+        "state": {
+          "e": "[0.14, 0.37, 1.0]"
+        }
+      },
+      {
+        "element_id": "e4",
+        "from_line": 4,
+        "to_line": 4,
+        "state": {
+          "result": "[0.09, 0.24, 0.67]"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ConceptMapBody",
+  "description": "Related concepts and the relations between them.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "nodes",
+    "edges"
+  ],
+  "properties": {
+    "nodes": {
+      "type": "array",
+      "minItems": 4,
+      "maxItems": 12,
+      "items": {
+        "type": "string",
+        "description": "element id"
+      }
+    },
+    "edges": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ConceptEdge"
+      }
+    },
+    "center": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "default": null,
+      "description": "element id"
+    }
+  },
+  "$defs": {
+    "ConceptEdge": {
+      "title": "ConceptEdge",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "target"
+      ],
+      "properties": {
+        "source": {
+          "type": "string",
+          "description": "element id"
+        },
+        "target": {
+          "type": "string",
+          "description": "element id"
+        },
+        "relation_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "element id"
+        }
+      }
+    }
+  }
+}

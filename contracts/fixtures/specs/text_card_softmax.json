@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "type": "text_card",
+  "language": "en",
+  "title": "What softmax does here",
+  "summary": "Softmax turns raw scores into weights that add up to one.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Turns scores into weights",
+      "term_en": "softmax",
+      "kind": "source",
+      "anchor": { "quote": "applying a softmax function" }
+    },
+    {
+      "id": "e2",
+      "label": "Weights mix the values",
+      "term_en": "weighted sum",
+      "kind": "source",
+      "anchor": { "quote": "weighted sum of the values" }
+    }
+  ],
+  "glossary": [{ "en": "softmax", "zh": "归一化指数函数" }],
+  "body": { "points": ["e1", "e2"] }
+}

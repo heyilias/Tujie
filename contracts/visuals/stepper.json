@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StepperBody",
+  "description": "An algorithm shown step by step, with the state after each step.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "initial_state",
+    "steps"
+  ],
+  "properties": {
+    "initial_state": {
+      "type": "object",
+      "additionalProperties": {
+        "type": [
+          "string",
+          "number",
+          "boolean"
+        ]
+      },
+      "description": "Variable name -> value shown at this step."
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/StepperStep"
+      }
+    }
+  },
+  "$defs": {
+    "StepperStep": {
+      "title": "StepperStep",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "element_id",
+        "state"
+      ],
+      "properties": {
+        "element_id": {
+          "type": "string",
+          "description": "element id"
+        },
+        "state": {
+          "type": "object",
+          "additionalProperties": {
+            "type": [
+              "string",
+              "number",
+              "boolean"
+            ]
+          },
+          "description": "Variable name -> value shown at this step."
+        },
+        "highlight": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": []
+        }
+      }
+    }
+  }
+}

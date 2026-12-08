@@ -1,0 +1,130 @@
+"""Rebuilds text, table cells and code indentation from OCR line boxes (no model, no cost)."""
+
+from __future__ import annotations
+
+from statistics import median
+
+from tujie_agent.ports.ocr import BoxT, OcrLine
+
+
+def _cjk(ch: str) -> bool:
+    return "一" <= ch <= "鿿" or "　" <= ch <= "〿" or "＀" <= ch <= "￯"
+
+
+def reading_order(lines: list[OcrLine]) -> list[OcrLine]:
+    return [line for row in group_rows(lines) for line in sorted(row, key=lambda x: x.box[0])]
+
+
+def join_paragraph(lines: list[OcrLine]) -> str:
+    """Joins OCR lines into running text: CJK lines join directly, Latin ones with a space, and a
+    word hyphenated across a line break is rejoined."""
+    text = ""
+    for line in reading_order(lines):
+        piece = line.text.strip()
+        if not piece:
+            continue
+        if not text:
+            text = piece
+        elif text.endswith("-") and piece[:1].islower():
+            text = text[:-1] + piece
+        elif _cjk(text[-1]) or _cjk(piece[0]):
+            text += piece
+        else:
+            text += " " + piece
+    return text
+
+
+def group_rows(lines: list[OcrLine]) -> list[list[OcrLine]]:
+    """Groups lines whose vertical centres are within half a line height of each other."""
+    if not lines:
+        return []
+    height = median(max(1, line.box[3] - line.box[1]) for line in lines)
+    rows: list[list[OcrLine]] = []
+    for line in sorted(lines, key=lambda x: (x.box[1] + x.box[3]) / 2):
+        centre = (line.box[1] + line.box[3]) / 2
+        if rows:
+            row_centre = median((x.box[1] + x.box[3]) / 2 for x in rows[-1])
+            if abs(centre - row_centre) <= height / 2:
+                rows[-1].append(line)
+                continue
+        rows.append([line])
+    return rows
+
+
+def table_cells(lines: list[OcrLine]) -> list[list[tuple[str, BoxT]]] | None:
+    """Rows of (text, box). Columns are the merged x-ranges of all lines; None if the lines do
+    not form at least 2 rows and 2 columns."""
+    rows = group_rows(lines)
+    spans = sorted((line.box[0], line.box[2]) for line in lines)
+    columns: list[list[int]] = []
+    for x1, x2 in spans:
+        if columns and x1 <= columns[-1][1]:
+            columns[-1][1] = max(columns[-1][1], x2)
+        else:
+            columns.append([x1, x2])
+    if len(rows) < 2 or len(columns) < 2:
+        return None
+
+    table: list[list[tuple[str, BoxT]]] = []
+    for row in rows:
+        cells: list[list[OcrLine]] = [[] for _ in columns]
+        for line in row:
+            centre = (line.box[0] + line.box[2]) / 2
+            index = next(
+                (i for i, (a, b) in enumerate(columns) if a <= centre <= b),
+                min(range(len(columns)), key=lambda i: abs(columns[i][0] - centre)),
+            )
+            cells[index].append(line)
+        table.append([_merge(cell) for cell in cells])
+    return table
+
+
+def _merge(lines: list[OcrLine]) -> tuple[str, BoxT]:
+    if not lines:
+        return "", (0, 0, 0, 0)
+    ordered = sorted(lines, key=lambda x: x.box[0])
+    box = (
+        min(x.box[0] for x in lines),
+        min(x.box[1] for x in lines),
+        max(x.box[2] for x in lines),
+        max(x.box[3] for x in lines),
+    )
+    return " ".join(x.text.strip() for x in ordered), box
+
+
+def code_lines(lines: list[OcrLine]) -> list[str]:
+    """One string per visual line, with indentation rebuilt from x-positions: the left-most line
+    is column 0 and every character width to its right is one space (snapped to 4 when close)."""
+    rows = group_rows(lines)
+    if not rows:
+        return []
+    widths = [
+        (line.box[2] - line.box[0]) / len(line.text)
+        for line in lines
+        if len(line.text.strip()) >= 3
+    ]
+    char_width = median(widths) if widths else 10.0
+    left = min(line.box[0] for line in lines)
+    result: list[str] = []
+    for row in rows:
+        ordered = sorted(row, key=lambda x: x.box[0])
+        indent = round((ordered[0].box[0] - left) / char_width)
+        nearest = round(indent / 4) * 4
+        if abs(indent - nearest) <= 1:
+            indent = nearest
+        result.append(" " * indent + " ".join(x.text.strip() for x in ordered))
+    return result
+
+
+def looks_like_table(lines: list[OcrLine], max_cell_chars: int = 24) -> bool:
+    """A block the layout model called text, but whose lines form a grid of short cells (a table
+    drawn without borders): at least 2 rows, 2 columns, every row filling 2+ columns."""
+    cells = table_cells(lines)
+    if cells is None:
+        return False
+    filled = [[text for text, _ in row if text] for row in cells]
+    texts = [text for row in filled for text in row]
+    return (
+        all(len(row) >= 2 for row in filled)
+        and sum(len(t) for t in texts) / len(texts) <= max_cell_chars
+    )

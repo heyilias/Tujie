@@ -1,0 +1,15 @@
+{
+  "description": "Each spec fixture and the source it was drawn from. Tests check every spec is grounded in its source.",
+  "pairs": {
+    "flow_attention.json": "attention_paragraph.json",
+    "text_card_softmax.json": "attention_paragraph.json",
+    "flow_tcp_handshake.json": "tcp_handshake.json",
+    "formula_kinetic_energy.json": "kinetic_energy.json",
+    "stepper_bubble_sort.json": "bubble_sort.json",
+    "concept_map_neural_network.json": "neural_network.json",
+    "timeline_ml_history.json": "ml_history.json",
+    "comparison_tcp_udp.json": "tcp_vs_udp.json",
+    "table_results.json": "results_table.json",
+    "code_trace_softmax.json": "softmax_code.json"
+  }
+}

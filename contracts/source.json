@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Source",
+  "description": "What the user selected, after ingest. Built by the agent, never by a model.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["source_id", "origin", "text", "regions", "screen_rect", "document_id"],
+  "properties": {
+    "source_id": { "type": "string", "description": "sha256 of the normalised text." },
+    "origin": { "type": "string", "enum": ["clipboard", "ocr"] },
+    "text": { "type": "string" },
+    "regions": { "type": "array", "items": { "$ref": "#/$defs/Region" } },
+    "screen_rect": { "$ref": "common.json#/$defs/Box" },
+    "document_id": { "type": "string" },
+    "question": { "type": ["string", "null"], "default": null }
+  },
+  "$defs": {
+    "Region": {
+      "title": "Region",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "box"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^r[0-9]+$" },
+        "kind": { "$ref": "common.json#/$defs/RegionKind" },
+        "box": { "$ref": "common.json#/$defs/Box" },
+        "supported": { "type": "boolean", "default": true },
+        "text": { "type": ["string", "null"], "default": null },
+        "latex": { "type": ["string", "null"], "default": null },
+        "cells": {
+          "type": ["array", "null"],
+          "default": null,
+          "items": { "type": "array", "items": { "$ref": "#/$defs/Cell" } }
+        },
+        "lines": {
+          "type": ["array", "null"],
+          "default": null,
+          "items": { "type": "string" },
+          "description": "Code lines, 1-based when referenced by an anchor."
+        },
+        "language": {
+          "type": ["string", "null"],
+          "default": null,
+          "description": "Programming language of a code region."
+        }
+      }
+    },
+    "Cell": {
+      "title": "Cell",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string" },
+        "box": {
+          "type": ["array", "null"],
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4,
+          "default": null
+        }
+      }
+    }
+  }
+}

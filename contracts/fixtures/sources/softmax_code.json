@@ -1,0 +1,31 @@
+{
+  "source_id": "fixture-code",
+  "origin": "clipboard",
+  "text": "def softmax(x):\n    shifted = x - x.max()\n    e = np.exp(shifted)\n    return e / e.sum()",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "code",
+      "box": [
+        400,
+        220,
+        900,
+        320
+      ],
+      "language": "python",
+      "lines": [
+        "def softmax(x):",
+        "    shifted = x - x.max()",
+        "    e = np.exp(shifted)",
+        "    return e / e.sum()"
+      ]
+    }
+  ],
+  "screen_rect": [
+    400,
+    220,
+    900,
+    320
+  ],
+  "document_id": "fixture-doc"
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ComparisonBody",
+  "description": "Two items compared along a few dimensions.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "items",
+    "dimensions"
+  ],
+  "properties": {
+    "items": {
+      "type": "array",
+      "minItems": 2,
+      "maxItems": 2,
+      "items": {
+        "type": "string",
+        "description": "element id"
+      }
+    },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 6,
+      "items": {
+        "$ref": "#/$defs/ComparisonDimension"
+      }
+    }
+  },
+  "$defs": {
+    "ComparisonDimension": {
+      "title": "ComparisonDimension",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name_id",
+        "values"
+      ],
+      "properties": {
+        "name_id": {
+          "type": "string",
+          "description": "element id"
+        },
+        "values": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "description": "element id"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "source_id": "fixture-table",
+  "origin": "clipboard",
+  "text": "Model\tAccuracy\tParams\nBERT\t91.2\t110M\nGPT-2\t89.7\t117M\nRoBERTa\t92.8\t125M",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "table",
+      "box": [
+        400,
+        220,
+        900,
+        360
+      ],
+      "cells": [
+        [
+          {
+            "text": "Model"
+          },
+          {
+            "text": "Accuracy"
+          },
+          {
+            "text": "Params"
+          }
+        ],
+        [
+          {
+            "text": "BERT"
+          },
+          {
+            "text": "91.2"
+          },
+          {
+            "text": "110M"
+          }
+        ],
+        [
+          {
+            "text": "GPT-2"
+          },
+          {
+            "text": "89.7"
+          },
+          {
+            "text": "117M"
+          }
+        ],
+        [
+          {
+            "text": "RoBERTa"
+          },
+          {
+            "text": "92.8"
+          },
+          {
+            "text": "125M"
+          }
+        ]
+      ]
+    }
+  ],
+  "screen_rect": [
+    400,
+    220,
+    900,
+    360
+  ],
+  "document_id": "fixture-doc"
+}

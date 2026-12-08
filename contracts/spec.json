@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Spec",
+  "description": "What a model fills and a renderer draws. `body` is validated separately against contracts/visuals/<type>.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "type", "language", "title", "summary", "elements", "body"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "type": { "$ref": "common.json#/$defs/VisualTypeName" },
+    "language": { "$ref": "common.json#/$defs/Language" },
+    "title": { "type": "string", "maxLength": 120 },
+    "summary": { "type": "string", "maxLength": 400 },
+    "elements": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 40,
+      "items": { "$ref": "#/$defs/Element" }
+    },
+    "glossary": {
+      "type": "array",
+      "default": [],
+      "items": { "$ref": "#/$defs/GlossaryEntry" }
+    },
+    "body": { "type": "object" }
+  },
+  "$defs": {
+    "Element": {
+      "title": "Element",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "label", "kind"],
+      "properties": {
+        "id": { "$ref": "common.json#/$defs/ElementId" },
+        "label": { "type": "string", "maxLength": 80 },
+        "term_en": { "type": ["string", "null"], "default": null },
+        "kind": { "type": "string", "enum": ["source", "added"] },
+        "anchor": {
+          "anyOf": [
+            { "$ref": "#/$defs/QuoteAnchor" },
+            { "$ref": "#/$defs/CellAnchor" },
+            { "$ref": "#/$defs/LinesAnchor" },
+            { "type": "null" }
+          ],
+          "default": null,
+          "description": "Required when kind is 'source' (enforced by the checker)."
+        }
+      }
+    },
+    "QuoteAnchor": {
+      "title": "QuoteAnchor",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quote"],
+      "properties": {
+        "quote": { "type": "string", "minLength": 3 }
+      }
+    },
+    "CellAnchor": {
+      "title": "CellAnchor",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "row", "col", "value"],
+      "properties": {
+        "region": { "type": "string" },
+        "row": { "type": "integer", "minimum": 0 },
+        "col": { "type": "integer", "minimum": 0 },
+        "value": { "type": "string" }
+      }
+    },
+    "LinesAnchor": {
+      "title": "LinesAnchor",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["region", "from_line", "to_line", "quote"],
+      "properties": {
+        "region": { "type": "string" },
+        "from_line": { "type": "integer", "minimum": 1 },
+        "to_line": { "type": "integer", "minimum": 1 },
+        "quote": { "type": "string" }
+      }
+    },
+    "GlossaryEntry": {
+      "title": "GlossaryEntry",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["en", "zh"],
+      "properties": {
+        "en": { "type": "string" },
+        "zh": { "type": "string" }
+      }
+    }
+  }
+}

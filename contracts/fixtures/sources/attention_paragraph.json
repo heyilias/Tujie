@@ -1,0 +1,16 @@
+{
+  "source_id": "fixture-attention",
+  "origin": "clipboard",
+  "text": "Attention weights are computed by taking the dot product of the query with each key, scaling the result by the square root of the key dimension, and applying a softmax function. The weights are then used to compute a weighted sum of the values.",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "text",
+      "box": [400, 220, 1180, 330],
+      "text": "Attention weights are computed by taking the dot product of the query with each key, scaling the result by the square root of the key dimension, and applying a softmax function. The weights are then used to compute a weighted sum of the values."
+    }
+  ],
+  "screen_rect": [400, 220, 1180, 330],
+  "document_id": "fixture-doc",
+  "question": "explain this paragraph"
+}

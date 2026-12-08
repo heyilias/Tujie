@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "type": "flow",
+  "language": "zh",
+  "title": "注意力如何计算 (How attention is computed)",
+  "summary": "先算相似度，再缩放、归一化，最后用权重对 value 加权求和。",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "计算相似度",
+      "term_en": "dot product",
+      "kind": "source",
+      "anchor": { "quote": "dot product of the query with each key" }
+    },
+    {
+      "id": "e2",
+      "label": "缩放",
+      "term_en": "scaling",
+      "kind": "source",
+      "anchor": { "quote": "scaling the result by the square root of the key dimension" }
+    },
+    {
+      "id": "e3",
+      "label": "Softmax 归一化",
+      "term_en": "softmax",
+      "kind": "source",
+      "anchor": { "quote": "applying a softmax function" }
+    },
+    {
+      "id": "e4",
+      "label": "加权求和",
+      "term_en": "weighted sum",
+      "kind": "source",
+      "anchor": { "quote": "weighted sum of the values" }
+    }
+  ],
+  "glossary": [
+    { "en": "attention", "zh": "注意力" },
+    { "en": "softmax", "zh": "归一化指数函数" }
+  ],
+  "body": {
+    "steps": ["e1", "e2", "e3", "e4"],
+    "edges": [
+      { "source": "e1", "target": "e2" },
+      { "source": "e2", "target": "e3" },
+      { "source": "e3", "target": "e4" }
+    ]
+  }
+}

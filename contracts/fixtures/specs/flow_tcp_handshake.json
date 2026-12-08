@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "type": "flow",
+  "language": "en",
+  "title": "TCP three-way handshake",
+  "summary": "The client and server exchange three messages before any data is sent.",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "Client sends SYN",
+      "term_en": "SYN",
+      "kind": "source",
+      "anchor": { "quote": "the client sends a SYN segment" }
+    },
+    {
+      "id": "e2",
+      "label": "Server replies SYN-ACK",
+      "term_en": "SYN-ACK",
+      "kind": "source",
+      "anchor": { "quote": "the server replies with SYN-ACK" }
+    },
+    {
+      "id": "e3",
+      "label": "Client sends ACK",
+      "term_en": "ACK",
+      "kind": "source",
+      "anchor": { "quote": "the client answers with an ACK" }
+    },
+    {
+      "id": "e4",
+      "label": "Like knocking before entering",
+      "kind": "added"
+    }
+  ],
+  "glossary": [{ "en": "handshake", "zh": "握手" }],
+  "body": {
+    "steps": ["e1", "e2", "e3"],
+    "edges": [
+      { "source": "e1", "target": "e2" },
+      { "source": "e2", "target": "e3", "label_id": "e4" }
+    ]
+  }
+}

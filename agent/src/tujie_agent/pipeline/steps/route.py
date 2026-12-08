@@ -1,0 +1,188 @@
+from __future__ import annotations
+
+import json
+from typing import Any, get_args
+
+from tujie_agent.contracts import (
+    PROTOCOL_VERSION,
+    Language,
+    RegionKind,
+    RoutedEvent,
+    Source,
+    VisualTypeName,
+)
+from tujie_agent.gateway import ModelGateway
+from tujie_agent.language import detect_language
+from tujie_agent.pipeline.context import RequestContext, Route
+from tujie_agent.pipeline.errors import ModelTimeoutError, ModelUnavailableError, SpecInvalidError
+from tujie_agent.pipeline.events import EventBus
+from tujie_agent.pipeline.plugins import VisualType
+from tujie_agent.pipeline.prompts import PromptLibrary
+from tujie_agent.pipeline.source_view import source_view
+from tujie_agent.pipeline.spec_json import extract_object
+from tujie_agent.ports.models import Message
+from tujie_agent.ports.storage import GlossaryRepo
+from tujie_agent.registry import Registry
+
+# The type a region kind gets when the router can't decide.
+DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
+    "table": "table",
+    "code": "code_trace",
+    "formula": "formula",
+    "text": "text_card",
+    "figure": "text_card",
+}
+VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
+
+
+def answer_language(ctx: RequestContext) -> Language:
+    """The manual switch wins; then the question's own language; then the first-run choice."""
+    if ctx.followup is not None and ctx.followup.language is not None:
+        return ctx.followup.language
+    if ctx.request.language_override is not None:
+        return ctx.request.language_override
+    question = ctx.followup.question if ctx.followup else ctx.request.question
+    if question and question.strip():
+        return detect_language(question, ctx.default_language)
+    return ctx.default_language
+
+
+def main_region(source: Source, wanted: str | None) -> str | None:
+    supported = [r for r in source.regions if r.supported is not False]
+    if wanted and any(r.id == wanted for r in supported):
+        return wanted
+    # The first table / code / formula region is usually what was selected for; else text.
+    for kind in ("table", "code", "formula", "text"):
+        for region in supported:
+            if region.kind == kind:
+                return region.id
+    return None
+
+
+class RouteStep:
+    """Small model: picks the visual type and difficulty. Language follows fixed rules.
+
+    Follow-ups: Example and language switch keep the previous type (no router call); a question
+    re-routes with the previous spec as context.
+    """
+
+    name = "route"
+
+    def __init__(
+        self,
+        gateway: ModelGateway,
+        prompts: PromptLibrary,
+        visuals: Registry[str, VisualType],
+        enabled: frozenset[str],
+        glossary: GlossaryRepo,
+        max_chars: int,
+    ) -> None:
+        self._gateway = gateway
+        self._prompts = prompts
+        self._visuals = visuals
+        self._enabled = enabled
+        self._glossary = glossary
+        self._max_chars = max_chars
+
+    def _allowed(self, visual_type: str, kind: RegionKind) -> bool:
+        return (
+            visual_type in self._enabled
+            and visual_type in self._visuals
+            and kind in self._visuals.get(visual_type).accepts
+        )
+
+    def _default(self, kind: RegionKind) -> VisualTypeName:
+        wanted = DEFAULT_TYPE[kind]
+        if self._allowed(wanted, kind):
+            return wanted
+        if "text_card" not in self._enabled:
+            raise SpecInvalidError("text_card must stay enabled: it is the fallback")
+        return "text_card"
+
+    async def run(self, ctx: RequestContext, bus: EventBus) -> None:
+        source = ctx.source
+        if source is None:
+            raise SpecInvalidError("route ran before ingest")
+        language = answer_language(ctx)
+        region_id = main_region(source, None)
+        kind: RegionKind = next((r.kind for r in source.regions if r.id == region_id), "text")
+
+        followup = ctx.followup
+        previous = ctx.previous_spec
+        if previous is not None and followup is not None and followup.kind != "question":
+            ctx.route = Route(
+                visual_type=previous.type,
+                language=language,
+                main_region=region_id,
+                reason=f"follow-up: {followup.kind}",
+            )
+        else:
+            ctx.route = await self._ask_router(ctx, source, language, region_id, kind)
+
+        await bus.publish(
+            RoutedEvent(
+                event="routed",
+                request_id=ctx.request_id,
+                protocol_version=PROTOCOL_VERSION,
+                visual_type=ctx.route.visual_type,
+                language=ctx.route.language,
+            )
+        )
+
+    async def _ask_router(
+        self,
+        ctx: RequestContext,
+        source: Source,
+        language: Language,
+        region_id: str | None,
+        kind: RegionKind,
+    ) -> Route:
+        types = sorted(t for t in self._enabled if t in self._visuals)
+        payload: dict[str, Any] = {
+            "source": source_view(source, self._max_chars),
+            "question": ctx.followup.question if ctx.followup else ctx.request.question,
+            "enabled_types": {t: sorted(self._visuals.get(t).accepts) for t in types},
+            "glossary_terms": [e.en for e in self._glossary.list(source.document_id)][:30],
+        }
+        if ctx.previous_spec is not None:
+            payload["previous_explanation"] = {
+                "type": ctx.previous_spec.type,
+                "title": ctx.previous_spec.title,
+                "summary": ctx.previous_spec.summary,
+            }
+        messages = [
+            Message(role="system", content=self._prompts.text("router.v1.md")),
+            Message(role="user", content=json.dumps(payload, ensure_ascii=False)),
+        ]
+        try:
+            completion = await self._gateway.complete("router", messages, json_output=True)
+        except (ModelTimeoutError, ModelUnavailableError) as error:
+            ctx.notes.append(f"router unavailable ({error.code}); type from the region kind")
+            return Route(
+                visual_type=self._default(kind),
+                language=language,
+                main_region=region_id,
+                reason="router unavailable",
+            )
+        ctx.record(completion)
+        try:
+            answer = extract_object(completion.text)
+        except (ValueError, json.JSONDecodeError):
+            answer = {}
+
+        chosen_region = main_region(source, str(answer.get("main_region") or "") or None)
+        chosen_kind: RegionKind = next(
+            (r.kind for r in source.regions if r.id == chosen_region), kind
+        )
+        visual_type = str(answer.get("visual_type", ""))
+        if visual_type not in VISUAL_TYPES or not self._allowed(visual_type, chosen_kind):
+            ctx.notes.append(f"router chose '{visual_type}', not allowed here; using default")
+            visual_type = self._default(chosen_kind)
+        level = "intro" if answer.get("level") == "intro" else "standard"
+        return Route(
+            visual_type=visual_type,  # type: ignore[arg-type]  # checked against VISUAL_TYPES
+            language=language,
+            level=level,
+            main_region=chosen_region,
+            reason=str(answer.get("reason", ""))[:200],
+        )

@@ -1,0 +1,478 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "StreamEvent",
+  "description": "Events sent from the agent to the app over WS /stream/{request_id}. The `event` field tells them apart.",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/RoutedEvent"
+    },
+    {
+      "$ref": "#/$defs/SpecPartialEvent"
+    },
+    {
+      "$ref": "#/$defs/SpecFinalEvent"
+    },
+    {
+      "$ref": "#/$defs/ScriptEvent"
+    },
+    {
+      "$ref": "#/$defs/AudioEvent"
+    },
+    {
+      "$ref": "#/$defs/TraceEvent"
+    },
+    {
+      "$ref": "#/$defs/DoneEvent"
+    },
+    {
+      "$ref": "#/$defs/ErrorEvent"
+    }
+  ],
+  "$defs": {
+    "RoutedEvent": {
+      "title": "RoutedEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "protocol_version",
+        "visual_type",
+        "language"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "routed"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "type": "integer",
+          "const": 1
+        },
+        "visual_type": {
+          "$ref": "common.json#/$defs/VisualTypeName"
+        },
+        "language": {
+          "$ref": "common.json#/$defs/Language"
+        }
+      }
+    },
+    "SpecPartialEvent": {
+      "title": "SpecPartialEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "spec"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "spec_partial"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "spec": {
+          "type": "object",
+          "description": "The spec as parsed so far; may be incomplete."
+        }
+      }
+    },
+    "SpecFinalEvent": {
+      "title": "SpecFinalEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "spec",
+        "grounding"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "spec_final"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "spec": {
+          "$ref": "spec.json"
+        },
+        "grounding": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroundingResult"
+          }
+        },
+        "source": {
+          "anyOf": [
+            {
+              "$ref": "source.json"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The Source, so renderers can draw table cells and code lines and highlight quotes."
+        }
+      }
+    },
+    "ScriptEvent": {
+      "title": "ScriptEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The narration script, sent once after spec_final, in drawing order. Audio for it follows in `audio` events.",
+      "required": [
+        "event",
+        "request_id",
+        "language",
+        "segments"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "script"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "language": {
+          "$ref": "common.json#/$defs/Language"
+        },
+        "segments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ScriptSegment"
+          }
+        }
+      }
+    },
+    "GroundingResult": {
+      "title": "GroundingResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "element_id",
+        "ok"
+      ],
+      "properties": {
+        "element_id": {
+          "$ref": "common.json#/$defs/ElementId"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "char_range": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 2,
+          "maxItems": 2,
+          "default": null
+        },
+        "boxes": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "minItems": 4,
+            "maxItems": 4
+          },
+          "default": [],
+          "description": "Screen boxes of the anchored text, one per line it spans (pixels of the screen it was captured on)."
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroundedWord"
+          },
+          "default": [],
+          "description": "The source words the anchor covers, each with its screen box, in reading order. Filled for OCR'd selections whose OCR gives word boxes; narration lights them up one by one."
+        },
+        "reason": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "GroundedWord": {
+      "title": "GroundedWord",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "box"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "box": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "minItems": 4,
+          "maxItems": 4
+        }
+      }
+    },
+    "WordMark": {
+      "title": "WordMark",
+      "description": "When one spoken word starts in an audio clip, and where it is in the clip's text.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "ms",
+        "start",
+        "end"
+      ],
+      "properties": {
+        "ms": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Start of the word in the clip, in milliseconds."
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "First character of the word in the spoken text (the segment's read or say)."
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "One past its last character."
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "type": "integer"
+          },
+          "default": [],
+          "description": "For a read clip: the indexes of the segment's on-screen words this spoken word covers."
+        }
+      }
+    },
+    "ScriptSegment": {
+      "title": "ScriptSegment",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "What TuJie says and writes for one element: it reads the element's source words aloud (lighting them up on screen), explains them, and writes a short note on the glass beside them.",
+      "required": [
+        "element_id",
+        "read",
+        "say",
+        "note"
+      ],
+      "properties": {
+        "element_id": {
+          "$ref": "common.json#/$defs/ElementId"
+        },
+        "read": {
+          "type": "string",
+          "description": "The element's source text, read aloud first: its anchor's words as they are on screen. Empty for an added element."
+        },
+        "read_language": {
+          "$ref": "common.json#/$defs/Language",
+          "description": "Language of `read` (the source's), which may differ from the explanation's."
+        },
+        "say": {
+          "type": "string",
+          "description": "The spoken explanation that follows, in the spec's language: one or two short sentences."
+        },
+        "note": {
+          "type": "string",
+          "description": "The short note written on the glass beside the words (at most about 10 words, or 16 Chinese characters)."
+        },
+        "words": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GroundedWord"
+          },
+          "default": [],
+          "description": "The screen words of `read`, in reading order, when the selection was OCR'd."
+        }
+      }
+    },
+    "AudioEvent": {
+      "title": "AudioEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "element_id",
+        "url",
+        "duration_ms"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "audio"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "element_id": {
+          "$ref": "common.json#/$defs/ElementId"
+        },
+        "url": {
+          "type": "string"
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "part": {
+          "type": "string",
+          "enum": [
+            "read",
+            "say"
+          ],
+          "description": "With a script: whether this clip reads the source words aloud or explains them."
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WordMark"
+          },
+          "default": [],
+          "description": "Word start times, when the voice reports them (Windows voices do)."
+        }
+      }
+    },
+    "TraceEvent": {
+      "title": "TraceEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "step",
+        "ms"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "trace"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "step": {
+          "type": "string"
+        },
+        "model": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens_in": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "tokens_out": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "cost_cny": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    },
+    "DoneEvent": {
+      "title": "DoneEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "total_ms",
+        "total_cost_cny"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "done"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "total_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_cost_cny": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "ErrorEvent": {
+      "title": "ErrorEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "event",
+        "request_id",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "error"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "fallback": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      }
+    }
+  }
+}

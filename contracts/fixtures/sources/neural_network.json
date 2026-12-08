@@ -1,0 +1,26 @@
+{
+  "source_id": "fixture-nn",
+  "origin": "clipboard",
+  "text": "A neural network is made of layers of neurons. Each neuron applies weights and an activation function. Training adjusts the weights using gradient descent to minimise a loss function.",
+  "regions": [
+    {
+      "id": "r1",
+      "kind": "text",
+      "box": [
+        400,
+        220,
+        1180,
+        330
+      ],
+      "text": "A neural network is made of layers of neurons. Each neuron applies weights and an activation function. Training adjusts the weights using gradient descent to minimise a loss function."
+    }
+  ],
+  "screen_rect": [
+    400,
+    220,
+    1180,
+    330
+  ],
+  "document_id": "fixture-doc",
+  "question": null
+}

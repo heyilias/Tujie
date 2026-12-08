@@ -1,0 +1,30 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.import_linter_cache/
+.codegen-contracts/
+
+# node / electron
+node_modules/
+out/
+dist/
+
+# local data
+*.sqlite
+*.db
+eval/reports/
+
+# editors / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

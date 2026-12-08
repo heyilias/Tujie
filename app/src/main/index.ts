@@ -1,0 +1,177 @@
+// Composition root of the main process: builds the windows and services, then wires hotkeys,
+// tray and IPC to them. The explain flow itself lives in explainFlow.ts.
+import { existsSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { app, globalShortcut, ipcMain, screen, session } from "electron";
+import { config as loadEnv } from "dotenv";
+import { appConfig } from "@shared/appConfig";
+import { placePanel } from "@shared/geometry";
+import type { GlassScene } from "@shared/glass";
+import {
+  Channels,
+  type AgentInfo,
+  type GlossaryExportRequest,
+  type HighlightRequest,
+  type Settings,
+} from "@shared/ipc/channels";
+import { allowAgentCors } from "./agentCors";
+import { listDemos, loadDemo } from "./demo";
+import { closeDemoPage, showDemoPage } from "./demoPage";
+import { shiftRun } from "@shared/demoRun";
+import { ExplainFlow } from "./explainFlow";
+import { exportGlossary } from "./glossaryExport";
+import { Highlighter } from "./highlighter";
+import { registerHotkeys } from "./hotkeys";
+import { SettingsStore } from "./settings";
+import { createTray } from "./tray";
+import { WindowsHelper } from "./windowsHelper";
+import { createPanelWindow } from "./windows";
+
+/**
+ * .env holds TUJIE_TOKEN (shared with the agent). Packaged, it is read from next to the exe
+ * (for the portable build, next to the portable .exe the user launched); in dev, from the repo root.
+ */
+function envPath(): string {
+  if (!app.isPackaged) return join(__dirname, "../../../.env");
+  const exeDir = process.env.PORTABLE_EXECUTABLE_DIR ?? dirname(process.execPath);
+  return join(exeDir, ".env");
+}
+
+const env = envPath();
+if (existsSync(env)) loadEnv({ path: env });
+
+function agentInfo(): AgentInfo {
+  const token = process.env.TUJIE_TOKEN;
+  if (!token) throw new Error(`TUJIE_TOKEN is not set: put a .env with TUJIE_TOKEN at ${env}`);
+  return { baseUrl: process.env.TUJIE_AGENT_URL ?? appConfig.agent.defaultBaseUrl, token };
+}
+
+if (!app.requestSingleInstanceLock()) app.quit();
+
+void app.whenReady().then(() => {
+  const settings = new SettingsStore();
+  const helper = new WindowsHelper();
+  helper.start();
+  const panel = createPanelWindow(appConfig.panel);
+  const highlighter = new Highlighter({
+    avoid: () => (panel.isVisible() ? [panel.getBounds()] : []),
+    onEscape: () => panel.webContents.send(Channels.glassCleared),
+  });
+  const flow = new ExplainFlow({ panel, helper, highlighter, settings, config: appConfig });
+
+  // Only the panel may use the microphone (push-to-talk); every other permission is refused.
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    callback(permission === "media" && webContents === panel.webContents && appConfig.features.voiceInput);
+  });
+
+  allowAgentCors(session.defaultSession, process.env.TUJIE_AGENT_URL ?? appConfig.agent.defaultBaseUrl);
+
+  // IPC: only the panel's own webContents is answered.
+  const fromPanel = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => event.sender === panel.webContents;
+  ipcMain.handle(Channels.agentInfo, (event) => (fromPanel(event) ? agentInfo() : null));
+  ipcMain.handle(Channels.settingsGet, (event) => (fromPanel(event) ? settings.get() : null));
+  ipcMain.handle(Channels.settingsSet, (event, patch: Partial<Settings>) => (fromPanel(event) ? settings.set(patch) : null));
+  ipcMain.on(Channels.highlightShow, (event, request: HighlightRequest) => {
+    if (fromPanel(event) && Array.isArray(request?.boxes)) highlighter.show(request.boxes);
+  });
+  ipcMain.on(Channels.highlightClear, (event) => fromPanel(event) && highlighter.clearHover());
+  ipcMain.on(Channels.glassShow, (event, scene: GlassScene) => {
+    if (fromPanel(event) && Array.isArray(scene?.selection) && Array.isArray(scene.notes)) highlighter.showScene(scene);
+  });
+  ipcMain.on(Channels.glassClear, (event) => fromPanel(event) && highlighter.clearScene());
+  ipcMain.handle(Channels.glossaryExport, (event, request: GlossaryExportRequest) =>
+    fromPanel(event) ? exportGlossary(panel, request) : null,
+  );
+  ipcMain.on(Channels.panelHide, (event) => {
+    if (!fromPanel(event)) return;
+    highlighter.clear();
+    closeDemoPage();
+    panel.hide();
+  });
+
+  // Demo mode: replay a recorded drawing with no agent. The panel opens at its usual size, centred.
+  // A recording (a whole live run, with voice) also shows its page, and the panel sits beside it.
+  const playDemo = (name: string) => {
+    const loaded = loadDemo(name);
+    if (!loaded) return;
+    closeDemoPage();
+    highlighter.clear();
+    let replay = loaded.replay;
+    const [width, height] = panel.getSize() as [number, number];
+    const { workArea } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    if (loaded.page) {
+      const shown = showDemoPage(loaded.page, "Sample page · TuJie demo (recorded, offline)");
+      replay = shiftRun(replay, shown.origin.x, shown.origin.y);
+      panel.setBounds(placePanel(shown.bounds, { width, height }, workArea));
+    } else {
+      const centre = { x: workArea.x + workArea.width / 2, y: workArea.y + workArea.height / 2, width: 0, height: 0 };
+      panel.setBounds(placePanel({ ...centre, x: centre.x - width / 2 - 12 }, { width, height }, workArea));
+    }
+    const send = () => {
+      panel.webContents.send(Channels.demoReplay, replay);
+      panel.show();
+    };
+    if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", send);
+    else send();
+  };
+
+  const tray = createTray(
+    {
+      explain: () => {
+        closeDemoPage();
+        void flow.run();
+      },
+      showPanel: () => panel.show(),
+      hidePanel: () => {
+        highlighter.clear();
+        closeDemoPage();
+        panel.hide();
+      },
+      demos: listDemos(),
+      playDemo,
+      setLanguage: (language) => settings.set({ language }),
+      quit: () => app.quit(),
+    },
+    () => settings.get().language,
+    appConfig.hotkeys.explain,
+  );
+
+  settings.onChange((current) => {
+    panel.webContents.send(Channels.settingsChanged, current);
+    tray.refresh();
+  });
+
+  registerHotkeys(appConfig.hotkeys, {
+    explain: () => {
+      closeDemoPage();
+      return flow.run();
+    },
+    talk: () => {
+      if (!appConfig.features.voiceInput) return;
+      // globalShortcut cannot see key release, so push-to-talk is a toggle: press to start, press to stop.
+      if (!panel.isVisible()) panel.show();
+      panel.webContents.send(Channels.voiceToggle);
+    },
+  });
+
+  // `--demo=flow_attention.json` (or TUJIE_DEMO) opens straight into a recorded drawing:
+  // handy as a presenter's desktop shortcut when the network is gone.
+  const startDemo = process.argv.find((arg) => arg.startsWith("--demo="))?.slice(7) ?? process.env.TUJIE_DEMO;
+  if (startDemo) panel.webContents.once("did-finish-load", () => setTimeout(() => playDemo(startDemo), 300));
+
+  // First launch: show the panel so the user can choose a language.
+  if (settings.get().language === null) panel.once("ready-to-show", () => panel.show());
+
+  app.on("second-instance", () => panel.show());
+  app.on("before-quit", () => {
+    (globalThis as { tujieQuitting?: boolean }).tujieQuitting = true;
+  });
+  app.on("will-quit", () => {
+    globalShortcut.unregisterAll();
+    helper.stop();
+    highlighter.destroy();
+  });
+});
+
+// The app lives in the tray: closing windows does not quit it.
+app.on("window-all-closed", () => undefined);

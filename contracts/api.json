@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Api",
+  "description": "HTTP request and response bodies of the agent service.",
+  "$defs": {
+    "ExplainRequest": {
+      "title": "ExplainRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "screen_rect"
+      ],
+      "properties": {
+        "screen_rect": {
+          "$ref": "common.json#/$defs/Box"
+        },
+        "crop_png_base64": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "clipboard_text": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "language_override": {
+          "anyOf": [
+            {
+              "$ref": "common.json#/$defs/Language"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "document_hint": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "Window title, used to group selections by document."
+        }
+      }
+    },
+    "ExplainAccepted": {
+      "title": "ExplainAccepted",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id",
+        "stream_path"
+      ],
+      "properties": {
+        "request_id": {
+          "type": "string"
+        },
+        "stream_path": {
+          "type": "string",
+          "description": "Path of the WebSocket to read events from."
+        }
+      }
+    },
+    "HealthResponse": {
+      "title": "HealthResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "version",
+        "protocol_version"
+      ],
+      "properties": {
+        "status": {
+          "type": "string",
+          "const": "ok"
+        },
+        "version": {
+          "type": "string"
+        },
+        "protocol_version": {
+          "type": "integer"
+        }
+      }
+    },
+    "FollowupRequest": {
+      "title": "FollowupRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "request_id",
+        "kind"
+      ],
+      "description": "A follow-up on a finished explanation. Answered like /explain: returns ExplainAccepted.",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "description": "The explanation being followed up."
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "example",
+            "question",
+            "language"
+          ]
+        },
+        "question": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "language": {
+          "anyOf": [
+            {
+              "$ref": "common.json#/$defs/Language"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      }
+    },
+    "VoiceRequest": {
+      "title": "VoiceRequest",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "audio_base64",
+        "mime_type"
+      ],
+      "properties": {
+        "audio_base64": {
+          "type": "string"
+        },
+        "mime_type": {
+          "type": "string"
+        }
+      }
+    },
+    "VoiceResult": {
+      "title": "VoiceResult",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "text",
+        "language"
+      ],
+      "properties": {
+        "text": {
+          "type": "string"
+        },
+        "language": {
+          "$ref": "common.json#/$defs/Language"
+        }
+      }
+    },
+    "GlossaryResponse": {
+      "title": "GlossaryResponse",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "document_id",
+        "entries"
+      ],
+      "properties": {
+        "document_id": {
+          "type": "string"
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "spec.json#/$defs/GlossaryEntry"
+          }
+        }
+      }
+    }
+  }
+}

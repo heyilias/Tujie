@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "type": "comparison",
+  "language": "zh",
+  "title": "TCP 与 UDP",
+  "summary": "TCP 可靠但慢，UDP 快但不保证送达。",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "TCP",
+      "kind": "source",
+      "anchor": {
+        "quote": "TCP is connection-oriented"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "UDP",
+      "kind": "source",
+      "anchor": {
+        "quote": "UDP is connectionless"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "连接",
+      "kind": "source",
+      "term_en": "connection",
+      "anchor": {
+        "quote": "connection-oriented"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "面向连接",
+      "kind": "source",
+      "anchor": {
+        "quote": "TCP is connection-oriented"
+      }
+    },
+    {
+      "id": "e5",
+      "label": "无连接",
+      "kind": "source",
+      "anchor": {
+        "quote": "UDP is connectionless"
+      }
+    },
+    {
+      "id": "e6",
+      "label": "可靠性",
+      "kind": "source",
+      "term_en": "reliability",
+      "anchor": {
+        "quote": "guarantees delivery"
+      }
+    },
+    {
+      "id": "e7",
+      "label": "保证送达",
+      "kind": "source",
+      "anchor": {
+        "quote": "TCP is connection-oriented and guarantees delivery"
+      }
+    },
+    {
+      "id": "e8",
+      "label": "不保证",
+      "kind": "source",
+      "anchor": {
+        "quote": "does not guarantee delivery"
+      }
+    },
+    {
+      "id": "e9",
+      "label": "速度",
+      "kind": "source",
+      "term_en": "speed",
+      "anchor": {
+        "quote": "TCP is slower"
+      }
+    },
+    {
+      "id": "e10",
+      "label": "较慢",
+      "kind": "source",
+      "anchor": {
+        "quote": "TCP is slower but reliable"
+      }
+    },
+    {
+      "id": "e11",
+      "label": "较快，用于流媒体",
+      "kind": "source",
+      "anchor": {
+        "quote": "UDP is faster and used for streaming"
+      }
+    }
+  ],
+  "glossary": [],
+  "body": {
+    "items": [
+      "e1",
+      "e2"
+    ],
+    "dimensions": [
+      {
+        "name_id": "e3",
+        "values": [
+          "e4",
+          "e5"
+        ]
+      },
+      {
+        "name_id": "e6",
+        "values": [
+          "e7",
+          "e8"
+        ]
+      },
+      {
+        "name_id": "e9",
+        "values": [
+          "e10",
+          "e11"
+        ]
+      }
+    ]
+  }
+}

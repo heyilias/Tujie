@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TimelineBody",
+  "description": "Events in order. Array order is time order.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "events"
+  ],
+  "properties": {
+    "events": {
+      "type": "array",
+      "minItems": 3,
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/TimelineEvent"
+      }
+    }
+  },
+  "$defs": {
+    "TimelineEvent": {
+      "title": "TimelineEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "element_id",
+        "date_text"
+      ],
+      "properties": {
+        "element_id": {
+          "type": "string",
+          "description": "element id"
+        },
+        "date_text": {
+          "type": "string",
+          "maxLength": 40
+        }
+      }
+    }
+  }
+}

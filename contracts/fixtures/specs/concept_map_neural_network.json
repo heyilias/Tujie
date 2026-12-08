@@ -1,0 +1,133 @@
+{
+  "version": 1,
+  "type": "concept_map",
+  "language": "zh",
+  "title": "神经网络的组成 (Neural network)",
+  "summary": "训练用梯度下降调整权重，让损失变小。",
+  "elements": [
+    {
+      "id": "e1",
+      "label": "神经网络",
+      "kind": "source",
+      "term_en": "neural network",
+      "anchor": {
+        "quote": "A neural network"
+      }
+    },
+    {
+      "id": "e2",
+      "label": "神经元",
+      "kind": "source",
+      "term_en": "neuron",
+      "anchor": {
+        "quote": "layers of neurons"
+      }
+    },
+    {
+      "id": "e3",
+      "label": "权重",
+      "kind": "source",
+      "term_en": "weights",
+      "anchor": {
+        "quote": "applies weights"
+      }
+    },
+    {
+      "id": "e4",
+      "label": "激活函数",
+      "kind": "source",
+      "term_en": "activation function",
+      "anchor": {
+        "quote": "an activation function"
+      }
+    },
+    {
+      "id": "e5",
+      "label": "梯度下降",
+      "kind": "source",
+      "term_en": "gradient descent",
+      "anchor": {
+        "quote": "using gradient descent"
+      }
+    },
+    {
+      "id": "e6",
+      "label": "损失函数",
+      "kind": "source",
+      "term_en": "loss function",
+      "anchor": {
+        "quote": "minimise a loss function"
+      }
+    },
+    {
+      "id": "e7",
+      "label": "由…组成",
+      "kind": "source",
+      "anchor": {
+        "quote": "is made of layers of neurons"
+      }
+    },
+    {
+      "id": "e8",
+      "label": "调整",
+      "kind": "source",
+      "anchor": {
+        "quote": "Training adjusts the weights"
+      }
+    },
+    {
+      "id": "e9",
+      "label": "最小化",
+      "kind": "source",
+      "anchor": {
+        "quote": "to minimise a loss function"
+      }
+    }
+  ],
+  "glossary": [
+    {
+      "en": "gradient descent",
+      "zh": "梯度下降"
+    },
+    {
+      "en": "loss function",
+      "zh": "损失函数"
+    }
+  ],
+  "body": {
+    "nodes": [
+      "e1",
+      "e2",
+      "e3",
+      "e4",
+      "e5",
+      "e6"
+    ],
+    "center": "e1",
+    "edges": [
+      {
+        "source": "e1",
+        "target": "e2",
+        "relation_id": "e7"
+      },
+      {
+        "source": "e2",
+        "target": "e3"
+      },
+      {
+        "source": "e2",
+        "target": "e4"
+      },
+      {
+        "source": "e5",
+        "target": "e3",
+        "relation_id": "e8"
+      },
+      {
+        "source": "e5",
+        "target": "e6",
+        "relation_id": "e9"
+      }
+    ]
+  }
+}
