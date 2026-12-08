@@ -12,6 +12,7 @@ import asyncio
 import importlib
 import logging
 import re
+import threading
 from typing import Any
 
 from tujie_agent.ports.ocr import BoxT, OcrLine, OcrWord
@@ -52,6 +53,10 @@ class WindowsOcrEngine:
     def __init__(self, languages: tuple[str, ...] = ("zh-Hans-CN", "en-US")) -> None:
         self._languages = languages
         self._engines: dict[str, Any] | None = None
+        # A Windows OcrEngine runs one RecognizeAsync at a time ("Another RecognizeAsync operation
+        # is already running"), and read_lines is called from several worker threads at once.
+        # A read takes ~0.25 s, so serialising them costs little.
+        self._lock = threading.Lock()
 
     def _get(self) -> dict[str, Any]:
         if self._engines is None:
@@ -72,7 +77,8 @@ class WindowsOcrEngine:
 
     def read_lines(self, image_png: bytes) -> list[OcrLine]:
         # Called from a worker thread (ingest uses asyncio.to_thread), which has no event loop.
-        return asyncio.run(self._read(image_png))
+        with self._lock:
+            return asyncio.run(self._read(image_png))
 
     async def _read(self, image_png: bytes) -> list[OcrLine]:
         engines = self._get()

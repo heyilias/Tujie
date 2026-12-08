@@ -113,3 +113,28 @@ def test_chinese_ratio() -> None:
     assert _chinese_ratio("光合作用") == 1.0
     assert _chinese_ratio("Photosynthesis happens") == 0.0
     assert _chinese_ratio("") == 0.0
+
+
+@real_ocr
+def test_concurrent_reads_share_one_engine() -> None:
+    """Selections read at the same moment must not fail with "Another RecognizeAsync operation
+    is already running": one engine serialises its reads. (Without the lock, 15 of 16 fail.)"""
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+
+    from tujie_agent.adapters.ocr import WindowsOcrEngine
+
+    names = ("ocr_paragraph.png", "ocr_code.png", "ocr_table.png", "ocr_chinese.png")
+    images = [(DATA / name).read_bytes() for name in names] * 4
+    engine = WindowsOcrEngine()
+    engine.read_lines(images[0])
+    barrier = threading.Barrier(len(images))
+
+    def read(image: bytes) -> int:
+        barrier.wait()
+        return len(engine.read_lines(image))
+
+    with ThreadPoolExecutor(len(images)) as pool:
+        counts = list(pool.map(read, images))
+    assert all(counts)
+    assert counts[:4] == counts[4:8]
