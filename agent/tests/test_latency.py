@@ -7,12 +7,22 @@ import json
 import time
 from typing import Any
 
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+
 from tests.conftest import FIXTURES, offline_container
 from tests.test_live_pipeline import ATTENTION_SPEC, ROUTE_FLOW, SCRIPT, _replies, _request, _run
 from tujie_agent.adapters.models import FakeModelClient
 from tujie_agent.adapters.voice import FakeTts
+from tujie_agent.api import create_app
 from tujie_agent.config import Settings
-from tujie_agent.container import Adapters, build_container
+from tujie_agent.container import (
+    Adapters,
+    ProviderConnections,
+    build_container,
+    real_client_factory,
+)
 from tujie_agent.contracts import (
     AudioEvent,
     DoneEvent,
@@ -26,7 +36,7 @@ from tujie_agent.pipeline.errors import ModelUnavailableError
 from tujie_agent.pipeline.events import EventBus, EventRecorder
 from tujie_agent.pipeline.steps.narrate import PriorityLimiter
 from tujie_agent.pipeline.steps.route import obvious_kind
-from tujie_agent.ports.models import Completion
+from tujie_agent.ports.models import Completion, Message
 
 
 async def test_the_done_event_carries_every_milestone_in_order(live_settings: Settings) -> None:
@@ -291,3 +301,68 @@ async def test_the_voice_gives_a_free_place_to_the_clip_that_plays_soonest() -> 
     gate.set()
     await asyncio.gather(holder, *waiting)
     assert order == [1, 4, 6, 8]
+
+
+async def test_warming_opens_each_keyed_provider_once_and_never_fails(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"data": []})
+
+    monkeypatch.setenv("ZHIPU_API_KEY", "test-key")
+    connections = ProviderConnections(live_settings, httpx.MockTransport(handler))
+    assert connections.used() == ["zhipu"]  # the glm model set: one provider for every role
+    result = await connections.warm()
+    assert result["zhipu"].endswith(" ms")
+    [request] = seen
+    assert request.method == "GET" and request.url.path.endswith("/models")
+    assert request.headers["Authorization"] == "Bearer test-key"
+
+    def broken(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("offline")
+
+    offline = ProviderConnections(live_settings, httpx.MockTransport(broken))
+    assert (await offline.warm())["zhipu"] == "failed (ConnectError)"
+    monkeypatch.setenv("ZHIPU_API_KEY", "")
+    assert (await connections.warm())["zhipu"] == "no key"
+    assert len(seen) == 1
+    await connections.aclose()
+    await offline.aclose()
+
+
+async def test_every_model_of_a_provider_shares_one_http_client(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        paths.append(request.url.path)
+        reply = {"choices": [{"message": {"content": "{}"}}], "usage": {}}
+        return httpx.Response(200, json=reply)
+
+    monkeypatch.setenv("ZHIPU_API_KEY", "test-key")
+    connections = ProviderConnections(live_settings, httpx.MockTransport(handler))
+    build = real_client_factory(live_settings, connections)
+    router = build(live_settings.roles["router"][0])
+    filler = build(live_settings.roles["filler"][0])
+    hello = [Message(role="user", content="hi")]
+    await router.complete(hello, json_output=True, timeout_s=1)
+    await filler.complete(hello, json_output=True, timeout_s=1)
+    assert len(paths) == 2 and all(p.endswith("/chat/completions") for p in paths)
+    assert connections.client("zhipu") is connections.client("zhipu")
+    await connections.aclose()
+
+
+def test_the_agent_starts_and_warms_without_any_key(
+    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("ZHIPU_API_KEY", "")
+    container = build_container(live_settings, adapters=Adapters())
+    assert container.connections is not None
+    with TestClient(create_app(container, "t")) as client:
+        assert client.post("/warm").status_code == 401
+        assert client.post("/warm", headers={"X-TuJie-Token": "t"}).status_code == 202
+        assert client.get("/health").status_code == 200

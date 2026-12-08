@@ -7,11 +7,15 @@ adapters=Adapters(...))` (see tests/conftest.py), so no test needs the network o
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import os
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import httpx
 
 from tujie_agent.adapters.models import OpenAICompatibleClient
 from tujie_agent.adapters.ocr import (
@@ -71,6 +75,64 @@ class Adapters:
     asr: AsrEngine | None = None
 
 
+KEEPALIVE_S = 120.0  # httpx closes idle connections after 5 s by default: too soon to stay warm
+WARM_TIMEOUT_S = 5.0
+
+
+class ProviderConnections:
+    """One HTTP client per model provider, shared by all its models, so every call reuses a warm
+    connection. `warm()` opens them ahead of the first request (at startup, and when the app
+    says a selection is coming) with a cheap GET /models: no tokens, no cost. It never raises:
+    a provider without a key is skipped, one that fails is only logged."""
+
+    def __init__(
+        self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None
+    ) -> None:
+        self._settings = settings
+        self._transport = transport
+        self._clients: dict[str, httpx.AsyncClient] = {}
+
+    def client(self, provider: str) -> httpx.AsyncClient:
+        if provider not in self._clients:
+            self._clients[provider] = httpx.AsyncClient(
+                transport=self._transport,
+                limits=httpx.Limits(keepalive_expiry=KEEPALIVE_S),
+            )
+        return self._clients[provider]
+
+    def used(self) -> list[str]:
+        """The providers that serve a role, in config order."""
+        names = [choice.provider for chain in self._settings.roles.values() for choice in chain]
+        return list(dict.fromkeys(names))
+
+    async def warm(self) -> dict[str, str]:
+        """provider -> "<ms> ms", "no key" or the error, for the log and the tests."""
+
+        async def one(provider: str) -> tuple[str, str]:
+            base_url, api_key = _provider_url_and_key(self._settings, provider)
+            if not base_url or not api_key:
+                return provider, "no key"
+            started = time.perf_counter()
+            try:
+                await self.client(provider).get(
+                    f"{base_url.rstrip('/')}/models",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                    timeout=WARM_TIMEOUT_S,
+                )
+            except Exception as error:  # warming is best effort
+                return provider, f"failed ({type(error).__name__})"
+            return provider, f"{int((time.perf_counter() - started) * 1000)} ms"
+
+        results = dict(await asyncio.gather(*(one(p) for p in self.used())))
+        log.info("warmed model connections: %s", results)
+        return results
+
+    async def aclose(self) -> None:
+        clients, self._clients = list(self._clients.values()), {}
+        for client in clients:
+            await client.aclose()
+
+
 @dataclass
 class Container:
     settings: Settings
@@ -82,6 +144,15 @@ class Container:
     asr: AsrEngine | None = None
     """None when no speech recogniser is available: POST /voice then answers 501."""
     adapters: Adapters = field(default_factory=Adapters)
+    connections: ProviderConnections | None = None
+    """The shared provider connections; None when the models are fakes (tests)."""
+
+    async def warm(self) -> dict[str, str]:
+        return await self.connections.warm() if self.connections is not None else {}
+
+    async def aclose(self) -> None:
+        if self.connections is not None:
+            await self.connections.aclose()
 
 
 def _provider_url_and_key(settings: Settings, provider_name: str) -> tuple[str, str]:
@@ -90,14 +161,19 @@ def _provider_url_and_key(settings: Settings, provider_name: str) -> tuple[str, 
     return base_url, os.environ.get(provider.api_key_env, "")
 
 
-def real_client_factory(settings: Settings) -> ClientFactory:
+def real_client_factory(
+    settings: Settings, connections: ProviderConnections | None = None
+) -> ClientFactory:
     def build(choice: ModelChoice) -> ModelClient:
         base_url, api_key = _provider_url_and_key(settings, choice.provider)
         if not base_url or not api_key:
             provider = settings.providers[choice.provider]
             missing = provider.base_url_env if not base_url else provider.api_key_env
             raise ConfigError(f"{missing} is not set in .env (needed by {choice.provider})")
-        return OpenAICompatibleClient(base_url=base_url, api_key=api_key, model=choice.model)
+        http = connections.client(choice.provider) if connections is not None else None
+        return OpenAICompatibleClient(
+            base_url=base_url, api_key=api_key, model=choice.model, http=http
+        )
 
     return build
 
@@ -186,7 +262,8 @@ def build_container(
     if "text_card" not in settings.visuals.enabled:
         raise ConfigError("visuals.enabled must include text_card: it is the fallback")
 
-    factory = client_factory or real_client_factory(settings)
+    connections = ProviderConnections(settings) if client_factory is None else None
+    factory = client_factory or real_client_factory(settings, connections)
     if lazy_models and client_factory is None:
         factory = _lazy(factory)
     gateway = build_gateway(settings, factory)
@@ -242,6 +319,7 @@ def build_container(
         audio=audio,
         asr=used.asr,
         adapters=used,
+        connections=connections,
     )
 
 
