@@ -3,6 +3,7 @@ import type {
   CodeTraceBody,
   ComparisonBody,
   ConceptMapBody,
+  FigureBody,
   FlowBody,
   FormulaBody,
   Source,
@@ -28,6 +29,7 @@ export interface BodyByType {
   table: TableBody;
   code_trace: CodeTraceBody;
   text_card: TextCardBody;
+  figure: FigureBody;
 }
 
 // Compile-time check: BodyByType has exactly one key per VisualTypeName in the contract.

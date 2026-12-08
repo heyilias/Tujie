@@ -33,6 +33,9 @@ export interface Region {
   kind: RegionKind;
   box: Box;
   supported?: boolean;
+  /**
+   * The region's words. For a figure: the labels OCR found in it (axes, legend, caption), if any.
+   */
   text?: string | null;
   latex?: string | null;
   cells?: Cell[][] | null;

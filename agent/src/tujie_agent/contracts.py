@@ -31,6 +31,7 @@ from tujie_agent.generated.events import (
 )
 from tujie_agent.generated.source import Cell, Region, Source
 from tujie_agent.generated.spec import (
+    BoxAnchor,
     CellAnchor,
     Element,
     GlossaryEntry,
@@ -41,6 +42,7 @@ from tujie_agent.generated.spec import (
 from tujie_agent.generated.visuals.code_trace import CodeTraceBody
 from tujie_agent.generated.visuals.comparison import ComparisonBody
 from tujie_agent.generated.visuals.concept_map import ConceptMapBody
+from tujie_agent.generated.visuals.figure import FigureBody, FigureCallout
 from tujie_agent.generated.visuals.flow import FlowBody, FlowEdge
 from tujie_agent.generated.visuals.formula import FormulaBody
 from tujie_agent.generated.visuals.stepper import StepperBody
@@ -64,6 +66,7 @@ VisualTypeName = Literal[
     "table",
     "code_trace",
     "text_card",
+    "figure",
 ]
 
 StreamEvent = (
@@ -76,12 +79,13 @@ StreamEvent = (
     | DoneEvent
     | ErrorEvent
 )
-Anchor = QuoteAnchor | CellAnchor | LinesAnchor
+Anchor = QuoteAnchor | CellAnchor | LinesAnchor | BoxAnchor
 
 __all__ = [
     "PROTOCOL_VERSION",
     "Anchor",
     "AudioEvent",
+    "BoxAnchor",
     "Cell",
     "CellAnchor",
     "CodeTraceBody",
@@ -92,6 +96,8 @@ __all__ = [
     "ErrorEvent",
     "ExplainAccepted",
     "ExplainRequest",
+    "FigureBody",
+    "FigureCallout",
     "FlowBody",
     "FlowEdge",
     "FollowupRequest",

@@ -27,6 +27,7 @@ class RoutedEvent(BaseModel):
         "table",
         "code_trace",
         "text_card",
+        "figure",
     ] = Field(..., title="VisualTypeName")
     language: Literal["zh", "en"] = Field(..., title="Language")
 

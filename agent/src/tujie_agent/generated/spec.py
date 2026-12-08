@@ -34,6 +34,17 @@ class LinesAnchor(BaseModel):
     quote: str
 
 
+class BoxAnchor(BaseModel):
+    """
+    Part of a figure, chart or image in the selection (a curve, a panel, an axis): [x1, y1, x2, y2] in pixels of the selection's crop, origin top left. Only on a figure region; the checker turns it into a screen box in the grounding.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    box: list[int] = Field(..., max_length=4, min_length=4)
+
+
 class GlossaryEntry(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -50,7 +61,7 @@ class Element(BaseModel):
     label: str = Field(..., max_length=80)
     term_en: str | None = None
     kind: Literal["source", "added"]
-    anchor: QuoteAnchor | CellAnchor | LinesAnchor | None = None
+    anchor: QuoteAnchor | CellAnchor | LinesAnchor | BoxAnchor | None = None
     """
     Required when kind is 'source' (enforced by the checker).
     """
@@ -75,6 +86,7 @@ class Spec(BaseModel):
         "table",
         "code_trace",
         "text_card",
+        "figure",
     ] = Field(..., title="VisualTypeName")
     language: Literal["zh", "en"] = Field(..., title="Language")
     title: str = Field(..., max_length=120)
