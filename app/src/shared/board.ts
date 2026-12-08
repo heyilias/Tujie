@@ -121,14 +121,21 @@ function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(value, Math.max(min, max)));
 }
 
+/** A selection shorter than this is a band of text: the board grows below it to draw. */
+export const BOARD_BAND_HEIGHT = 200;
+/** How much room the board leaves for the drawing under such a band. */
+export const BOARD_FREE_HEIGHT = 300;
+
 /**
  * Where the board goes: exactly over the selection, grown to at least `min` (but never larger
  * than the work area), anchored at the selection's top-left corner and pushed back inside the
- * work area if growing it ran off an edge. All in DIP.
+ * work area if growing it ran off an edge. Under a short band of text (a line or two of a
+ * paper) it leaves room to draw, so the source lines stay readable. All in DIP.
  */
 export function placeBoard(selection: Rect, workArea: Rect, min: { width: number; height: number } = BOARD_MIN): Rect {
+  const band = selection.height < BOARD_BAND_HEIGHT ? selection.height + BOARD_FREE_HEIGHT : 0;
   const width = Math.round(Math.min(Math.max(selection.width, min.width), workArea.width));
-  const height = Math.round(Math.min(Math.max(selection.height, min.height), workArea.height));
+  const height = Math.round(Math.min(Math.max(selection.height, min.height, band), workArea.height));
   return {
     x: Math.round(clamp(selection.x, workArea.x, workArea.x + workArea.width - width)),
     y: Math.round(clamp(selection.y, workArea.y, workArea.y + workArea.height - height)),

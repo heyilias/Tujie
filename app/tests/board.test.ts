@@ -1,6 +1,8 @@
 // Where the board goes, and where a physical screen box lands on it (high-DPI, multi-monitor).
 import { describe, expect, it } from "vitest";
 import {
+  BOARD_BAND_HEIGHT,
+  BOARD_FREE_HEIGHT,
   BOARD_MIN,
   boxAnchorToPhysical,
   centreBoard,
@@ -23,8 +25,15 @@ describe("placeBoard", () => {
   });
 
   it("grows a small selection to the minimum, keeping its top-left corner as the anchor", () => {
-    const board = placeBoard({ x: 300, y: 200, width: 120, height: 40 }, workArea);
+    const board = placeBoard({ x: 300, y: 200, width: 120, height: 240 }, workArea);
     expect(board).toEqual({ x: 300, y: 200, width: BOARD_MIN.width, height: BOARD_MIN.height });
+  });
+
+  it("leaves room to draw under a short band of text", () => {
+    const board = placeBoard({ x: 300, y: 200, width: 900, height: 40 }, workArea);
+    expect(board).toEqual({ x: 300, y: 200, width: 900, height: 40 + BOARD_FREE_HEIGHT });
+    // A selection at least a band tall only grows to the minimum.
+    expect(placeBoard({ x: 0, y: 0, width: 900, height: BOARD_BAND_HEIGHT }, workArea).height).toBe(BOARD_MIN.height);
   });
 
   it("stays inside the work area when growing would run off the right or bottom edge", () => {
@@ -36,7 +45,7 @@ describe("placeBoard", () => {
 
   it("works on a secondary monitor left of and above the primary (negative DIP)", () => {
     const second = { x: -1280, y: -200, width: 1280, height: 984 };
-    const board = placeBoard({ x: -1270, y: -190, width: 50, height: 50 }, second);
+    const board = placeBoard({ x: -1270, y: -190, width: 50, height: 250 }, second);
     expect(board).toEqual({ x: -1270, y: -190, width: 480, height: 320 });
   });
 
