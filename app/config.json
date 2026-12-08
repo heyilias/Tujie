@@ -5,7 +5,20 @@
   },
   "panel": { "width": 520, "height": 640 },
   "agent": { "defaultBaseUrl": "http://127.0.0.1:8765" },
-  "clipboardProbe": { "enabled": true, "timeoutMs": 1500 },
+  "clipboardProbe": {
+    "enabled": true,
+    "timeoutMs": 1500,
+    "skipProcesses": [
+      "WindowsTerminal", "OpenConsole", "conhost", "cmd", "powershell", "powershell_ise", "pwsh",
+      "mintty", "bash", "wsl", "wslhost", "wezterm-gui", "alacritty", "Hyper", "Tabby", "Warp", "rio",
+      "kitty", "putty", "MobaXterm", "ConEmu", "ConEmu64", "FluentTerminal.App", "Termius",
+      "Code", "Code - Insiders", "VSCodium", "Cursor", "Windsurf", "devenv",
+      "idea64", "pycharm64", "webstorm64", "clion64", "goland64", "rider64", "rustrover64",
+      "datagrip64", "phpstorm64", "emacs", "runemacs",
+      "mstsc", "msrdc", "vmconnect", "vmware", "VirtualBoxVM", "AnyDesk", "TeamViewer", "rustdesk",
+      "parsecd", "vncviewer", "tvnviewer", "RDCMan", "mRemoteNG", "RoyalTS"
+    ]
+  },
   "features": {
     "voiceInput": true,
     "voiceOutput": true,

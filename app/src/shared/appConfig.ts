@@ -6,7 +6,15 @@ export interface AppConfig {
   hotkeys: { explain: string; talk: string };
   panel: { width: number; height: number };
   agent: { defaultBaseUrl: string };
-  clipboardProbe: { enabled: boolean; timeoutMs: number };
+  clipboardProbe: {
+    enabled: boolean;
+    timeoutMs: number;
+    /**
+     * Processes (name without ".exe", any case) where Ctrl+C is not "copy": terminals, IDEs with a
+     * terminal pane, remote desktops. The probe skips them and the crop is OCR'd instead.
+     */
+    skipProcesses: string[];
+  };
   features: {
     voiceInput: boolean;
     voiceOutput: boolean;
