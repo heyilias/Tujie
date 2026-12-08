@@ -80,6 +80,7 @@ class Orchestrator:
             if ctx.finished:
                 break
 
+        await self._settle(ctx)
         total_ms = ctx.elapsed_ms()
         await bus.publish(
             DoneEvent(
@@ -90,6 +91,17 @@ class Orchestrator:
                 timings=milestones.timings(total_ms),
             )
         )
+
+    @staticmethod
+    async def _settle(ctx: RequestContext) -> None:
+        """Waits for work steps left running (they catch their own errors; this is a guard)."""
+        for task in ctx.background:
+            try:
+                await task
+            except Exception as error:
+                log.warning("request=%s background work failed", ctx.request_id, exc_info=error)
+                ctx.notes.append(f"background work failed ({type(error).__name__})")
+        ctx.background.clear()
 
     async def _recover(
         self, ctx: RequestContext, bus: EventBus, step: str, error: Exception

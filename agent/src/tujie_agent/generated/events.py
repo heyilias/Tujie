@@ -193,7 +193,7 @@ class ErrorEvent(BaseModel):
 
 class ScriptEvent(BaseModel):
     """
-    The narration script, sent once after spec_final, in drawing order. Audio for it follows in `audio` events.
+    The narration script, in drawing order. Sent right after spec_final with each element's source words to read (say and note still empty), then again, whole, each time the narrator finishes an element: each script event replaces the previous one. Audio for it follows in `audio` events, in playing order; an element's say clip always comes after a script event in which its say is written.
     """
 
     model_config = ConfigDict(

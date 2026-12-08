@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 import time
+from typing import Any
 
 from tests.conftest import FIXTURES, offline_container
 from tests.test_live_pipeline import ATTENTION_SPEC, ROUTE_FLOW, SCRIPT, _replies, _request, _run
@@ -12,10 +13,20 @@ from tujie_agent.adapters.models import FakeModelClient
 from tujie_agent.adapters.voice import FakeTts
 from tujie_agent.config import Settings
 from tujie_agent.container import Adapters, build_container
-from tujie_agent.contracts import DoneEvent, Region, RoutedEvent, Source
+from tujie_agent.contracts import (
+    AudioEvent,
+    DoneEvent,
+    Region,
+    RoutedEvent,
+    ScriptEvent,
+    Source,
+)
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import ModelUnavailableError
+from tujie_agent.pipeline.events import EventBus, EventRecorder
+from tujie_agent.pipeline.steps.narrate import PriorityLimiter
 from tujie_agent.pipeline.steps.route import obvious_kind
+from tujie_agent.ports.models import Completion
 
 
 async def test_the_done_event_carries_every_milestone_in_order(live_settings: Settings) -> None:
@@ -154,3 +165,129 @@ async def test_a_slow_router_is_cut_off_by_the_routing_budget(live_settings: Set
     routed = next(e for e in recorder.events if isinstance(e, RoutedEvent))
     assert routed.visual_type == "text_card"
     assert "over the 0.05 s budget" in " ".join(ctx.notes)
+
+
+class _Roles:
+    """Router, filler and a slow streaming narrator, told apart by their system prompt."""
+
+    def __init__(self, model: str, script: str = SCRIPT, chunk_s: float = 0.01) -> None:
+        self.model = model
+        self._script = script
+        self._chunk_s = chunk_s
+        self.narrator_done_at: float | None = None
+
+    async def complete(self, messages, *, json_output, timeout_s):  # type: ignore[no-untyped-def]
+        return Completion(text=ROUTE_FLOW, model=self.model)
+
+    async def stream(self, messages, *, timeout_s):  # type: ignore[no-untyped-def]
+        if not messages[0].content.startswith("# TuJie narration script"):
+            yield ATTENTION_SPEC
+            return
+        for start in range(0, len(self._script), 8):
+            await asyncio.sleep(self._chunk_s)
+            yield self._script[start : start + 8]
+        self.narrator_done_at = time.perf_counter()
+
+
+def _streaming_container(settings: Settings, tts: FakeTts, **kwargs: Any) -> Any:
+    models: dict[str, _Roles] = {}
+
+    def build(choice: Any) -> _Roles:
+        return models.setdefault(choice.model, _Roles(choice.model, **kwargs))
+
+    return build_container(settings, client_factory=build, adapters=Adapters(tts=tts)), models
+
+
+async def test_the_source_words_are_spoken_before_the_narrator_has_finished(
+    live_settings: Settings,
+) -> None:
+    tts = FakeTts()
+    container, _ = _streaming_container(live_settings, tts)
+    times: list[tuple[str, float]] = []
+    bus, recorder = EventBus(), EventRecorder()
+    bus.subscribe(recorder)
+
+    async def clock(event: Any) -> None:
+        times.append((event.event, time.perf_counter()))
+
+    bus.subscribe(clock)
+    ctx = RequestContext(request_id="t", request=_request())
+    await container.orchestrator.run(ctx, bus)
+
+    names = [n for n in recorder.names if n != "trace"]
+    audio = [e for e in recorder.events if isinstance(e, AudioEvent)]
+    # Narration order, exactly what the app's AudioQueue plays in arrival order.
+    assert [(e.element_id, e.part) for e in audio] == [
+        (f"e{n}", part) for n in range(1, 5) for part in ("read", "say")
+    ]
+    # The first clip (e1's source words) goes out before the narrator has written e1's say.
+    first_audio = names.index("audio")
+    first_written = next(
+        i
+        for i, e in enumerate(e for e in recorder.events if e.event != "trace")
+        if isinstance(e, ScriptEvent) and e.segments[0].say
+    )
+    assert names.index("spec_final") < names.index("script") < first_audio < first_written
+    # Every say clip comes after a script event in which that element's say is written.
+    seen_written: set[str] = set()
+    for event in recorder.events:
+        if isinstance(event, ScriptEvent):
+            seen_written |= {s.element_id for s in event.segments if s.say}
+        if isinstance(event, AudioEvent) and event.part == "say":
+            assert event.element_id in seen_written
+    assert names[-1] == "done"
+    assert ctx.script_feed is not None and ctx.script_feed.complete
+    assert [s.say for s in ctx.script] == [f"why step {n} matters" for n in range(1, 5)]
+
+
+async def test_explanations_are_spoken_as_they_land_not_after_the_whole_script(
+    live_settings: Settings,
+) -> None:
+    tts = FakeTts()
+    container, models = _streaming_container(live_settings, tts, chunk_s=0.02)
+    bus, stamps = EventBus(), []
+
+    async def clock(event: Any) -> None:
+        if isinstance(event, AudioEvent):
+            stamps.append((event.element_id, event.part, time.perf_counter()))
+
+    bus.subscribe(clock)
+    await container.orchestrator.run(RequestContext(request_id="t", request=_request()), bus)
+    narrator = next(m for m in models.values() if m.narrator_done_at is not None)
+    e1_say = next(t for eid, part, t in stamps if (eid, part) == ("e1", "say"))
+    assert narrator.narrator_done_at is not None and e1_say < narrator.narrator_done_at
+
+
+async def test_a_narrator_that_fails_mid_way_leaves_labels_and_no_one_waits(
+    live_settings: Settings,
+) -> None:
+    half = SCRIPT[: len(SCRIPT) // 2]  # e1 and e2 written, then the stream just ends
+    container, _ = _streaming_container(live_settings, FakeTts(), script=half)
+    recorder, _ = await _run(container, _request())
+    final = [e for e in recorder.events if isinstance(e, ScriptEvent)][-1]
+    assert final.segments[0].say == "why step 1 matters"
+    assert final.segments[3].say == final.segments[3].note  # the label
+    audio = [e for e in recorder.events if isinstance(e, AudioEvent)]
+    assert len(audio) == 8 and recorder.names[-1] == "done"
+
+
+async def test_the_voice_gives_a_free_place_to_the_clip_that_plays_soonest() -> None:
+    limiter = PriorityLimiter(1)
+    order: list[int] = []
+    gate = asyncio.Event()
+
+    async def hold() -> None:
+        async with limiter.slot(0):
+            await gate.wait()
+
+    async def clip(priority: int) -> None:
+        async with limiter.slot(priority):
+            order.append(priority)
+
+    holder = asyncio.create_task(hold())
+    await asyncio.sleep(0)
+    waiting = [asyncio.create_task(clip(p)) for p in (6, 8, 1, 4)]  # e1's say (1) asks late
+    await asyncio.sleep(0)
+    gate.set()
+    await asyncio.gather(holder, *waiting)
+    assert order == [1, 4, 6, 8]
