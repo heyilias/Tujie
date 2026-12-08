@@ -55,6 +55,8 @@ class StepDeps:
     cache: CacheRepo | None = None
     tts_cny_per_10k_chars: float = 0.0
     repair_budget_s: float = 20.0
+    skip_router_for: frozenset[str] = frozenset()
+    router_budget_s: float | None = None
 
     @property
     def checker(self) -> SpecChecker:
@@ -95,6 +97,8 @@ def build_step_registry() -> Registry[str, StepFactory]:
             d.enabled_visuals,
             d.need(d.glossary, "a glossary repo"),
             d.source_chars,
+            d.skip_router_for,
+            d.router_budget_s,
         ),
     )
     registry.register("cache", lambda d: CacheLookupStep(d.need(d.cache, "a cache repo")))

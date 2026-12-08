@@ -149,8 +149,15 @@ def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGat
     prices = {model: (p[0], p[1]) for model, p in settings.prices_cny_per_million.items()}
     chains: dict[Role, FallbackChain] = {}
     for role, choices in settings.roles.items():
+        first_token_s = settings.first_token_timeouts_s.get(role)
+        # A timeout is not retried: the next model of the chain is tried instead (speed).
         clients: list[ModelClient] = [
-            CostingClient(RetryingClient(TimeoutClient(client_factory(choice))), prices)
+            CostingClient(
+                RetryingClient(
+                    TimeoutClient(client_factory(choice), first_token_s), retry_timeouts=False
+                ),
+                prices,
+            )
             for choice in choices
         ]
         chains[role] = FallbackChain(clients)
@@ -204,6 +211,8 @@ def build_container(
         ),
         source_chars=settings.limits.source_chars,
         repair_budget_s=settings.limits.repair_budget_s,
+        skip_router_for=frozenset(settings.routing.skip_router_for),
+        router_budget_s=settings.routing.router_budget_s,
         fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,
         gateway=gateway,
         prompts=PromptLibrary(fixtures_dir=settings.resolve_path(fixtures) if fixtures else None),
