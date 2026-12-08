@@ -1,7 +1,14 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { app } from "electron";
-import type { Settings } from "@shared/ipc/channels";
+import type { Settings, UiLanguage } from "@shared/ipc/channels";
+
+/**
+ * English until the user picks another language. `language` stays null until the first-run
+ * picker is answered (so it is shown once), but everything that needs a language before then
+ * uses this one. Explanations still follow the language a question is asked in.
+ */
+export const DEFAULT_LANGUAGE: UiLanguage = "en";
 
 const DEFAULTS: Settings = { language: null, voiceOutput: true };
 
@@ -17,6 +24,11 @@ export class SettingsStore {
 
   get(): Settings {
     return { ...this.settings };
+  }
+
+  /** The language to use now: the user's choice, or English before they have chosen. */
+  language(): UiLanguage {
+    return this.settings.language ?? DEFAULT_LANGUAGE;
   }
 
   set(patch: Partial<Settings>): Settings {

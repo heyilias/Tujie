@@ -57,7 +57,7 @@ export class ExplainFlow {
       : null;
     const screenshot = await captureDisplay(display);
 
-    const rect = await selectRegion(display, screenshot.toDataURL(), settings.get().language ?? "zh");
+    const rect = await selectRegion(display, screenshot.toDataURL(), settings.language());
     if (!rect || !isUsableSelection(rect)) {
       if (panelWasVisible) panel.show();
       return;
