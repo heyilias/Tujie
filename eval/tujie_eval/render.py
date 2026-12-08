@@ -87,7 +87,9 @@ def wrap(text: str, face: ImageFont.FreeTypeFont, width: int) -> list[str]:
     return lines
 
 
-def _canvas(width: int, height: int, background: Rgb = PAPER) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+def _canvas(
+    width: int, height: int, background: Rgb = PAPER
+) -> tuple[Image.Image, ImageDraw.ImageDraw]:
     image = Image.new("RGB", (width, height), background)
     return image, ImageDraw.Draw(image)
 
@@ -113,7 +115,9 @@ def paragraph(
     """A paper paragraph, optionally with a section heading above and a note in grey below."""
     cjk = is_cjk(text)
     body = font("cjk" if cjk else face, size)
-    head = font("cjk-bold" if cjk else f"{face}-bold" if f"{face}-bold" in FONT_FILES else face, size + 3)
+    head = font(
+        "cjk-bold" if cjk else f"{face}-bold" if f"{face}-bold" in FONT_FILES else face, size + 3
+    )
     small = font("cjk" if cjk else face, size - 3)
     blocks: list[tuple[list[str], ImageFont.FreeTypeFont, Rgb]] = []
     if heading:
@@ -163,7 +167,9 @@ def equation(
     inner = max([*widths, *(prose.getlength(w) for w in where_lines), 520.0])
     width = round(inner) + margin * 2 + (70 if label else 0)
     row = line_height(main, 1.7)
-    height = margin * 2 + row * len(lines) + len(where_lines) * line_height(prose) + (10 if where else 0)
+    height = (
+        margin * 2 + row * len(lines) + len(where_lines) * line_height(prose) + (10 if where else 0)
+    )
     image, draw = _canvas(width, height)
     ascent = main.getmetrics()[0]
     drawn: list[str] = []
@@ -264,7 +270,11 @@ _COMMENT = re.compile(r"(#.*|//.*)$")
 def _code_tokens(line: str) -> list[tuple[str, Rgb]]:
     """Splits a line into coloured runs, like an editor's light theme."""
     spans: list[tuple[int, int, Rgb]] = []
-    for pattern, colour in ((_COMMENT, (0, 128, 0)), (_STRING, (163, 21, 21)), (_KEYWORDS, (0, 0, 200))):
+    for pattern, colour in (
+        (_COMMENT, (0, 128, 0)),
+        (_STRING, (163, 21, 21)),
+        (_KEYWORDS, (0, 0, 200)),
+    ):
         for match in pattern.finditer(line):
             if not any(s < match.end() and match.start() < e for s, e, _ in spans):
                 spans.append((match.start(), match.end(), colour))
@@ -281,7 +291,9 @@ def _code_tokens(line: str) -> list[tuple[str, Rgb]]:
     return out
 
 
-def code(source: str, *, size: int = 18, margin: int = 20, background: Rgb = (250, 250, 250)) -> Rendered:
+def code(
+    source: str, *, size: int = 18, margin: int = 20, background: Rgb = (250, 250, 250)
+) -> Rendered:
     mono = font("mono", size)
     lines = source.rstrip("\n").split("\n")
     char_w = mono.getlength("M")
@@ -333,7 +345,10 @@ def draw_chart(
     if len(chart.series) > 1:
         x = float(x1)
         for (name, _), colour in zip(chart.series, SERIES, strict=False):
-            draw.rectangle([round(x), legend_y + 3, round(x + 12 * s), legend_y + 3 + round(12 * s)], fill=colour)
+            draw.rectangle(
+                [round(x), legend_y + 3, round(x + 12 * s), legend_y + 3 + round(12 * s)],
+                fill=colour,
+            )
             draw.text((x + 18 * s, legend_y), name, font=tick_f, fill=INK)
             x += 18 * s + tick_f.getlength(name) + 22 * s
         drawn.append(" ".join(name for name, _ in chart.series))
@@ -351,7 +366,9 @@ def draw_chart(
         y = bottom - (bottom - top) * tick / chart.y_max
         draw.line([(left, round(y)), (right, round(y))], fill=(232, 232, 236), width=1)
         label = _fmt(tick)
-        draw.text((left - 8 * s - tick_f.getlength(label), y - 9 * s), label, font=tick_f, fill=MUTED)
+        draw.text(
+            (left - 8 * s - tick_f.getlength(label), y - 9 * s), label, font=tick_f, fill=MUTED
+        )
         ticks.append(label)
     draw.line([(left, top), (left, bottom), (right, bottom)], fill=RULE, width=1)
     n = len(chart.categories)
@@ -363,19 +380,30 @@ def draw_chart(
             for j, ((_, values), colour) in enumerate(zip(chart.series, SERIES, strict=False)):
                 bx = left + slot * i + slot * 0.15 + bar_w * j
                 by = bottom - (bottom - top) * values[i] / chart.y_max
-                draw.rectangle([round(bx), round(by), round(bx + bar_w - 2), bottom - 1], fill=colour)
+                draw.rectangle(
+                    [round(bx), round(by), round(bx + bar_w - 2), bottom - 1], fill=colour
+                )
     else:
         for (_, values), colour in zip(chart.series, SERIES, strict=False):
             points = [
                 (left + slot * (i + 0.5), bottom - (bottom - top) * v / chart.y_max)
                 for i, v in enumerate(values)
             ]
-            draw.line([(round(x), round(y)) for x, y in points], fill=colour, width=max(2, round(2.5 * s)))
+            draw.line(
+                [(round(x), round(y)) for x, y in points], fill=colour, width=max(2, round(2.5 * s))
+            )
     for i, category in enumerate(chart.categories):
         cx = left + slot * (i + 0.5)
-        draw.text((cx - tick_f.getlength(category) / 2, bottom + 6 * s), category, font=tick_f, fill=MUTED)
+        draw.text(
+            (cx - tick_f.getlength(category) / 2, bottom + 6 * s), category, font=tick_f, fill=MUTED
+        )
     if chart.x_label:
-        draw.text(((left + right) / 2 - tick_f.getlength(chart.x_label) / 2, bottom + 26 * s), chart.x_label, font=tick_f, fill=MUTED)
+        draw.text(
+            ((left + right) / 2 - tick_f.getlength(chart.x_label) / 2, bottom + 26 * s),
+            chart.x_label,
+            font=tick_f,
+            fill=MUTED,
+        )
     # Reading order on the image: title, legend, y ticks (top first), y label, x ticks, x label.
     drawn += [*reversed(ticks), chart.y_label, " ".join(chart.categories)]
     if chart.x_label:
@@ -383,7 +411,9 @@ def draw_chart(
     return drawn
 
 
-def figure(chart: Chart, *, caption: str, width: int = 640, height: int = 380, margin: int = 20) -> Rendered:
+def figure(
+    chart: Chart, *, caption: str, width: int = 640, height: int = 380, margin: int = 20
+) -> Rendered:
     """A paper figure: the chart, and its caption below."""
     cap_f = font("cjk" if is_cjk(caption) else "serif", 17)
     cap_lines = wrap(caption, cap_f, width - margin * 2)
@@ -421,7 +451,9 @@ def post(
     chart_h = 250 if chart else 0
     height = margin * 2 + 52 + len(lines) * line_height(body, 1.4) + chart_h + (34 if footer else 0)
     image, draw = _canvas(width, height, (255, 255, 255))
-    draw.rounded_rectangle([1, 1, width - 2, height - 2], radius=14, outline=(225, 228, 232), width=2)
+    draw.rounded_rectangle(
+        [1, 1, width - 2, height - 2], radius=14, outline=(225, 228, 232), width=2
+    )
     draw.ellipse([margin, margin, margin + 40, margin + 40], fill=(120, 140, 200))
     draw.text((margin + 52, margin + 1), name, font=name_f, fill=INK)
     draw.text((margin + 52, margin + 22), handle, font=meta, fill=MUTED)
@@ -433,8 +465,12 @@ def post(
     drawn.append("\n".join(lines))
     if chart:
         y += 8
-        draw.rounded_rectangle([margin, y, width - margin, y + chart_h - 16], radius=8, outline=(230, 232, 236))
-        drawn += draw_chart(image, chart, (margin + 12, y + 10, width - margin - 12, y + chart_h - 26), 0.9)
+        draw.rounded_rectangle(
+            [margin, y, width - margin, y + chart_h - 16], radius=8, outline=(230, 232, 236)
+        )
+        drawn += draw_chart(
+            image, chart, (margin + 12, y + 10, width - margin - 12, y + chart_h - 26), 0.9
+        )
         y += chart_h
     if footer:
         draw.text((margin, y + 4), footer, font=meta, fill=MUTED)

@@ -71,9 +71,20 @@ def item(
 # ============================================================== paragraphs: processes
 
 item(
-    "para-backprop", "paragraph", "process", "flow", ["stepper"],
-    [["forward pass"], ["activation"], ["loss"], ["chain rule"], ["backward pass", "backpropagat"],
-     ["gradient"], ["update", "optimizer", "SGD"]],
+    "para-backprop",
+    "paragraph",
+    "process",
+    "flow",
+    ["stepper"],
+    [
+        ["forward pass"],
+        ["activation"],
+        ["loss"],
+        ["chain rule"],
+        ["backward pass", "backpropagat"],
+        ["gradient"],
+        ["update", "optimizer", "SGD"],
+    ],
     lambda: render.paragraph(
         "Backpropagation computes all gradients of a network in two passes. In the forward pass, "
         "each layer is evaluated in turn and its activations are cached. The loss is then "
@@ -86,9 +97,19 @@ item(
 )
 
 item(
-    "para-pcr", "paragraph", "process", "flow", ["stepper", "timeline"],
-    [["denaturation", "denature"], ["annealing", "anneal"], ["extension", "elongation"],
-     ["primer"], ["polymerase", "Taq"], ["exponential", "doubles", "doubling"]],
+    "para-pcr",
+    "paragraph",
+    "process",
+    "flow",
+    ["stepper", "timeline"],
+    [
+        ["denaturation", "denature"],
+        ["annealing", "anneal"],
+        ["extension", "elongation"],
+        ["primer"],
+        ["polymerase", "Taq"],
+        ["exponential", "doubles", "doubling"],
+    ],
     lambda: render.paragraph(
         "Each cycle of the polymerase chain reaction (PCR) has three steps. During denaturation, "
         "the reaction is heated to about 95 °C so that the double-stranded DNA template separates "
@@ -102,9 +123,19 @@ item(
 )
 
 item(
-    "para-crispr", "paragraph", "process", "flow", ["concept_map"],
-    [["guide RNA", "gRNA", "sgRNA"], ["PAM"], ["Cas9"], ["double-strand break", "DSB"],
-     ["NHEJ", "non-homologous end joining"], ["HDR", "homology-directed repair"]],
+    "para-crispr",
+    "paragraph",
+    "process",
+    "flow",
+    ["concept_map"],
+    [
+        ["guide RNA", "gRNA", "sgRNA"],
+        ["PAM"],
+        ["Cas9"],
+        ["double-strand break", "DSB"],
+        ["NHEJ", "non-homologous end joining"],
+        ["HDR", "homology-directed repair"],
+    ],
     lambda: render.paragraph(
         "Genome editing with CRISPR–Cas9 starts when a single guide RNA (sgRNA) loads into the "
         "Cas9 protein. The complex scans the genome for a short protospacer adjacent motif (PAM); "
@@ -118,8 +149,18 @@ item(
 )
 
 item(
-    "para-mapreduce", "paragraph", "process", "flow", ["stepper"],
-    [["map"], ["shuffle"], ["reduce"], ["key-value", "key/value", "key value"], ["parallel", "workers"]],
+    "para-mapreduce",
+    "paragraph",
+    "process",
+    "flow",
+    ["stepper"],
+    [
+        ["map"],
+        ["shuffle"],
+        ["reduce"],
+        ["key-value", "key/value", "key value"],
+        ["parallel", "workers"],
+    ],
     lambda: render.paragraph(
         "A MapReduce job runs in three phases. First, the input is split into chunks and each map "
         "worker applies the user's map function to its chunk, emitting intermediate key/value "
@@ -128,14 +169,25 @@ item(
         "values of every key it owns and writes the result to the distributed file system. "
         "Because map and reduce tasks are independent, they run in parallel on thousands of "
         "machines, and a failed task is simply re-executed.",
-        face="times", size=20,
+        face="times",
+        size=20,
     ),
 )
 
 item(
-    "para-rag", "paragraph", "process", "flow", ["concept_map"],
-    [["embedding", "embed"], ["retriev"], ["vector index", "vector database", "nearest neighbo"],
-     ["prompt", "context"], ["generat"], ["hallucinat", "grounded"]],
+    "para-rag",
+    "paragraph",
+    "process",
+    "flow",
+    ["concept_map"],
+    [
+        ["embedding", "embed"],
+        ["retriev"],
+        ["vector index", "vector database", "nearest neighbo"],
+        ["prompt", "context"],
+        ["generat"],
+        ["hallucinat", "grounded"],
+    ],
     lambda: render.paragraph(
         "Retrieval-augmented generation (RAG) answers a question in four stages. The question is "
         "first encoded into an embedding by the same encoder that indexed the corpus. The system "
@@ -144,14 +196,25 @@ item(
         "an answer conditioned on that context, which reduces hallucination because the answer "
         "can cite the retrieved text.",
         heading="3 Method",
-        face="sans", size=18,
+        face="sans",
+        size=18,
     ),
 )
 
 item(
-    "para-diffusion", "paragraph", "process", "flow", ["stepper", "concept_map"],
-    [["forward process", "forward diffusion"], ["Gaussian noise", "noise"], ["denois"],
-     ["reverse process", "reverse"], ["sampling", "sample"], ["predict the noise", "noise prediction", "ε"]],
+    "para-diffusion",
+    "paragraph",
+    "process",
+    "flow",
+    ["stepper", "concept_map"],
+    [
+        ["forward process", "forward diffusion"],
+        ["Gaussian noise", "noise"],
+        ["denois"],
+        ["reverse process", "reverse"],
+        ["sampling", "sample"],
+        ["predict the noise", "noise prediction", "ε"],
+    ],
     lambda: render.paragraph(
         "A denoising diffusion model is trained by corrupting data on purpose. The forward process "
         "adds a small amount of Gaussian noise to an image at each of T steps, until after step T "
@@ -163,9 +226,19 @@ item(
 )
 
 item(
-    "para-photosynthesis-zh", "paragraph", "process", "flow", ["concept_map"],
-    [["光反应", "light reaction", "light-dependent"], ["ATP"], ["NADPH"],
-     ["卡尔文循环", "Calvin cycle", "暗反应"], ["二氧化碳", "CO2", "carbon dioxide"], ["氧气", "oxygen"]],
+    "para-photosynthesis-zh",
+    "paragraph",
+    "process",
+    "flow",
+    ["concept_map"],
+    [
+        ["光反应", "light reaction", "light-dependent"],
+        ["ATP"],
+        ["NADPH"],
+        ["卡尔文循环", "Calvin cycle", "暗反应"],
+        ["二氧化碳", "CO2", "carbon dioxide"],
+        ["氧气", "oxygen"],
+    ],
     lambda: render.paragraph(
         "光合作用分为两个阶段。在光反应阶段，类囊体膜上的叶绿素吸收光能，水被分解并释放出氧气，"
         "同时生成 ATP 和 NADPH。在暗反应阶段，也就是卡尔文循环中，叶绿体基质利用光反应产生的 ATP "
@@ -177,9 +250,19 @@ item(
 )
 
 item(
-    "para-transformer-zh", "paragraph", "process", "flow", ["concept_map"],
-    [["嵌入", "embedding"], ["位置编码", "positional encoding"], ["自注意力", "self-attention"],
-     ["残差", "residual"], ["层归一化", "layer norm"], ["前馈", "feed-forward", "FFN"]],
+    "para-transformer-zh",
+    "paragraph",
+    "process",
+    "flow",
+    ["concept_map"],
+    [
+        ["嵌入", "embedding"],
+        ["位置编码", "positional encoding"],
+        ["自注意力", "self-attention"],
+        ["残差", "residual"],
+        ["层归一化", "layer norm"],
+        ["前馈", "feed-forward", "FFN"],
+    ],
     lambda: render.paragraph(
         "Transformer 编码器的每一层按固定顺序处理输入。输入的词元首先经过嵌入层，并加上位置编码，"
         "使模型知道每个词的位置。接着，多头自注意力层让每个位置与序列中所有位置交换信息。然后，"
@@ -190,9 +273,19 @@ item(
 )
 
 item(
-    "para-kmeans", "paragraph", "algorithm", "stepper", ["flow"],
-    [["centroid", "center"], ["assign", "nearest"], ["mean", "average"], ["converge"],
-     ["initializ", "initialis"], ["cluster"]],
+    "para-kmeans",
+    "paragraph",
+    "algorithm",
+    "stepper",
+    ["flow"],
+    [
+        ["centroid", "center"],
+        ["assign", "nearest"],
+        ["mean", "average"],
+        ["converge"],
+        ["initializ", "initialis"],
+        ["cluster"],
+    ],
     lambda: render.paragraph(
         "The k-means algorithm alternates two steps until nothing changes. It begins by "
         "initialising k centroids, for example by picking k data points at random. In the "
@@ -205,9 +298,19 @@ item(
 )
 
 item(
-    "para-gradient-descent", "paragraph", "algorithm", "stepper", ["flow", "formula"],
-    [["learning rate", "step size"], ["gradient"], ["loss"], ["iterat", "repeat"],
-     ["minimum", "minimi"], ["overshoot", "diverge"]],
+    "para-gradient-descent",
+    "paragraph",
+    "algorithm",
+    "stepper",
+    ["flow", "formula"],
+    [
+        ["learning rate", "step size"],
+        ["gradient"],
+        ["loss"],
+        ["iterat", "repeat"],
+        ["minimum", "minimi"],
+        ["overshoot", "diverge"],
+    ],
     lambda: render.paragraph(
         "Gradient descent minimises a loss function by repeated small steps. At each iteration it "
         "computes the gradient of the loss at the current parameters, which points in the "
@@ -221,9 +324,19 @@ item(
 # ============================================================== paragraphs: mechanisms
 
 item(
-    "para-lstm", "paragraph", "mechanism", "concept_map", ["flow"],
-    [["forget gate"], ["input gate"], ["output gate"], ["cell state"], ["hidden state"],
-     ["vanishing gradient"]],
+    "para-lstm",
+    "paragraph",
+    "mechanism",
+    "concept_map",
+    ["flow"],
+    [
+        ["forget gate"],
+        ["input gate"],
+        ["output gate"],
+        ["cell state"],
+        ["hidden state"],
+        ["vanishing gradient"],
+    ],
     lambda: render.paragraph(
         "An LSTM cell controls what it remembers with three gates. The forget gate looks at the "
         "previous hidden state and the current input and decides which parts of the cell state "
@@ -236,9 +349,19 @@ item(
 )
 
 item(
-    "para-enzyme", "paragraph", "mechanism", "concept_map", ["flow", "formula"],
-    [["substrate"], ["enzyme-substrate complex", "ES complex"], ["active site"],
-     ["Vmax", "maximum rate"], ["Km", "Michaelis constant"], ["saturat"]],
+    "para-enzyme",
+    "paragraph",
+    "mechanism",
+    "concept_map",
+    ["flow", "formula"],
+    [
+        ["substrate"],
+        ["enzyme-substrate complex", "ES complex"],
+        ["active site"],
+        ["Vmax", "maximum rate"],
+        ["Km", "Michaelis constant"],
+        ["saturat"],
+    ],
     lambda: render.paragraph(
         "In the Michaelis–Menten model, an enzyme E binds its substrate S at the active site to "
         "form an enzyme–substrate complex ES, which either falls apart again or converts the "
@@ -251,9 +374,19 @@ item(
 )
 
 item(
-    "para-batchnorm", "paragraph", "mechanism", "flow", ["concept_map", "stepper", "formula"],
-    [["mini-batch", "batch"], ["mean"], ["variance"], ["normaliz", "normalis"],
-     ["scale and shift", "γ", "gamma"], ["running average", "moving average", "inference"]],
+    "para-batchnorm",
+    "paragraph",
+    "mechanism",
+    "flow",
+    ["concept_map", "stepper", "formula"],
+    [
+        ["mini-batch", "batch"],
+        ["mean"],
+        ["variance"],
+        ["normaliz", "normalis"],
+        ["scale and shift", "γ", "gamma"],
+        ["running average", "moving average", "inference"],
+    ],
     lambda: render.paragraph(
         "Batch normalization standardises each feature inside the network. During training it "
         "computes the mean and variance of the feature over the current mini-batch, subtracts "
@@ -264,9 +397,19 @@ item(
 )
 
 item(
-    "para-immune", "paragraph", "mechanism", "concept_map", ["flow"],
-    [["antigen-presenting cell", "antigen presenting", "APC", "dendritic"], ["helper T cell", "CD4"],
-     ["B cell"], ["antibod"], ["cytotoxic T cell", "CD8", "killer T"], ["memory cell", "memory"]],
+    "para-immune",
+    "paragraph",
+    "mechanism",
+    "concept_map",
+    ["flow"],
+    [
+        ["antigen-presenting cell", "antigen presenting", "APC", "dendritic"],
+        ["helper T cell", "CD4"],
+        ["B cell"],
+        ["antibod"],
+        ["cytotoxic T cell", "CD8", "killer T"],
+        ["memory cell", "memory"],
+    ],
     lambda: render.paragraph(
         "The adaptive immune response is coordinated by helper T cells. Antigen-presenting cells, "
         "such as dendritic cells, engulf a pathogen and display its fragments on MHC molecules. "
@@ -279,9 +422,19 @@ item(
 )
 
 item(
-    "para-rlhf", "paragraph", "process", "flow", ["concept_map", "stepper"],
-    [["supervised fine-tuning", "SFT"], ["reward model"], ["preference", "comparison", "ranking"],
-     ["PPO", "reinforcement learning"], ["KL"], ["policy"]],
+    "para-rlhf",
+    "paragraph",
+    "process",
+    "flow",
+    ["concept_map", "stepper"],
+    [
+        ["supervised fine-tuning", "SFT"],
+        ["reward model"],
+        ["preference", "comparison", "ranking"],
+        ["PPO", "reinforcement learning"],
+        ["KL"],
+        ["policy"],
+    ],
     lambda: render.paragraph(
         "Reinforcement learning from human feedback (RLHF) has three stages. A pretrained model is "
         "first adapted by supervised fine-tuning (SFT) on demonstrations written by people. "
@@ -290,14 +443,25 @@ item(
         "maximise the learned reward, while a KL penalty keeps it close to the SFT model so it "
         "does not exploit flaws in the reward model.",
         heading="Background: RLHF",
-        face="sans", size=18,
+        face="sans",
+        size=18,
     ),
 )
 
 item(
-    "para-dropout", "paragraph", "argument", "text_card", ["concept_map"],
-    [["dropout"], ["regulariz", "regularis", "overfitting"], ["probability"],
-     ["ensemble"], ["test time", "inference"], ["co-adapt"]],
+    "para-dropout",
+    "paragraph",
+    "argument",
+    "text_card",
+    ["concept_map"],
+    [
+        ["dropout"],
+        ["regulariz", "regularis", "overfitting"],
+        ["probability"],
+        ["ensemble"],
+        ["test time", "inference"],
+        ["co-adapt"],
+    ],
     lambda: render.paragraph(
         "Dropout regularises a network by randomly setting each hidden unit to zero with "
         "probability p during training. Because a unit cannot rely on any particular other unit "
@@ -309,9 +473,18 @@ item(
 )
 
 item(
-    "para-pvalue", "paragraph", "definition", "text_card", ["concept_map"],
-    [["null hypothesis"], ["probability"], ["at least as extreme", "as extreme"],
-     ["not the probability", "misinterpret", "does not"], ["significance", "0.05"]],
+    "para-pvalue",
+    "paragraph",
+    "definition",
+    "text_card",
+    ["concept_map"],
+    [
+        ["null hypothesis"],
+        ["probability"],
+        ["at least as extreme", "as extreme"],
+        ["not the probability", "misinterpret", "does not"],
+        ["significance", "0.05"],
+    ],
     lambda: render.paragraph(
         "A p-value is the probability, computed under the assumption that the null hypothesis is "
         "true, of observing data at least as extreme as the data actually observed. It is not the "
@@ -325,9 +498,19 @@ item(
 # ============================================================== paragraphs: comparisons
 
 item(
-    "para-cnn-vs-vit", "paragraph", "comparison", "comparison", ["text_card"],
-    [["inductive bias"], ["locality", "local"], ["translation", "equivariance"],
-     ["self-attention", "global"], ["patch"], ["data", "pretraining"]],
+    "para-cnn-vs-vit",
+    "paragraph",
+    "comparison",
+    "comparison",
+    ["text_card"],
+    [
+        ["inductive bias"],
+        ["locality", "local"],
+        ["translation", "equivariance"],
+        ["self-attention", "global"],
+        ["patch"],
+        ["data", "pretraining"],
+    ],
     lambda: render.paragraph(
         "Convolutional networks and Vision Transformers differ mainly in their inductive bias. A "
         "CNN builds locality and translation equivariance into every layer, because each filter "
@@ -340,9 +523,19 @@ item(
 )
 
 item(
-    "para-sgd-vs-adam", "paragraph", "comparison", "comparison", ["text_card"],
-    [["learning rate"], ["momentum"], ["adaptive", "per-parameter"], ["second moment", "variance"],
-     ["generaliz", "generalis"], ["tuning", "sensitive"]],
+    "para-sgd-vs-adam",
+    "paragraph",
+    "comparison",
+    "comparison",
+    ["text_card"],
+    [
+        ["learning rate"],
+        ["momentum"],
+        ["adaptive", "per-parameter"],
+        ["second moment", "variance"],
+        ["generaliz", "generalis"],
+        ["tuning", "sensitive"],
+    ],
     lambda: render.paragraph(
         "SGD with momentum and Adam make different trade-offs. SGD applies one global learning "
         "rate to every parameter and smooths its steps with momentum; it is sensitive to the "
@@ -355,9 +548,19 @@ item(
 )
 
 item(
-    "para-l1-vs-l2", "paragraph", "comparison", "comparison", ["text_card"],
-    [["L1", "lasso"], ["L2", "ridge", "weight decay"], ["sparse", "sparsity", "zero"],
-     ["absolute value"], ["squared"], ["prior", "Laplace", "Gaussian"]],
+    "para-l1-vs-l2",
+    "paragraph",
+    "comparison",
+    "comparison",
+    ["text_card"],
+    [
+        ["L1", "lasso"],
+        ["L2", "ridge", "weight decay"],
+        ["sparse", "sparsity", "zero"],
+        ["absolute value"],
+        ["squared"],
+        ["prior", "Laplace", "Gaussian"],
+    ],
     lambda: render.paragraph(
         "L1 and L2 regularisation both penalise large weights, but in different ways. L1 adds the "
         "sum of the absolute values of the weights to the loss; its constant pull towards zero "
@@ -369,23 +572,44 @@ item(
 )
 
 item(
-    "para-bert-vs-gpt", "paragraph", "comparison", "comparison", ["text_card"],
-    [["encoder"], ["decoder"], ["bidirectional"], ["autoregressive", "left-to-right", "next token"],
-     ["masked language model", "masked", "MLM"], ["generat"]],
+    "para-bert-vs-gpt",
+    "paragraph",
+    "comparison",
+    "comparison",
+    ["text_card"],
+    [
+        ["encoder"],
+        ["decoder"],
+        ["bidirectional"],
+        ["autoregressive", "left-to-right", "next token"],
+        ["masked language model", "masked", "MLM"],
+        ["generat"],
+    ],
     lambda: render.paragraph(
         "BERT and GPT use the same Transformer blocks for opposite purposes. BERT is an encoder: "
         "it is pretrained as a masked language model, so each token attends to context on both "
         "sides, and its bidirectional representations suit classification and extraction. GPT is "
         "a decoder: it is pretrained autoregressively to predict the next token from the tokens "
         "on its left only, which makes it a natural generator of text.",
-        face="sans", size=18,
+        face="sans",
+        size=18,
     ),
 )
 
 item(
-    "para-dna-vs-rna-zh", "paragraph", "comparison", "comparison", ["table", "text_card"],
-    [["脱氧核糖", "deoxyribose"], ["核糖", "ribose"], ["胸腺嘧啶", "thymine"],
-     ["尿嘧啶", "uracil"], ["双链", "double-stranded", "double helix"], ["单链", "single-stranded"]],
+    "para-dna-vs-rna-zh",
+    "paragraph",
+    "comparison",
+    "comparison",
+    ["table", "text_card"],
+    [
+        ["脱氧核糖", "deoxyribose"],
+        ["核糖", "ribose"],
+        ["胸腺嘧啶", "thymine"],
+        ["尿嘧啶", "uracil"],
+        ["双链", "double-stranded", "double helix"],
+        ["单链", "single-stranded"],
+    ],
     lambda: render.paragraph(
         "DNA 和 RNA 都是核酸，但在结构和功能上有明显区别。DNA 的五碳糖是脱氧核糖，RNA 的则是核糖。"
         "DNA 含有胸腺嘧啶（T），而 RNA 用尿嘧啶（U）代替它。DNA 通常是稳定的双链双螺旋，主要负责"
@@ -397,9 +621,18 @@ item(
 # ============================================================== paragraphs: history
 
 item(
-    "para-dl-history", "paragraph", "history", "timeline", ["text_card"],
-    [["1958", "perceptron"], ["1986", "backpropagation"], ["1998", "LeNet"],
-     ["2012", "AlexNet"], ["2017", "Transformer"]],
+    "para-dl-history",
+    "paragraph",
+    "history",
+    "timeline",
+    ["text_card"],
+    [
+        ["1958", "perceptron"],
+        ["1986", "backpropagation"],
+        ["1998", "LeNet"],
+        ["2012", "AlexNet"],
+        ["2017", "Transformer"],
+    ],
     lambda: render.paragraph(
         "Neural networks have been reinvented several times. In 1958, Rosenblatt introduced the "
         "perceptron, a single trainable neuron. In 1986, Rumelhart, Hinton and Williams "
@@ -414,9 +647,18 @@ item(
 )
 
 item(
-    "para-quantum-history", "paragraph", "history", "timeline", ["text_card"],
-    [["1981", "Feynman"], ["1994", "Shor"], ["1996", "Grover"], ["2019", "supremacy", "Sycamore"],
-     ["qubit"]],
+    "para-quantum-history",
+    "paragraph",
+    "history",
+    "timeline",
+    ["text_card"],
+    [
+        ["1981", "Feynman"],
+        ["1994", "Shor"],
+        ["1996", "Grover"],
+        ["2019", "supremacy", "Sycamore"],
+        ["qubit"],
+    ],
     lambda: render.paragraph(
         "The idea of a quantum computer goes back to 1981, when Richard Feynman argued that "
         "simulating quantum physics efficiently would require a machine that is itself quantum. "
@@ -429,9 +671,18 @@ item(
 )
 
 item(
-    "para-crispr-history", "paragraph", "history", "timeline", ["text_card"],
-    [["1987"], ["2005", "spacer"], ["2012", "Doudna", "Charpentier"], ["2013", "human cells"],
-     ["2020", "Nobel"]],
+    "para-crispr-history",
+    "paragraph",
+    "history",
+    "timeline",
+    ["text_card"],
+    [
+        ["1987"],
+        ["2005", "spacer"],
+        ["2012", "Doudna", "Charpentier"],
+        ["2013", "human cells"],
+        ["2020", "Nobel"],
+    ],
     lambda: render.paragraph(
         "CRISPR was found long before it was understood. In 1987, Japanese researchers noticed "
         "unusual repeated sequences in the genome of E. coli. In 2005, three groups showed that "
@@ -444,9 +695,18 @@ item(
 )
 
 item(
-    "para-llm-history-zh", "paragraph", "history", "timeline", ["text_card"],
-    [["2013", "word2vec"], ["2017", "Transformer"], ["2018", "BERT"], ["2020", "GPT-3"],
-     ["2022", "ChatGPT"]],
+    "para-llm-history-zh",
+    "paragraph",
+    "history",
+    "timeline",
+    ["text_card"],
+    [
+        ["2013", "word2vec"],
+        ["2017", "Transformer"],
+        ["2018", "BERT"],
+        ["2020", "GPT-3"],
+        ["2022", "ChatGPT"],
+    ],
     lambda: render.paragraph(
         "大语言模型的发展大致经历了几个阶段。2013 年，word2vec 让词语第一次有了实用的向量表示。"
         "2017 年，Transformer 架构提出，完全依靠注意力机制处理序列。2018 年，BERT 和 GPT 证明了"
@@ -460,7 +720,11 @@ item(
 # ============================================================== equations
 
 item(
-    "eq-bayes", "equation", "formula", "formula", ["text_card"],
+    "eq-bayes",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
     [["posterior"], ["likelihood"], ["prior"], ["evidence", "marginal", "normaliz"]],
     lambda: render.equation(
         [[n("P(A | B) = P(B | A) · P(A) / P(B)")]],
@@ -471,21 +735,50 @@ item(
 )
 
 item(
-    "eq-softmax", "equation", "formula", "formula", ["text_card"],
-    [["exponential", "exp"], ["normaliz", "sum to one", "sums to 1", "probabilit"], ["logit"],
-     ["temperature", "largest", "max"]],
+    "eq-softmax",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
+    [
+        ["exponential", "exp"],
+        ["normaliz", "sum to one", "sums to 1", "probabilit"],
+        ["logit"],
+        ["temperature", "largest", "max"],
+    ],
     lambda: render.equation(
-        [[n("softmax(z)"), sub("i"), n(" = exp(z"), sub("i"), n(") / Σ"), sub("j"),
-          n(" exp(z"), sub("j"), n(")")]],
+        [
+            [
+                n("softmax(z)"),
+                sub("i"),
+                n(" = exp(z"),
+                sub("i"),
+                n(") / Σ"),
+                sub("j"),
+                n(" exp(z"),
+                sub("j"),
+                n(")"),
+            ]
+        ],
         where="where z is the vector of logits; the outputs are positive and sum to one.",
         label="(2)",
     ),
 )
 
 item(
-    "eq-attention", "equation", "formula", "formula", ["flow", "text_card"],
-    [["query"], ["key"], ["value"], ["scal", "√d", "square root"],
-     ["softmax"], ["dot product", "QKᵀ", "similarity"]],
+    "eq-attention",
+    "equation",
+    "formula",
+    "formula",
+    ["flow", "text_card"],
+    [
+        ["query"],
+        ["key"],
+        ["value"],
+        ["scal", "√d", "square root"],
+        ["softmax"],
+        ["dot product", "QKᵀ", "similarity"],
+    ],
     lambda: render.equation(
         [[n("Attention(Q, K, V) = softmax(QK"), sup("T"), n(" / √d"), sub("k"), n(") V")]],
         where="where Q, K and V are the query, key and value matrices; the scores are scaled by "
@@ -495,9 +788,18 @@ item(
 )
 
 item(
-    "eq-cross-entropy", "equation", "formula", "formula", ["text_card"],
-    [["cross-entropy", "cross entropy"], ["log"], ["one-hot", "true label", "target"],
-     ["predicted probabilit", "prediction"], ["loss"]],
+    "eq-cross-entropy",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
+    [
+        ["cross-entropy", "cross entropy"],
+        ["log"],
+        ["one-hot", "true label", "target"],
+        ["predicted probabilit", "prediction"],
+        ["loss"],
+    ],
     lambda: render.equation(
         [[n("L = − Σ"), sub("c"), n(" y"), sub("c"), n(" log p"), sub("c")]],
         where="where y is the one-hot target and p the predicted class probabilities; the "
@@ -506,26 +808,74 @@ item(
 )
 
 item(
-    "eq-adam", "equation", "formula", "formula", ["stepper", "text_card"],
-    [["first moment", "momentum", "mean"], ["second moment", "variance"], ["bias correction", "m̂"],
-     ["learning rate", "α"], ["ε", "epsilon"]],
+    "eq-adam",
+    "equation",
+    "formula",
+    "formula",
+    ["stepper", "text_card"],
+    [
+        ["first moment", "momentum", "mean"],
+        ["second moment", "variance"],
+        ["bias correction", "m̂"],
+        ["learning rate", "α"],
+        ["ε", "epsilon"],
+    ],
     lambda: render.equation(
         [
-            [n("m"), sub("t"), n(" = β"), sub("1"), n(" m"), sub("t−1"), n(" + (1 − β"), sub("1"),
-             n(") g"), sub("t")],
-            [n("v"), sub("t"), n(" = β"), sub("2"), n(" v"), sub("t−1"), n(" + (1 − β"), sub("2"),
-             n(") g"), sub("t"), sup("2")],
-            [n("θ"), sub("t"), n(" = θ"), sub("t−1"), n(" − α · m̂"), sub("t"), n(" / (√v̂"),
-             sub("t"), n(" + ε)")],
+            [
+                n("m"),
+                sub("t"),
+                n(" = β"),
+                sub("1"),
+                n(" m"),
+                sub("t−1"),
+                n(" + (1 − β"),
+                sub("1"),
+                n(") g"),
+                sub("t"),
+            ],
+            [
+                n("v"),
+                sub("t"),
+                n(" = β"),
+                sub("2"),
+                n(" v"),
+                sub("t−1"),
+                n(" + (1 − β"),
+                sub("2"),
+                n(") g"),
+                sub("t"),
+                sup("2"),
+            ],
+            [
+                n("θ"),
+                sub("t"),
+                n(" = θ"),
+                sub("t−1"),
+                n(" − α · m̂"),
+                sub("t"),
+                n(" / (√v̂"),
+                sub("t"),
+                n(" + ε)"),
+            ],
         ],
         where="where g is the gradient at step t, and m̂ and v̂ are the bias-corrected moments.",
     ),
 )
 
 item(
-    "eq-kl", "equation", "formula", "formula", ["text_card"],
-    [["divergence", "KL"], ["distribution"], ["not symmetric", "asymmetric"], ["log"],
-     ["zero", "non-negative", "≥ 0"]],
+    "eq-kl",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
+    [
+        ["divergence", "KL"],
+        ["distribution"],
+        ["not symmetric", "asymmetric"],
+        ["log"],
+        ["zero", "non-negative", "≥ 0"],
+    ],
     lambda: render.equation(
         [[n("D"), sub("KL"), n("(P ‖ Q) = Σ"), sub("x"), n(" P(x) log ( P(x) / Q(x) )")]],
         where="The KL divergence is non-negative, equals zero only when P = Q, and is not "
@@ -535,8 +885,18 @@ item(
 )
 
 item(
-    "eq-michaelis", "equation", "formula", "formula", ["text_card"],
-    [["Vmax", "maximum"], ["Km", "Michaelis"], ["substrate", "[S]"], ["half"], ["rate", "velocity"]],
+    "eq-michaelis",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
+    [
+        ["Vmax", "maximum"],
+        ["Km", "Michaelis"],
+        ["substrate", "[S]"],
+        ["half"],
+        ["rate", "velocity"],
+    ],
     lambda: render.equation(
         [[n("v = V"), sub("max"), n(" [S] / (K"), sub("m"), n(" + [S])")]],
         where="where v is the reaction rate and [S] the substrate concentration; when [S] equals "
@@ -545,9 +905,18 @@ item(
 )
 
 item(
-    "eq-gaussian", "equation", "formula", "formula", ["text_card"],
-    [["mean", "μ"], ["standard deviation", "variance", "σ"], ["normal", "Gaussian"],
-     ["bell", "peak", "symmetric"], ["normaliz", "integrates to one"]],
+    "eq-gaussian",
+    "equation",
+    "formula",
+    "formula",
+    ["text_card"],
+    [
+        ["mean", "μ"],
+        ["standard deviation", "variance", "σ"],
+        ["normal", "Gaussian"],
+        ["bell", "peak", "symmetric"],
+        ["normaliz", "integrates to one"],
+    ],
     lambda: render.equation(
         [[n("f(x) = (1 / (σ√(2π))) · exp( −(x − μ)"), sup("2"), n(" / (2σ"), sup("2"), n(") )")]],
         where="the density of the normal distribution with mean μ and standard deviation σ.",
@@ -558,9 +927,19 @@ item(
 # ============================================================== tables
 
 item(
-    "table-ablation", "table", "results", "table", ["comparison"],
-    [["ablation"], ["attention"], ["residual"], ["augmentation"], ["drop", "decrease", "lower"],
-     ["full model"]],
+    "table-ablation",
+    "table",
+    "results",
+    "table",
+    ["comparison"],
+    [
+        ["ablation"],
+        ["attention"],
+        ["residual"],
+        ["augmentation"],
+        ["drop", "decrease", "lower"],
+        ["full model"],
+    ],
     lambda: render.table(
         [
             ["Variant", "Top-1 (%)", "Top-5 (%)", "Δ Top-1"],
@@ -576,9 +955,19 @@ item(
 )
 
 item(
-    "table-pretraining", "table", "results", "table", ["comparison"],
-    [["baseline"], ["pretraining"], ["distillation"], ["accuracy"], ["parameters", "params"],
-     ["best", "highest", "improve"]],
+    "table-pretraining",
+    "table",
+    "results",
+    "table",
+    ["comparison"],
+    [
+        ["baseline"],
+        ["pretraining"],
+        ["distillation"],
+        ["accuracy"],
+        ["parameters", "params"],
+        ["best", "highest", "improve"],
+    ],
     lambda: render.table(
         [
             ["Method", "Params", "Acc. (%)", "F1", "Latency"],
@@ -587,15 +976,27 @@ item(
             ["+ Distillation", "66M", "86.9", "0.861", "7 ms"],
             ["Ours", "66M", "88.3", "0.877", "7 ms"],
         ],
-        face="sans", size=18, grid=True,
+        face="sans",
+        size=18,
+        grid=True,
     ),
     notes="synthetic numbers; no caption, so the crop is the table alone",
 )
 
 item(
-    "table-lora-vs-full", "table", "results", "comparison", ["table"],
-    [["LoRA", "low-rank"], ["full fine-tuning", "full"], ["trainable parameters", "trainable"],
-     ["memory"], ["accuracy"], ["trade-off", "cheaper", "fewer"]],
+    "table-lora-vs-full",
+    "table",
+    "results",
+    "comparison",
+    ["table"],
+    [
+        ["LoRA", "low-rank"],
+        ["full fine-tuning", "full"],
+        ["trainable parameters", "trainable"],
+        ["memory"],
+        ["accuracy"],
+        ["trade-off", "cheaper", "fewer"],
+    ],
     lambda: render.table(
         [
             ["", "Full fine-tuning", "LoRA (r = 8)"],
@@ -610,9 +1011,18 @@ item(
 )
 
 item(
-    "table-models-zh", "table", "results", "table", ["comparison"],
-    [["参数量", "parameters"], ["准确率", "accuracy"], ["延迟", "latency"], ["大", "large"],
-     ["权衡", "trade-off", "代价"]],
+    "table-models-zh",
+    "table",
+    "results",
+    "table",
+    ["comparison"],
+    [
+        ["参数量", "parameters"],
+        ["准确率", "accuracy"],
+        ["延迟", "latency"],
+        ["大", "large"],
+        ["权衡", "trade-off", "代价"],
+    ],
     lambda: render.table(
         [
             ["模型", "参数量", "准确率", "延迟"],
@@ -627,9 +1037,18 @@ item(
 )
 
 item(
-    "table-trial", "table", "results", "table", ["comparison"],
-    [["placebo"], ["dose"], ["response rate", "response"], ["adverse event", "side effect"],
-     ["p-value", "p <", "significan"]],
+    "table-trial",
+    "table",
+    "results",
+    "table",
+    ["comparison"],
+    [
+        ["placebo"],
+        ["dose"],
+        ["response rate", "response"],
+        ["adverse event", "side effect"],
+        ["p-value", "p <", "significan"],
+    ],
     lambda: render.table(
         [
             ["Group", "n", "Response rate", "Adverse events", "p vs placebo"],
@@ -643,9 +1062,19 @@ item(
 )
 
 item(
-    "table-complexity", "table", "reference", "table", ["comparison"],
-    [["time complexity", "O("], ["self-attention"], ["recurrent", "RNN"], ["convolution"],
-     ["sequential operations", "parallel"], ["path length"]],
+    "table-complexity",
+    "table",
+    "reference",
+    "table",
+    ["comparison"],
+    [
+        ["time complexity", "O("],
+        ["self-attention"],
+        ["recurrent", "RNN"],
+        ["convolution"],
+        ["sequential operations", "parallel"],
+        ["path length"],
+    ],
     lambda: render.table(
         [
             ["Layer type", "Complexity per layer", "Sequential ops", "Max path length"],
@@ -660,7 +1089,11 @@ item(
 # ============================================================== code
 
 item(
-    "code-partition", "code", "algorithm", "stepper", ["code_trace"],
+    "code-partition",
+    "code",
+    "algorithm",
+    "stepper",
+    ["code_trace"],
     [["pivot"], ["partition"], ["swap"], ["index"], ["smaller", "less than", "<="]],
     lambda: render.code(
         "def partition(a, lo, hi):\n"
@@ -676,9 +1109,19 @@ item(
 )
 
 item(
-    "code-attention-numpy", "code", "implementation", "code_trace", ["stepper", "flow"],
-    [["query"], ["key"], ["scal", "sqrt"], ["softmax"], ["weighted sum", "weights @ v", "matmul"],
-     ["max", "numerical stability", "stable"]],
+    "code-attention-numpy",
+    "code",
+    "implementation",
+    "code_trace",
+    ["stepper", "flow"],
+    [
+        ["query"],
+        ["key"],
+        ["scal", "sqrt"],
+        ["softmax"],
+        ["weighted sum", "weights @ v", "matmul"],
+        ["max", "numerical stability", "stable"],
+    ],
     lambda: render.code(
         "import numpy as np\n"
         "\n"
@@ -693,7 +1136,11 @@ item(
 )
 
 item(
-    "code-reverse-list-c", "code", "implementation", "code_trace", ["stepper"],
+    "code-reverse-list-c",
+    "code",
+    "implementation",
+    "code_trace",
+    ["stepper"],
     [["pointer"], ["prev"], ["next"], ["reverse"], ["head"], ["NULL", "null"]],
     lambda: render.code(
         "struct node *reverse(struct node *head) {\n"
@@ -710,9 +1157,18 @@ item(
 )
 
 item(
-    "code-debounce-js", "code", "implementation", "code_trace", ["stepper"],
-    [["timer", "setTimeout"], ["clearTimeout", "cancel", "reset"], ["delay", "wait"],
-     ["closure"], ["last call", "most recent", "after"]],
+    "code-debounce-js",
+    "code",
+    "implementation",
+    "code_trace",
+    ["stepper"],
+    [
+        ["timer", "setTimeout"],
+        ["clearTimeout", "cancel", "reset"],
+        ["delay", "wait"],
+        ["closure"],
+        ["last call", "most recent", "after"],
+    ],
     lambda: render.code(
         "function debounce(fn, wait) {\n"
         "  let timer = null;\n"
@@ -725,9 +1181,19 @@ item(
 )
 
 item(
-    "code-train-loop", "code", "implementation", "code_trace", ["flow", "stepper"],
-    [["zero_grad", "reset the gradient", "clear"], ["forward"], ["loss"], ["backward"],
-     ["step", "update"], ["epoch", "batch"]],
+    "code-train-loop",
+    "code",
+    "implementation",
+    "code_trace",
+    ["flow", "stepper"],
+    [
+        ["zero_grad", "reset the gradient", "clear"],
+        ["forward"],
+        ["loss"],
+        ["backward"],
+        ["step", "update"],
+        ["epoch", "batch"],
+    ],
     lambda: render.code(
         "for epoch in range(num_epochs):\n"
         "    for x, y in loader:\n"
@@ -741,9 +1207,19 @@ item(
 )
 
 item(
-    "code-dijkstra", "code", "algorithm", "stepper", ["code_trace"],
-    [["priority queue", "heap"], ["distance", "dist"], ["relax"], ["shortest"],
-     ["visited", "settled", "skip"], ["neighbo"]],
+    "code-dijkstra",
+    "code",
+    "algorithm",
+    "stepper",
+    ["code_trace"],
+    [
+        ["priority queue", "heap"],
+        ["distance", "dist"],
+        ["relax"],
+        ["shortest"],
+        ["visited", "settled", "skip"],
+        ["neighbo"],
+    ],
     lambda: render.code(
         "import heapq\n"
         "\n"
@@ -765,9 +1241,17 @@ item(
 # ============================================================== charts (figures)
 
 item(
-    "chart-scaling", "chart", "figure", "text_card", ["table", "comparison"],
-    [["model size", "parameters", "size"], ["accuracy"], ["increase", "improve", "grow"],
-     ["diminishing", "saturat", "flatten", "smaller gain"]],
+    "chart-scaling",
+    "chart",
+    "figure",
+    "text_card",
+    ["table", "comparison"],
+    [
+        ["model size", "parameters", "size"],
+        ["accuracy"],
+        ["increase", "improve", "grow"],
+        ["diminishing", "saturat", "flatten", "smaller gain"],
+    ],
     lambda: render.figure(
         Chart(
             kind="bar",
@@ -785,9 +1269,18 @@ item(
 )
 
 item(
-    "chart-overfitting", "chart", "figure", "text_card", ["comparison"],
-    [["training loss", "train"], ["validation loss", "validation"], ["overfitting", "overfit"],
-     ["epoch"], ["early stopping", "rises", "increase"]],
+    "chart-overfitting",
+    "chart",
+    "figure",
+    "text_card",
+    ["comparison"],
+    [
+        ["training loss", "train"],
+        ["validation loss", "validation"],
+        ["overfitting", "overfit"],
+        ["epoch"],
+        ["early stopping", "rises", "increase"],
+    ],
     lambda: render.figure(
         Chart(
             kind="line",
@@ -804,9 +1297,12 @@ item(
 )
 
 item(
-    "chart-grouped", "chart", "figure", "comparison", ["text_card", "table"],
-    [["Method A"], ["Method B"], ["dataset"], ["higher", "outperform", "better"],
-     ["accuracy"]],
+    "chart-grouped",
+    "chart",
+    "figure",
+    "comparison",
+    ["text_card", "table"],
+    [["Method A"], ["Method B"], ["dataset"], ["higher", "outperform", "better"], ["accuracy"]],
     lambda: render.figure(
         Chart(
             kind="grouped_bar",
@@ -821,9 +1317,17 @@ item(
 )
 
 item(
-    "chart-latency-zh", "chart", "figure", "text_card", ["comparison", "table"],
-    [["延迟", "latency"], ["批大小", "batch size", "batch"], ["增加", "增长", "increase", "grow"],
-     ["吞吐", "throughput", "线性"]],
+    "chart-latency-zh",
+    "chart",
+    "figure",
+    "text_card",
+    ["comparison", "table"],
+    [
+        ["延迟", "latency"],
+        ["批大小", "batch size", "batch"],
+        ["增加", "增长", "increase", "grow"],
+        ["吞吐", "throughput", "线性"],
+    ],
     lambda: render.figure(
         Chart(
             kind="line",
@@ -844,9 +1348,18 @@ item(
 # ============================================================== social-media posts
 
 item(
-    "social-test-time-compute", "social", "claim", "text_card", ["comparison"],
-    [["test-time compute", "inference compute", "test time"], ["parameters", "model size", "scaling"],
-     ["math", "reasoning"], ["accuracy"], ["compute budget", "budget", "FLOPs"]],
+    "social-test-time-compute",
+    "social",
+    "claim",
+    "text_card",
+    ["comparison"],
+    [
+        ["test-time compute", "inference compute", "test time"],
+        ["parameters", "model size", "scaling"],
+        ["math", "reasoning"],
+        ["accuracy"],
+        ["compute budget", "budget", "FLOPs"],
+    ],
     lambda: render.post(
         name="Lena Ortiz",
         handle="@lena_ml · 3h",
@@ -869,9 +1382,18 @@ item(
 )
 
 item(
-    "social-reading-tips", "social", "process", "flow", ["stepper", "text_card"],
-    [["abstract"], ["figures", "figure"], ["method"], ["skim", "first pass", "three passes", "passes"],
-     ["conclusion", "results"]],
+    "social-reading-tips",
+    "social",
+    "process",
+    "flow",
+    ["stepper", "text_card"],
+    [
+        ["abstract"],
+        ["figures", "figure"],
+        ["method"],
+        ["skim", "first pass", "three passes", "passes"],
+        ["conclusion", "results"],
+    ],
     lambda: render.post(
         name="Dr. Sam Patel",
         handle="@sampatel_phd · 1d",
@@ -885,9 +1407,18 @@ item(
 )
 
 item(
-    "social-benchmark-zh", "social", "claim", "text_card", ["comparison"],
-    [["开源", "open-source", "open source"], ["闭源", "closed"], ["差距", "gap"],
-     ["缩小", "narrow", "shrink"], ["基准", "benchmark"]],
+    "social-benchmark-zh",
+    "social",
+    "claim",
+    "text_card",
+    ["comparison"],
+    [
+        ["开源", "open-source", "open source"],
+        ["闭源", "closed"],
+        ["差距", "gap"],
+        ["缩小", "narrow", "shrink"],
+        ["基准", "benchmark"],
+    ],
     lambda: render.post(
         name="AI 观察者",
         handle="@ai_watcher · 5小时前",

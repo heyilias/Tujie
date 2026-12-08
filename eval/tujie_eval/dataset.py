@@ -69,7 +69,9 @@ def validate(label: Label) -> list[str]:
         problems.append("expected_visual is repeated in acceptable_visuals")
     if label.language not in ("en", "zh"):
         problems.append(f"unknown language {label.language!r}")
-    if not label.key_terms or any(not group or not all(t.strip() for t in group) for group in label.key_terms):
+    if not label.key_terms or any(
+        not group or not all(t.strip() for t in group) for group in label.key_terms
+    ):
         problems.append("key_terms must be non-empty groups of non-empty terms")
     if not label.source_text.strip():
         problems.append("empty source_text")
@@ -86,7 +88,11 @@ def load_label(path: Path) -> Label:
 
 def load_dataset(directory: Path = DATASET_DIR) -> list[Label]:
     """Every label in the folder, sorted by id. Raises ValueError on a broken label."""
-    labels = [load_label(path) for path in sorted(directory.glob("*.json")) if path.name != "manifest.json"]
+    labels = [
+        load_label(path)
+        for path in sorted(directory.glob("*.json"))
+        if path.name != "manifest.json"
+    ]
     for label in labels:
         problems = validate(label)
         if not (directory / label.image).is_file():

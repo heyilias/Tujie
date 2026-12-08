@@ -1,0 +1,21 @@
+# Tool settings for the eval only (it is not a package): it runs in the agent's venv, whose
+# `eval` dependency group adds Pillow and websockets (cd agent; uv sync --all-groups).
+
+[tool.ruff]
+extend = "../agent/pyproject.toml"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["tujie_eval", "run.py", "build_dataset.py", "tests"]
+mypy_path = [".", "../agent/src"]
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = "tujie_agent.*"
+ignore_errors = true  # the agent is checked by its own mypy run

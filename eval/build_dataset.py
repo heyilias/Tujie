@@ -1,7 +1,7 @@
 """Renders the eval dataset into eval/dataset/ (deterministic: same fonts, same bytes).
 
-    agent/.venv/Scripts/python eval/build_dataset.py           # write the files
-    agent/.venv/Scripts/python eval/build_dataset.py --check   # exit 1 if they would change
+agent/.venv/Scripts/python eval/build_dataset.py           # write the files
+agent/.venv/Scripts/python eval/build_dataset.py --check   # exit 1 if they would change
 """
 
 from __future__ import annotations
