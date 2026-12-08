@@ -150,6 +150,34 @@ Text on screen is read with Windows' built-in OCR, which needs the Chinese and E
 
 **Glossary notes:** the Glossary tab's *Export as Markdown* button saves the terms as a Markdown table.
 
+### Running the agent in Docker
+
+To avoid Python version problems, run the agent in Docker (Docker Desktop with WSL 2). Only the Python agent goes in the container. The Electron app still runs on Windows and connects to `http://127.0.0.1:8765` as usual.
+
+```powershell
+copy .env.example .env          # TUJIE_TOKEN and the API keys, as above
+docker compose up --build       # the agent, on 127.0.0.1:8765
+```
+
+```powershell
+cd app; npm run dev
+```
+
+Run the agent's checks (ruff, mypy, import rules, pytest) in the same pinned Python 3.12:
+
+```powershell
+docker compose run --rm test
+```
+
+Windows OCR and the Windows voices don't exist in a Linux container, so the container uses other engines. Set these in `.env`:
+
+| Setting | Default in Docker | Options |
+|---|---|---|
+| `TUJIE_OCR_ENGINE` | `none` (clipboard text only) | `paddle`: also set `TUJIE_DOCKER_EXTRAS=--extra ocr` and rebuild (a much bigger image, 8–15 s a selection) |
+| `TUJIE_TTS_ENGINE` | `bailian` (CosyVoice, needs `DASHSCOPE_API_KEY`) | `none`: silent |
+
+For the fastest live demo, run the agent natively on Windows (`uv` picks Python 3.12 from `agent/.python-version`). The glossary and cache are kept in the `tujie-data` Docker volume.
+
 ### Windows build
 
 ```powershell

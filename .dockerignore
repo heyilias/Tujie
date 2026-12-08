@@ -1,0 +1,20 @@
+# Only agent/ and contracts/ go into the image.
+.git
+.github
+app
+scripts
+README.md
+
+# secrets: passed at run time by docker-compose.yml, never baked into the image
+.env
+.env.*
+
+# local Python state
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+**/.import_linter_cache
+**/*.sqlite

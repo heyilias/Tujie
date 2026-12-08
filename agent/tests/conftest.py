@@ -38,7 +38,13 @@ def _offline(settings: Settings, profile: str) -> Settings:
 def _no_env_model_overrides(monkeypatch: pytest.MonkeyPatch) -> None:
     """A developer's .env (ZHIPU_MODEL, ZHIPU_BASE_URL) must not change what the tests load:
     an empty value is kept by load_dotenv and counts as unset."""
-    for name in ("ZHIPU_MODEL", "ZHIPU_BASE_URL"):
+    for name in (
+        "ZHIPU_MODEL",
+        "ZHIPU_BASE_URL",
+        "TUJIE_HOST",
+        "TUJIE_OCR_ENGINE",
+        "TUJIE_TTS_ENGINE",
+    ):
         monkeypatch.setenv(name, "")
 
 

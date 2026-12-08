@@ -201,4 +201,17 @@ def load_settings(path: Path | None = None) -> Settings:
     models = os.environ.get("TUJIE_MODELS")
     if models:
         data["models"] = models
+    # For a container (see agent/Dockerfile): listen on all its interfaces, and use engines that
+    # run on Linux, since Windows OCR and Windows voices do not.
+    for env, section, key in _ENV_OVERRIDES:
+        value = os.environ.get(env, "").strip()
+        if value:
+            data.setdefault(section, {})[key] = value
     return Settings.model_validate(data)
+
+
+_ENV_OVERRIDES = (
+    ("TUJIE_HOST", "server", "host"),
+    ("TUJIE_OCR_ENGINE", "ocr", "engine"),
+    ("TUJIE_TTS_ENGINE", "voice", "tts_engine"),
+)

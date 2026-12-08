@@ -95,6 +95,29 @@ def test_roles_come_from_the_chosen_model_set(
         load_settings(AGENT_DIR / "config.yaml")
 
 
+def test_container_env_overrides_host_ocr_and_voice(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tujie_agent.config import AGENT_DIR, load_settings
+
+    default = load_settings(AGENT_DIR / "config.yaml")
+    assert (default.server.host, default.ocr.engine, default.voice.tts_engine) == (
+        "127.0.0.1",
+        "windows",
+        "windows",
+    )
+    monkeypatch.setenv("TUJIE_HOST", "0.0.0.0")
+    monkeypatch.setenv("TUJIE_OCR_ENGINE", "none")
+    monkeypatch.setenv("TUJIE_TTS_ENGINE", "bailian")
+    docker = load_settings(AGENT_DIR / "config.yaml")
+    assert (docker.server.host, docker.ocr.engine, docker.voice.tts_engine) == (
+        "0.0.0.0",
+        "none",
+        "bailian",
+    )
+    monkeypatch.setenv("TUJIE_OCR_ENGINE", "tesseract")
+    with pytest.raises(ValueError):
+        load_settings(AGENT_DIR / "config.yaml")
+
+
 def test_every_model_set_covers_every_role_and_has_prices(settings: Settings) -> None:
     for name, roles in settings.model_sets.items():
         assert set(roles) == {"router", "filler", "vision", "narrator"}, name

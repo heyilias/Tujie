@@ -1,0 +1,41 @@
+# The Python agent in Docker. The Electron app still runs on Windows (cd app; npm run dev) and
+# connects to http://127.0.0.1:8765 as usual.
+#
+#   docker compose up --build          run the agent
+#   docker compose run --rm test       run the agent's checks (ruff, mypy, import rules, pytest)
+#
+# Settings below can be set in .env (it is read for these ${...} values and passed to the agent).
+
+services:
+  agent:
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+      target: runtime
+      args:
+        EXTRAS: ${TUJIE_DOCKER_EXTRAS:-} # "--extra ocr" for PaddleOCR
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      TUJIE_HOST: 0.0.0.0
+      TUJIE_OCR_ENGINE: ${TUJIE_OCR_ENGINE:-none} # none (clipboard text only) or paddle
+      TUJIE_TTS_ENGINE: ${TUJIE_TTS_ENGINE:-bailian} # bailian (needs DASHSCOPE_API_KEY) or none
+    ports:
+      - "127.0.0.1:8765:8765" # only this computer can reach it
+    volumes:
+      - tujie-data:/root/.tujie # glossary + cache (SQLite)
+      - paddle-models:/root/.paddlex # PaddleOCR's downloaded models, kept between runs
+
+  test:
+    profiles: [test] # not started by `docker compose up`
+    build:
+      context: .
+      dockerfile: agent/Dockerfile
+      target: test
+      args:
+        EXTRAS: ${TUJIE_DOCKER_EXTRAS:-}
+
+volumes:
+  tujie-data:
+  paddle-models:
