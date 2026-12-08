@@ -8,6 +8,8 @@ export interface ArrowProps {
   label?: string | null;
   /** The element the label stands for, so the narration can reveal it. */
   labelId?: string | null;
+  /** Where the label's baseline goes (default: just above the arrow). */
+  labelY?: number;
   /** The elements it connects, so the board can draw it after them. */
   from?: string;
   to?: string;
@@ -23,7 +25,7 @@ export function ArrowDefs() {
   );
 }
 
-export function Arrow({ x1, y1, x2, y2, label, labelId, from, to }: ArrowProps) {
+export function Arrow({ x1, y1, x2, y2, label, labelId, labelY, from, to }: ArrowProps) {
   return (
     <g data-edge-from={from} data-edge-to={to}>
       <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={tokens.color.nodeBorder} strokeWidth={1.5} markerEnd="url(#tujie-arrow)" />
@@ -31,7 +33,7 @@ export function Arrow({ x1, y1, x2, y2, label, labelId, from, to }: ArrowProps) 
         <text
           data-element-id={labelId ?? undefined}
           x={(x1 + x2) / 2}
-          y={Math.min(y1, y2) - 6}
+          y={labelY ?? Math.min(y1, y2) - 6}
           textAnchor="middle"
           fontSize={tokens.font.size.small}
           fill={tokens.color.added}
