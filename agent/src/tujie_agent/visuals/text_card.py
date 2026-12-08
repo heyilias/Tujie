@@ -10,7 +10,7 @@ class TextCardVisual:
     name: str = "text_card"
     body_model: type[BaseModel] = TextCardBody
     prompt_file: str = "visuals/text_card.v1.md"
-    accepts: frozenset[RegionKind] = frozenset({"text", "formula", "table", "code"})
+    accepts: frozenset[RegionKind] = frozenset({"text", "formula", "table", "code", "figure"})
 
     def validate_body(self, spec: Spec, source: Source | None = None) -> list[str]:
         body, problems = parse_body(TextCardBody, spec)

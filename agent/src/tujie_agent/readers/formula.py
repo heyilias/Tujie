@@ -28,10 +28,12 @@ class FormulaReader:
 
 
 class FigureReader:
-    """Figures, charts and diagrams are not explained yet: the region is kept, marked unsupported,
-    so the router can explain the text around it."""
+    """Figures, charts and diagrams are kept: the region keeps its box and the labels OCR found
+    in it (axes, legend, tick values, caption), so quotes can point at labels and box anchors at
+    the parts that have no text. A model that can see images explains the rest from the crop."""
 
     kind: RegionKind = "figure"
 
     async def read(self, raw: RawRegion, region_id: str) -> Region:
-        return Region(id=region_id, kind="figure", box=list(raw.box), supported=False)
+        labels = raw.text.strip() if raw.text is not None else join_paragraph(raw.lines).strip()
+        return Region(id=region_id, kind="figure", box=list(raw.box), text=labels or None)

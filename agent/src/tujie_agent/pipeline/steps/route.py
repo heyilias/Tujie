@@ -30,7 +30,7 @@ DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
     "code": "code_trace",
     "formula": "formula",
     "text": "text_card",
-    "figure": "text_card",
+    "figure": "figure",
 }
 VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
 
@@ -51,8 +51,9 @@ def main_region(source: Source, wanted: str | None) -> str | None:
     supported = [r for r in source.regions if r.supported is not False]
     if wanted and any(r.id == wanted for r in supported):
         return wanted
-    # The first table / code / formula region is usually what was selected for; else text.
-    for kind in ("table", "code", "formula", "text"):
+    # The first table / code / formula / figure region is usually what was selected for; else
+    # text (a figure's caption is text around the figure).
+    for kind in ("table", "code", "formula", "figure", "text"):
         for region in supported:
             if region.kind == kind:
                 return region.id
