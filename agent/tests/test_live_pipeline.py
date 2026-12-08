@@ -8,7 +8,7 @@ import json
 import time
 from typing import Any
 
-from tests.conftest import FIXTURES, Replies, offline_container, role_model
+from tests.conftest import FIXTURES, Replies, offline_container, role_model, squash
 from tujie_agent.adapters.ocr import FakeLayoutDetector, FakeOcrEngine
 from tujie_agent.adapters.voice import FakeTts
 from tujie_agent.config import Settings
@@ -180,7 +180,7 @@ async def test_a_failed_repair_falls_back_to_a_grounded_text_card(live_settings:
     )
     container, _ = offline_container(live_settings, replies)
     recorder, ctx = await _run(container, _request())
-    assert [n for n in recorder.names if n != "trace"][-3:] == ["spec_final", "script", "done"]
+    assert squash(recorder.names)[-3:] == ["spec_final", "script", "done"]
     final = _final(recorder)
     assert final.spec.type == "text_card"
     assert all(r.ok for r in final.grounding)
@@ -193,7 +193,7 @@ async def test_with_every_model_down_the_text_is_still_shown_as_key_points(
 ) -> None:
     container, _ = offline_container(live_settings, {})
     recorder, _ = await _run(container, _request())
-    assert [n for n in recorder.names if n != "trace"] == ["routed", "spec_final", "script", "done"]
+    assert squash(recorder.names) == ["routed", "spec_final", "script", "done"]
     assert _final(recorder).spec.type == "text_card"
     notes = _notes(recorder)
     assert "router unavailable" in notes and "fill failed (model_unavailable)" in notes
@@ -203,7 +203,7 @@ async def test_narration_failure_never_takes_the_drawing_away(live_settings: Set
     replies = _replies(live_settings, router=[ROUTE_FLOW, SCRIPT], filler=[ATTENTION_SPEC])
     container, _ = offline_container(live_settings, replies, Adapters(tts=FakeTts(fail=True)))
     recorder, _ = await _run(container, _request())
-    assert [n for n in recorder.names if n not in ("trace", "spec_partial")] == [
+    assert squash(recorder.names, drop=("trace", "spec_partial")) == [
         "routed",
         "spec_final",
         "script",

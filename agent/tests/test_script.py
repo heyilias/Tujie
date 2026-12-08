@@ -83,7 +83,10 @@ async def test_the_script_event_reads_the_source_then_says_and_notes(
     container, clients = offline_container(live_settings, replies)
     recorder, ctx = await _run(container, _request())
 
-    script = next(e for e in recorder.events if isinstance(e, ScriptEvent))
+    scripts = [e for e in recorder.events if isinstance(e, ScriptEvent)]
+    # First the source words to read (no model needed), then the script as it is written.
+    assert [(s.read != "", s.say, s.note) for s in scripts[0].segments] == [(True, "", "")] * 4
+    script = scripts[-1]
     assert [s.element_id for s in script.segments] == ["e1", "e2", "e3", "e4"]
     first = script.segments[0]
     assert first.read == "dot product of the query with each key"
@@ -108,7 +111,7 @@ async def test_without_a_script_reply_each_element_is_scripted_from_its_label(
     replies = _replies(live_settings, router=[ROUTE_FLOW, "{}"], filler=[ATTENTION_SPEC])
     container, _ = offline_container(live_settings, replies)
     recorder, _ = await _run(container, _request())
-    script = next(e for e in recorder.events if isinstance(e, ScriptEvent))
+    script = [e for e in recorder.events if isinstance(e, ScriptEvent)][-1]
     assert (script.segments[0].say, script.segments[0].note) == ("计算相似度", "计算相似度")
     assert all(s.read for s in script.segments)
 

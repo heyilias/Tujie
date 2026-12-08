@@ -6,9 +6,12 @@ where the caller cannot set headers (the WebSocket and <audio> elements).
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import binascii
 import secrets
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import (
     Depends,
@@ -41,7 +44,23 @@ UNPROCESSABLE = 422  # Starlette renamed the constant; the number is stable
 
 
 def create_app(container: Container, token: str) -> FastAPI:
-    app = FastAPI(title="TuJie agent", version=__version__)
+    warming: set[asyncio.Task[dict[str, str]]] = set()
+
+    def warm_in_background() -> None:
+        """Opens the model connections without delaying anything (never fails)."""
+        task = asyncio.create_task(container.warm())
+        warming.add(task)
+        task.add_done_callback(warming.discard)
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        warm_in_background()  # the first request then skips DNS + TCP + TLS to each provider
+        yield
+        for task in list(warming):
+            task.cancel()
+        await container.aclose()
+
+    app = FastAPI(title="TuJie agent", version=__version__, lifespan=lifespan)
     hub = RequestHub(container)
     features = container.settings.features
 
@@ -65,6 +84,13 @@ def create_app(container: Container, token: str) -> FastAPI:
     @app.get("/health", response_model=HealthResponse)
     async def health() -> HealthResponse:
         return HealthResponse(status="ok", version=__version__, protocol_version=PROTOCOL_VERSION)
+
+    @app.post("/warm", status_code=202, dependencies=[Depends(require_token)])
+    async def warm() -> Response:
+        """The app calls it when the hotkey is pressed: while the user drags a box, the model
+        connections (idle ones are closed after a while) are opened again."""
+        warm_in_background()
+        return Response(status_code=202)
 
     @app.post("/explain", response_model=ExplainAccepted, dependencies=[Depends(require_token)])
     async def explain(request: ExplainRequest) -> ExplainAccepted:

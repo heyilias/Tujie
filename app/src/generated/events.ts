@@ -188,7 +188,7 @@ export interface Cell {
   box?: [number, number, number, number] | null;
 }
 /**
- * The narration script, sent once after spec_final, in drawing order. Audio for it follows in `audio` events.
+ * The narration script, in drawing order. Sent right after spec_final with each element's source words to read (say and note still empty), then again, whole, each time the narrator finishes an element: each script event replaces the previous one. Audio for it follows in `audio` events, in playing order; an element's say clip always comes after a script event in which its say is written.
  */
 export interface ScriptEvent {
   event: "script";
@@ -271,6 +271,39 @@ export interface DoneEvent {
   request_id: string;
   total_ms: number;
   total_cost_cny: number;
+  /**
+   * When the request's milestones were reached. Optional, for the trace panel and benchmarks: never needed to show the answer.
+   */
+  timings?: Timings | null;
+}
+/**
+ * Milliseconds from the start of the request to each milestone; null when it was not reached (a cache hit sends no spec_partial, a silent run no audio).
+ */
+export interface Timings {
+  /**
+   * The routed event.
+   */
+  routed_ms?: number | null;
+  /**
+   * The first spec_partial event.
+   */
+  first_partial_ms?: number | null;
+  /**
+   * The spec_final event.
+   */
+  spec_final_ms?: number | null;
+  /**
+   * The first script event in which an element's explanation (say) is written.
+   */
+  first_script_ms?: number | null;
+  /**
+   * The first audio event.
+   */
+  first_audio_ms?: number | null;
+  /**
+   * The done event.
+   */
+  done_ms?: number | null;
 }
 export interface ErrorEvent {
   event: "error";

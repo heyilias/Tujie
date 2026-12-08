@@ -1,9 +1,18 @@
 from __future__ import annotations
 
+import asyncio
+import time
+
 import pytest
 
 from tujie_agent.adapters.models import FakeModelClient
-from tujie_agent.gateway import CostingClient, FallbackChain, ModelGateway, RetryingClient
+from tujie_agent.gateway import (
+    CostingClient,
+    FallbackChain,
+    ModelGateway,
+    RetryingClient,
+    TimeoutClient,
+)
 from tujie_agent.pipeline.errors import ModelTimeoutError, ModelUnavailableError
 from tujie_agent.ports.models import Message
 
@@ -42,3 +51,58 @@ async def test_all_providers_down() -> None:
 async def test_unknown_role() -> None:
     with pytest.raises(ModelUnavailableError):
         await ModelGateway({}, {}).complete("vision", HELLO, json_output=False)
+
+
+class _Buffered:
+    """A proxy that buffers the whole reply: the first text comes only after `delay_s`."""
+
+    def __init__(self, model: str, delay_s: float) -> None:
+        self.model = model
+        self._delay_s = delay_s
+
+    async def complete(self, messages, *, json_output, timeout_s):  # type: ignore[no-untyped-def]
+        raise AssertionError("not used")
+
+    async def stream(self, messages, *, timeout_s):  # type: ignore[no-untyped-def]
+        await asyncio.sleep(self._delay_s)
+        yield "late"
+
+
+async def _ignore(_text: str) -> None:
+    pass
+
+
+async def test_a_stream_with_no_first_token_in_time_moves_to_the_next_model() -> None:
+    chain = FallbackChain(
+        [
+            TimeoutClient(_Buffered("buffered", 5), first_token_s=0.05),
+            TimeoutClient(FakeModelClient("streaming", ["hi there"]), first_token_s=0.05),
+        ]
+    )
+    gateway = ModelGateway({"filler": chain}, {"filler": 8}, {"filler": 25})
+    started = time.perf_counter()
+    result = await gateway.stream("filler", HELLO, on_text=_ignore)
+    assert time.perf_counter() - started < 2
+    assert result.text == "hi there"
+    assert result.attempts == ["buffered: model_timeout", "streaming: ok"]
+
+
+async def test_the_first_token_limit_does_not_cut_a_stream_that_has_started() -> None:
+    client = TimeoutClient(_Buffered("slow", 0.1), first_token_s=5)
+    assert [item async for item in client.stream(HELLO, timeout_s=5)] == ["late"]
+    started = TimeoutClient(FakeModelClient("fast", ["x" * 64]), first_token_s=0.05)
+    assert len([item async for item in started.stream(HELLO, timeout_s=5)]) == 5  # 4 + usage
+
+
+async def test_a_timeout_is_not_retried_when_retry_timeouts_is_off() -> None:
+    slow = FakeModelClient("slow", [ModelTimeoutError("slow"), "never used"])
+    with pytest.raises(ModelTimeoutError):
+        await RetryingClient(slow, retry_timeouts=False).complete(
+            HELLO, json_output=False, timeout_s=1
+        )
+    assert len(slow.calls) == 1
+    flaky = FakeModelClient("flaky", [ModelUnavailableError("502"), "ok"])
+    result = await RetryingClient(flaky, retry_timeouts=False).complete(
+        HELLO, json_output=False, timeout_s=1
+    )
+    assert result.text == "ok"

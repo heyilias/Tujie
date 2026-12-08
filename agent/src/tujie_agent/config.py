@@ -71,6 +71,15 @@ class Limits(_Strict):
     repair_budget_s: float = Field(20.0, gt=0)
 
 
+class RoutingSettings(_Strict):
+    skip_router_for: list[Literal["table", "code", "formula"]] = ["table", "code", "formula"]
+    """A selection that is mostly one region of these kinds, with no question, gets the kind's
+    visual type without a router call (one model round trip less). [] always asks the router."""
+    router_budget_s: float = Field(6.0, gt=0)
+    """The router role as a whole (retries and fallbacks included) gets this long; then the
+    region kind's default type is used, so the drawing never waits on a slow router."""
+
+
 class OcrSettings(_Strict):
     engine: Literal["windows", "paddle", "none"] = "windows"
     """windows: built-in Windows OCR (fast, no layout model). paddle: PaddleOCR + PP-DocLayout
@@ -141,11 +150,15 @@ class Settings(_Strict):
     default_language: Literal["zh", "en"] = "zh"
     grounding: GroundingSettings = GroundingSettings()
     limits: Limits = Limits()
+    routing: RoutingSettings = RoutingSettings()
     ocr: OcrSettings = OcrSettings()
     voice: VoiceSettings = VoiceSettings()
     storage: StorageSettings = StorageSettings()
     timeouts_s: dict[Role, float]
     stream_timeouts_s: dict[Role, float] = {}
+    first_token_timeouts_s: dict[Role, float] = {}
+    """A stream whose first text takes longer than this moves on to the next model of the chain
+    (a proxy that buffers the whole reply would otherwise hold the role until it finishes)."""
     providers: dict[str, ProviderSettings]
     models: str | None = None
     """Name of the entry in `model_sets` that serves the roles (env TUJIE_MODELS overrides)."""

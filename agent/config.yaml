@@ -39,6 +39,12 @@ limits:
   source_chars: 1500
   repair_budget_s: 20 # no repair call this late into a request; the fallback card instead
 
+# Speed: a selection that is mostly one table / code / formula region, with no question, is
+# routed by its kind (no router call, ~2 s saved). [] always asks the router.
+routing:
+  skip_router_for: [table, code, formula]
+  router_budget_s: 6 # the whole router role, retries and fallbacks included; then the kind's type
+
 timeouts_s:
   router: 3
   filler: 8 # one repair call (not streamed)
@@ -49,6 +55,13 @@ timeouts_s:
 stream_timeouts_s:
   filler: 25
   narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
+
+# A stream that sends no text for this long moves on to the next model of the chain: a proxy
+# that buffers the whole reply (first token = last, 5-12 s on OpenDev) must not hold the role.
+# Streamed first tokens measured ~2.1 s (3.1 s with an image) on claude-sonnet-4-6.
+first_token_timeouts_s:
+  filler: 8 # the filler's prompt is the longest (rules + worked examples)
+  narrator: 6
 
 ocr:
   # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).

@@ -4,16 +4,25 @@ Runs after publish. For each element, in drawing order:
 
 - `read`: the element's source words, taken from its grounding (the words OCR found on screen)
   or from its anchor; never from a model, so what is read aloud is what is on screen;
-- `say` and `note`: written by the narrator model in one call, length-checked here.
+- `say` and `note`: written by the narrator model in one streamed call, length-checked here.
+
+Speed: the reads need no model, so a first `script` event goes out at once with them (say and
+note empty) and `narrate` starts speaking the source words while the narrator writes. The
+narrator streams in the background (ctx.background); each element is parsed out of the stream
+as soon as the next one starts, put in ctx.script_feed for `narrate`, and the whole script is
+sent again (each `script` event replaces the previous one).
 
 If the model fails, or skips an element, that element gets a script built from its label, so
 the glass and the voice always have something to show. Without a gateway (the offline fixture
-profile) every element gets that labelled script.
+profile) every element gets that labelled script, in one `script` event.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import Awaitable, Callable
+from typing import Any
 
 from tujie_agent.contracts import (
     CellAnchor,
@@ -31,7 +40,8 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import TuJieError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.prompts import PromptLibrary
-from tujie_agent.pipeline.spec_json import extract_object
+from tujie_agent.pipeline.script_feed import ScriptFeed
+from tujie_agent.pipeline.spec_json import extract_object, parse_partial
 from tujie_agent.pipeline.steps.narrate import body_order
 from tujie_agent.pipeline.words import is_cjk, join_words
 from tujie_agent.ports.models import Message
@@ -111,38 +121,76 @@ class ScriptStep:
         reads = {e.id: read_text(e, grounding.get(e.id)) for e in order}
         source_language = detect_language(ctx.source.text if ctx.source else "", spec.language)
 
-        written = await self._write(ctx, spec, order, reads)
-        segments: list[ScriptSegment] = []
-        for element in order:
+        def segment(element: Element, say: str, note: str) -> ScriptSegment:
             read = reads[element.id]
             words = grounding[element.id].words if element.id in grounding else None
-            say, note = written.get(element.id, (element.label, element.label))
-            segments.append(
-                ScriptSegment(
-                    element_id=element.id,
-                    read=read,
-                    read_language=source_language if read else None,
-                    say=short_say(drop_repeat(say, read)) or short_say(note) or element.label,
-                    note=short_note(note) or short_note(element.label),
-                    words=list(words or []) if read else [],
+            return ScriptSegment(
+                element_id=element.id,
+                read=read,
+                read_language=source_language if read else None,
+                say=say,
+                note=note,
+                words=list(words or []) if read else [],
+            )
+
+        def finished(element: Element, say: str, note: str) -> ScriptSegment:
+            read = reads[element.id]
+            return segment(
+                element,
+                short_say(drop_repeat(say, read)) or short_say(note) or element.label,
+                short_note(note) or short_note(element.label),
+            )
+
+        async def publish(segments: list[ScriptSegment]) -> None:
+            ctx.script = list(segments)
+            await bus.publish(
+                ScriptEvent(
+                    event="script",
+                    request_id=ctx.request_id,
+                    language=spec.language,
+                    segments=list(segments),
                 )
             )
-        ctx.script = segments
-        await bus.publish(
-            ScriptEvent(
-                event="script",
-                request_id=ctx.request_id,
-                language=spec.language,
-                segments=segments,
-            )
-        )
 
-    async def _write(
-        self, ctx: RequestContext, spec: Spec, order: list[Element], reads: dict[str, str]
-    ) -> dict[str, tuple[str, str]]:
-        """(say, note) by element id from the narrator model; {} if there is none or it fails."""
         if self._gateway is None or self._prompts is None:
-            return {}
+            await publish([finished(e, e.label, e.label) for e in order])
+            return
+
+        feed = ScriptFeed([segment(e, "", "") for e in order])
+        ctx.script_feed = feed
+        await publish(feed.segments)  # the source words to read, before any model call
+
+        async def land(element_id: str, say: str, note: str) -> None:
+            if feed.is_written(element_id):
+                return
+            feed.write(finished(by_id[element_id], say, note))
+            await publish(feed.segments)
+
+        async def label_the_rest() -> None:
+            missing = [e for e in order if not feed.is_written(e.id)]
+            for element in missing:
+                feed.write(finished(element, element.label, element.label))
+            if missing:
+                await publish(feed.segments)
+
+        ctx.background.append(
+            asyncio.create_task(self._stream(ctx, spec, order, reads, land, label_the_rest))
+        )
+        ctx.notes.append("narrator streams in the background; the voice starts with the source")
+
+    async def _stream(
+        self,
+        ctx: RequestContext,
+        spec: Spec,
+        order: list[Element],
+        reads: dict[str, str],
+        land: Callable[[str, str, str], Awaitable[None]],
+        label_the_rest: Callable[[], Awaitable[None]],
+    ) -> None:
+        """Streams the narrator and lands each element as soon as it is complete. Never raises:
+        whatever the model did not write gets its label, so `narrate` never waits forever."""
+        assert self._gateway is not None and self._prompts is not None
+        known = {e.id for e in order}
         payload = {
             "language": spec.language,
             "title": spec.title,
@@ -155,20 +203,47 @@ class ScriptStep:
             Message(role="system", content=self._prompts.text("script.v1.md")),
             Message(role="user", content=json.dumps(payload, ensure_ascii=False)),
         ]
+        buffer: list[str] = []
+
+        async def on_text(chunk: str) -> None:
+            buffer.append(chunk)
+            if "{" not in chunk:
+                return  # an element is complete only once the next one opens
+            items = _segments(parse_partial("".join(buffer)))
+            for element_id, say, note in _valid(items[:-1], known):
+                await land(element_id, say, note)
+
         try:
-            # Streamed so the whole script gets the narrator's stream time limit (one call
-            # writes every element's lines), not the short limit of one narration sentence.
-            completion = await self._gateway.stream("narrator", messages, on_text=_ignore)
+            # Streamed: the whole script gets the narrator's stream time limit.
+            completion = await self._gateway.stream("narrator", messages, on_text=on_text)
+            ctx.record(completion)
+            for element_id, (say, note) in parse_script(completion.text, known).items():
+                await land(element_id, say, note)
         except Exception as error:
             code = error.code if isinstance(error, TuJieError) else type(error).__name__
             ctx.notes.append(f"script model failed ({code}); labels are used")
-            return {}
-        ctx.record(completion)
-        return parse_script(completion.text, {e.id for e in order})
+        finally:
+            await label_the_rest()
 
 
-async def _ignore(_text: str) -> None:
-    """The script is used whole, once it has arrived."""
+def _segments(partial: dict[str, Any] | None) -> list[Any]:
+    raw = partial.get("segments") if partial else None
+    return raw if isinstance(raw, list) else []
+
+
+def _valid(items: list[Any], known: set[str]) -> list[tuple[str, str, str]]:
+    """(element_id, say, note) of the usable items: a known element, something to say."""
+    out: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+        element_id = str(item.get("element_id", ""))
+        say, note = str(item.get("say", "")).strip(), str(item.get("note", "")).strip()
+        if element_id in known and element_id not in seen and say:
+            seen.add(element_id)
+            out.append((element_id, say, note))
+    return out
 
 
 def parse_script(text: str, known: set[str]) -> dict[str, tuple[str, str]]:
@@ -176,12 +251,5 @@ def parse_script(text: str, known: set[str]) -> dict[str, tuple[str, str]]:
         raw = extract_object(text).get("segments", [])
     except (ValueError, json.JSONDecodeError):
         return {}
-    out: dict[str, tuple[str, str]] = {}
-    for item in raw if isinstance(raw, list) else []:
-        if not isinstance(item, dict):
-            continue
-        element_id = str(item.get("element_id", ""))
-        say, note = str(item.get("say", "")).strip(), str(item.get("note", "")).strip()
-        if element_id in known and element_id not in out and say:
-            out[element_id] = (say, note)
-    return out
+    items = raw if isinstance(raw, list) else []
+    return {element_id: (say, note) for element_id, say, note in _valid(items, known)}

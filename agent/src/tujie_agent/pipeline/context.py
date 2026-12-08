@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from dataclasses import dataclass, field
 
@@ -13,6 +14,7 @@ from tujie_agent.contracts import (
     Spec,
     VisualTypeName,
 )
+from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.ports.models import Completion
 from tujie_agent.ports.ocr import OcrLine
 
@@ -52,6 +54,10 @@ class RequestContext:
     grounding: list[GroundingResult] = field(default_factory=list)
     script: list[ScriptSegment] = field(default_factory=list)
     """The narration script (read, say, note per element), written after publish."""
+    script_feed: ScriptFeed | None = None
+    """The script while the narrator streams it: `narrate` speaks each part as it is ready."""
+    background: list[asyncio.Task[None]] = field(default_factory=list)
+    """Work a step started and left running (the streamed script); awaited before `done`."""
     problems: list[str] = field(default_factory=list)
     """What `check` found wrong with the spec; `repair` tries to fix it, `publish` refuses it."""
     repaired: bool = False

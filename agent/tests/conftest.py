@@ -88,6 +88,16 @@ def offline_container(
     return container, clients
 
 
+def squash(names: Sequence[str], drop: Sequence[str] = ("trace",)) -> list[str]:
+    """Event names without `drop`, a re-sent script counted once: the script goes out first with
+    the source words only, then again each time the narrator finishes an element."""
+    out: list[str] = []
+    for name in names:
+        if name not in drop and not (name == "script" and out and out[-1] == "script"):
+            out.append(name)
+    return out
+
+
 def role_model(settings: Settings, role: Role, index: int = 0) -> str:
     return settings.roles[role][index].model
 

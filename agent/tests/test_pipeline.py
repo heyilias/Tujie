@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from tests.conftest import FIXTURES, offline_container, read_json
+from tests.conftest import FIXTURES, offline_container, read_json, squash
 from tujie_agent.anchors import build_anchor_registry
 from tujie_agent.config import Settings
 from tujie_agent.contracts import (
@@ -45,7 +45,7 @@ async def test_fixture_profile_emits_routed_spec_done(
     settings: Settings, attention_request: ExplainRequest
 ) -> None:
     recorder = await _run(settings, attention_request)
-    assert [name for name in recorder.names if name != "trace"] == [
+    assert squash(recorder.names) == [
         "routed",
         "spec_final",
         "script",

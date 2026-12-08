@@ -13,10 +13,15 @@ PriceTable = Mapping[str, tuple[float, float]]
 
 
 class TimeoutClient:
-    """Turns a slow call into ModelTimeoutError."""
+    """Turns a slow call into ModelTimeoutError.
 
-    def __init__(self, inner: ModelClient) -> None:
+    `first_token_s`: a stream that sends no text for this long fails at once, so the fallback
+    chain moves on (a proxy that buffers a whole reply sends its first token only at the end).
+    """
+
+    def __init__(self, inner: ModelClient, first_token_s: float | None = None) -> None:
         self._inner = inner
+        self._first_token_s = first_token_s
 
     @property
     def model(self) -> str:
@@ -37,27 +42,42 @@ class TimeoutClient:
         self, messages: list[Message], *, timeout_s: float
     ) -> AsyncIterator[StreamItem]:
         """The whole stream, not each chunk, must finish within `timeout_s`."""
-        deadline = time.perf_counter() + timeout_s
+        started = time.perf_counter()
+        deadline = started + timeout_s
+        first_deadline = started + (self._first_token_s or timeout_s)
+        texted = False
         items = aiter(self._inner.stream(messages, timeout_s=timeout_s))
         while True:
-            remaining = deadline - time.perf_counter()
+            limit = deadline if texted else min(deadline, first_deadline)
             try:
-                item = await asyncio.wait_for(anext(items), timeout=max(remaining, 0.001))
+                item = await asyncio.wait_for(
+                    anext(items), timeout=max(limit - time.perf_counter(), 0.001)
+                )
             except StopAsyncIteration:
                 return
             except TimeoutError as error:
+                if not texted and limit < deadline:
+                    raise ModelTimeoutError(
+                        f"{self.model} sent no text within {self._first_token_s}s"
+                    ) from error
                 raise ModelTimeoutError(
                     f"{self.model} streamed longer than {timeout_s}s"
                 ) from error
+            texted = texted or isinstance(item, str)
             yield item
 
 
 class RetryingClient:
-    """Retries a failed call `retries` more times before giving up."""
+    """Retries a failed call `retries` more times before giving up.
 
-    def __init__(self, inner: ModelClient, retries: int = 1) -> None:
+    With `retry_timeouts=False` only an unavailable model is retried: a model that just timed
+    out is likely to be slow again, and the next one in the chain is a faster bet.
+    """
+
+    def __init__(self, inner: ModelClient, retries: int = 1, retry_timeouts: bool = True) -> None:
         self._inner = inner
         self._retries = retries
+        self._retry_timeouts = retry_timeouts
 
     @property
     def model(self) -> str:
@@ -72,7 +92,11 @@ class RetryingClient:
                 return await self._inner.complete(
                     messages, json_output=json_output, timeout_s=timeout_s
                 )
-            except (ModelTimeoutError, ModelUnavailableError) as error:
+            except ModelTimeoutError as error:
+                if not self._retry_timeouts:
+                    raise
+                last = error
+            except ModelUnavailableError as error:
                 last = error
         assert last is not None
         raise last

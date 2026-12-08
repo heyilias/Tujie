@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import json
+from collections.abc import Collection
 from typing import Any, get_args
 
 from tujie_agent.contracts import (
@@ -33,6 +35,8 @@ DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
     "figure": "text_card",
 }
 VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
+# Text around the main region (a caption, a label) that still leaves the choice obvious.
+OBVIOUS_EXTRA_CHARS = 120
 
 
 def answer_language(ctx: RequestContext) -> Language:
@@ -59,8 +63,33 @@ def main_region(source: Source, wanted: str | None) -> str | None:
     return None
 
 
+def _question(ctx: RequestContext) -> str:
+    return ((ctx.followup.question if ctx.followup else ctx.request.question) or "").strip()
+
+
+def obvious_kind(
+    ctx: RequestContext, source: Source, region_id: str | None, kinds: Collection[str]
+) -> RegionKind | None:
+    """The main region's kind when it alone decides the type: it is one of `kinds` (table, code,
+    formula), there is no question, and the rest of the selection is at most a caption."""
+    main = next((r for r in source.regions if r.id == region_id), None)
+    if main is None or main.kind not in kinds or _question(ctx):
+        return None
+    rest = sum(
+        len(r.text or "")
+        for r in source.regions
+        if r.id != main.id and r.kind != "figure" and r.supported is not False
+    )
+    return main.kind if rest <= max(OBVIOUS_EXTRA_CHARS, len(main.text or "") // 2) else None
+
+
 class RouteStep:
     """Small model: picks the visual type and difficulty. Language follows fixed rules.
+
+    No router call when the answer is obvious: a selection that is mostly one table, code or
+    formula region (config `routing.skip_router_for`) with no question gets that kind's type.
+    Text always goes to the router. The router role as a whole gets `router_budget_s`, then the
+    kind's type is used: `routed` (the app's first sign of progress) never waits long.
 
     Follow-ups: Example and language switch keep the previous type (no router call); a question
     re-routes with the previous spec as context.
@@ -76,6 +105,8 @@ class RouteStep:
         enabled: frozenset[str],
         glossary: GlossaryRepo,
         max_chars: int,
+        skip_router_for: Collection[str] = (),
+        router_budget_s: float | None = None,
     ) -> None:
         self._gateway = gateway
         self._prompts = prompts
@@ -83,6 +114,8 @@ class RouteStep:
         self._enabled = enabled
         self._glossary = glossary
         self._max_chars = max_chars
+        self._skip_kinds = frozenset(skip_router_for)
+        self._budget_s = router_budget_s
 
     def _allowed(self, visual_type: str, kind: RegionKind) -> bool:
         return (
@@ -109,6 +142,7 @@ class RouteStep:
 
         followup = ctx.followup
         previous = ctx.previous_spec
+        obvious = obvious_kind(ctx, source, region_id, self._skip_kinds)
         if previous is not None and followup is not None and followup.kind != "question":
             ctx.route = Route(
                 visual_type=previous.type,
@@ -116,6 +150,14 @@ class RouteStep:
                 main_region=region_id,
                 reason=f"follow-up: {followup.kind}",
             )
+        elif obvious is not None and self._allowed(DEFAULT_TYPE[obvious], obvious):
+            ctx.route = Route(
+                visual_type=DEFAULT_TYPE[obvious],
+                language=language,
+                main_region=region_id,
+                reason=f"{obvious} region, no question",
+            )
+            ctx.notes.append(f"no router call: a {obvious} region")
         else:
             ctx.route = await self._ask_router(ctx, source, language, region_id, kind)
 
@@ -155,9 +197,16 @@ class RouteStep:
             Message(role="user", content=json.dumps(payload, ensure_ascii=False)),
         ]
         try:
-            completion = await self._gateway.complete("router", messages, json_output=True)
-        except (ModelTimeoutError, ModelUnavailableError) as error:
-            ctx.notes.append(f"router unavailable ({error.code}); type from the region kind")
+            completion = await asyncio.wait_for(
+                self._gateway.complete("router", messages, json_output=True), self._budget_s
+            )
+        except (ModelTimeoutError, ModelUnavailableError, TimeoutError) as error:
+            code = (
+                error.code
+                if isinstance(error, ModelTimeoutError | ModelUnavailableError)
+                else (f"over the {self._budget_s:g} s budget")
+            )
+            ctx.notes.append(f"router unavailable ({code}); type from the region kind")
             return Route(
                 visual_type=self._default(kind),
                 language=language,

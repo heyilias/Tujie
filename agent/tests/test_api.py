@@ -7,7 +7,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from tests.conftest import FIXTURES, offline_container
+from tests.conftest import FIXTURES, offline_container, squash
 from tujie_agent.adapters.voice import FakeAsr
 from tujie_agent.api import create_app
 from tujie_agent.config import Settings
@@ -54,7 +54,7 @@ def _spec_final(events: list[dict[str, Any]]) -> SpecFinalEvent:
 
 
 def _names(events: list[dict[str, Any]]) -> list[str]:
-    return [e["event"] for e in events if e["event"] != "trace"]
+    return squash([e["event"] for e in events])
 
 
 def test_health(settings: Settings) -> None:

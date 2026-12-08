@@ -128,7 +128,7 @@
       "title": "ScriptEvent",
       "type": "object",
       "additionalProperties": false,
-      "description": "The narration script, sent once after spec_final, in drawing order. Audio for it follows in `audio` events.",
+      "description": "The narration script, in drawing order. Sent right after spec_final with each element's source words to read (say and note still empty), then again, whole, each time the narrator finishes an element: each script event replaces the previous one. Audio for it follows in `audio` events, in playing order; an element's say clip always comes after a script event in which its say is written.",
       "required": [
         "event",
         "request_id",
@@ -438,6 +438,80 @@
         "total_cost_cny": {
           "type": "number",
           "minimum": 0
+        },
+        "timings": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Timings"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "When the request's milestones were reached. Optional, for the trace panel and benchmarks: never needed to show the answer."
+        }
+      }
+    },
+    "Timings": {
+      "title": "Timings",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Milliseconds from the start of the request to each milestone; null when it was not reached (a cache hit sends no spec_partial, a silent run no audio).",
+      "properties": {
+        "routed_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The routed event."
+        },
+        "first_partial_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The first spec_partial event."
+        },
+        "spec_final_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The spec_final event."
+        },
+        "first_script_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The first script event in which an element's explanation (say) is written."
+        },
+        "first_audio_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The first audio event."
+        },
+        "done_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The done event."
         }
       }
     },
