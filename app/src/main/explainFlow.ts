@@ -28,6 +28,13 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** The frozen screen for the frosted glass: JPEG is plenty under a 26 px blur, and fast to send. */
 const BACKDROP_JPEG_QUALITY = 82;
+/** The blurred backdrop's width at most (px): it is blurred 26 px, so detail is wasted on it. */
+const BACKDROP_MAX_WIDTH = 1280;
+
+function backdropOf(screenshot: Electron.NativeImage): Electron.NativeImage {
+  const { width } = screenshot.getSize();
+  return width > BACKDROP_MAX_WIDTH ? screenshot.resize({ width: BACKDROP_MAX_WIDTH, quality: "good" }) : screenshot;
+}
 
 export class ExplainFlow {
   private busy = false;
@@ -69,6 +76,7 @@ export class ExplainFlow {
       if (panelWasVisible) panel.show();
       return;
     }
+    const selectedAt = Date.now();
 
     const crop = cropSelection(screenshot, rect, display);
     const cropPngBase64 = crop.toPNG().toString("base64");
@@ -83,13 +91,16 @@ export class ExplainFlow {
       bounds,
       display: displayMapOf(display),
       backdrop: {
-        blur: { url: `data:image/jpeg;base64,${screenshot.toJPEG(BACKDROP_JPEG_QUALITY).toString("base64")}`, box: wholeDisplay },
+        // Blurred under the glass anyway: fewer pixels encode several times faster, and the
+        // board must open within ~100 ms of the box being drawn.
+        blur: { url: `data:image/jpeg;base64,${backdropOf(screenshot).toJPEG(BACKDROP_JPEG_QUALITY).toString("base64")}`, box: wholeDisplay },
         sharp: { url: `data:image/png;base64,${cropPngBase64}`, box: screenRect },
         paper: "#ffffff",
       },
       selection: screenRect,
       demo: false,
     });
+    console.log("[board] placed", JSON.stringify({ selection: onScreen, bounds, scale: display.scaleFactor, afterMs: Date.now() - selectedAt }));
     panel.webContents.send(Channels.selectionCaptured, selection);
     // The panel is optional: it comes back only if the user had it out, beside the board.
     if (panelWasVisible) {
