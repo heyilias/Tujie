@@ -143,13 +143,15 @@ async def test_the_claude_filler_sees_the_figure_and_box_anchors_light_it_up(
     claude_settings: Settings,
 ) -> None:
     claude = claude_settings.roles["filler"][0].model
-    # One Claude model serves the router, the filler and the script writer, in that order.
-    replies = {claude: [ROUTE_FIGURE, FIGURE_SPEC, SCRIPT]}
+    # One Claude model serves the filler and the script writer, in that order: a figure goes
+    # straight to the filler, which chooses its type (no router call).
+    replies = {claude: [FIGURE_SPEC, SCRIPT]}
     container, clients = offline_container(claude_settings, replies, _figure_adapters())
     recorder, ctx = await _run(container, _figure_request())
 
-    route_call, fill_call, script_call = clients[claude].calls
-    assert all(m.image_png_base64 is None for m in route_call + script_call)
+    fill_call, script_call = clients[claude].calls
+    assert all(m.image_png_base64 is None for m in script_call)
+    assert "Choosing the visual type yourself" in fill_call[0].content
     user = fill_call[-1]
     assert user.image_png_base64 == CROP
     assert "640 x 480 pixels" in user.content

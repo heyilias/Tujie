@@ -21,8 +21,15 @@ from tujie_agent.pipeline.spec_json import (
 from tujie_agent.ports.models import Message
 from tujie_agent.registry import Registry
 
-# The type a text selection most often gets: the chooser's one worked example is of the first.
-LIKELY_TYPES: tuple[VisualTypeName, ...] = ("flow", "concept_map", "comparison", "text_card")
+# The type a selection most often gets: the chooser's one worked example is of the first that
+# is a choice (a figure's choices hold `figure`, a text's never do).
+LIKELY_TYPES: tuple[VisualTypeName, ...] = (
+    "figure",
+    "flow",
+    "concept_map",
+    "comparison",
+    "text_card",
+)
 EXAMPLES_LINE = "Worked examples from `contracts/fixtures` are appended below."
 
 LANGUAGE_NAMES = {"zh": "Simplified Chinese (简体中文)", "en": "English"}
