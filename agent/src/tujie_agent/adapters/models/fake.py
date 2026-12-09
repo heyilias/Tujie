@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Sequence
 
 from tujie_agent.pipeline.errors import TuJieError
@@ -45,4 +46,5 @@ class FakeModelClient:
         text = self._next()
         for start in range(0, len(text), 16):
             yield text[start : start + 16]
+            await asyncio.sleep(0)  # like a network stream, let other work run between chunks
         yield Usage(*self._tokens)

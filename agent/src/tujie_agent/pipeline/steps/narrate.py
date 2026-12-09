@@ -9,11 +9,20 @@ from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from typing import Literal
 
-from tujie_agent.contracts import AudioEvent, Language, ScriptSegment, Spec, WordMark
+from tujie_agent.contracts import (
+    AudioEvent,
+    Language,
+    ScriptSegment,
+    Spec,
+    SpecPartialEvent,
+    StreamEvent,
+    WordMark,
+)
 from tujie_agent.gateway import ModelGateway
+from tujie_agent.language import detect_language
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import TuJieError
-from tujie_agent.pipeline.events import EventBus
+from tujie_agent.pipeline.events import EventBus, Subscriber
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.pipeline.spec_json import extract_object
@@ -24,6 +33,14 @@ from tujie_agent.ports.voice import SpeechClip, SpokenWord, TtsEngine
 
 MAX_SEGMENT_CHARS = 200
 TTS_CONCURRENCY = 3
+EARLY_READS = 2
+"""Source words of the first elements spoken while the filler still writes: the first clip is
+ready when the drawing is, even with a voice that takes seconds to answer."""
+
+
+def clip_key(text: str, language: str) -> tuple[str, str]:
+    """Two texts that differ only in case, spacing or punctuation speak the same words."""
+    return "".join(ch for ch in text.lower() if ch.isalnum()), language
 
 
 @dataclass(frozen=True)
@@ -187,6 +204,43 @@ class NarrateStep:
         self._audio = audio
         self._tts_price = tts_cny_per_10k_chars
 
+    def observe(self, ctx: RequestContext) -> Subscriber | None:
+        """Watches the filler's partial specs and starts speaking the quotes of the first
+        EARLY_READS source elements at once (their `read` clips), before `spec_final`."""
+        tts = self._tts
+        if tts is None:
+            return None
+        started: set[str] = set()
+
+        async def watch(event: StreamEvent) -> None:
+            if not isinstance(event, SpecPartialEvent) or ctx.source is None:
+                return
+            if len(started) >= EARLY_READS:
+                return
+            elements = event.spec.get("elements")
+            if not isinstance(elements, list):
+                return
+            # The last element may still be being written, unless the body has begun.
+            complete = elements if "body" in event.spec else elements[:-1]
+            fallback: Language = ctx.route.language if ctx.route else ctx.default_language
+            language = detect_language(ctx.source.text, fallback)
+            for element in complete[:EARLY_READS]:
+                if not isinstance(element, dict) or element.get("kind") != "source":
+                    continue
+                anchor = element.get("anchor")
+                quote = anchor.get("quote") if isinstance(anchor, dict) else None
+                element_id = str(element.get("id", ""))
+                if not isinstance(quote, str) or not quote.strip() or element_id in started:
+                    continue
+                if len(quote) > MAX_SEGMENT_CHARS:
+                    continue
+                started.add(element_id)
+                key = clip_key(quote, language)
+                if key not in ctx.early_clips:
+                    ctx.early_clips[key] = asyncio.create_task(tts.synthesize(quote, language))
+
+        return watch
+
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         spec = ctx.spec
         if spec is None:
@@ -239,15 +293,23 @@ class NarrateStep:
             segment = await get()
             if segment is None:
                 return None
+            spoken_in = segment.language or language
+            early = ctx.early_clips.pop(clip_key(segment.text, spoken_in), None)
+            if early is not None:
+                try:
+                    return segment, await early  # started while the filler was writing
+                except (TuJieError, asyncio.CancelledError):
+                    pass  # speak it again below
             async with limit.slot(priority):
                 try:
-                    clip = await tts.synthesize(segment.text, segment.language or language)
+                    clip = await tts.synthesize(segment.text, spoken_in)
                 except TuJieError as error:
                     return segment, error
                 return segment, clip
 
         tasks = [asyncio.create_task(speak(priority, get)) for priority, get in clips]
         spoken = failures = 0
+        engines: dict[str, int] = {}
         try:
             for task in tasks:  # in narration order: the app plays clips as they arrive
                 result = await task
@@ -258,6 +320,7 @@ class NarrateStep:
                 if isinstance(clip, TuJieError):
                     failures += 1
                     continue
+                engines[clip.engine or "voice"] = engines.get(clip.engine or "voice", 0) + 1
                 ctx.cost_cny += len(segment.text) * self._tts_price / 10_000
                 audio_id = self._audio.put(clip.audio, clip.mime_type)
                 await bus.publish(
@@ -274,6 +337,8 @@ class NarrateStep:
         finally:
             for task in tasks:
                 task.cancel()
+        if engines:
+            ctx.notes.append("voice: " + ", ".join(f"{n} x{c}" for n, c in engines.items()))
         if failures:
             ctx.notes.append(f"TTS failed for {failures} of {spoken} segments")
 

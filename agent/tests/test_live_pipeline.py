@@ -3,6 +3,7 @@ narrate → remember) with fake models, fake OCR and fake TTS: no network, no ke
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import time
@@ -84,6 +85,40 @@ def _request(text: str = ATTENTION_TEXT, **fields: Any) -> ExplainRequest:
     return ExplainRequest(screen_rect=[100, 200, 900, 400], clipboard_text=text, **fields)
 
 
+class _SlowVoice(FakeTts):
+    """A voice that takes `delay_s` a clip, and notes how many events were out when asked."""
+
+    def __init__(self, recorder: EventRecorder, delay_s: float) -> None:
+        super().__init__()
+        self.recorder, self.delay_s, self.asked_at = recorder, delay_s, []  # type: ignore[var-annotated]
+
+    async def synthesize(self, text: str, language: Any) -> Any:
+        self.asked_at.append(list(self.recorder.names))
+        await asyncio.sleep(self.delay_s)
+        return await super().synthesize(text, language)
+
+
+async def test_the_first_clip_is_spoken_while_the_filler_writes(live_settings: Settings) -> None:
+    bus, recorder = EventBus(), EventRecorder()
+    bus.subscribe(recorder)
+    voice = _SlowVoice(recorder, delay_s=0.3)
+    replies = _replies(live_settings, router=[ROUTE_FLOW, SCRIPT], filler=[ATTENTION_SPEC])
+    container, _ = offline_container(live_settings, replies, Adapters(tts=voice))
+    ctx = RequestContext(request_id="early", request=_request())
+    started = time.perf_counter()
+    marks: dict[str, float] = {}
+
+    async def clock(event: Any) -> None:
+        marks.setdefault(event.event, time.perf_counter() - started)
+
+    bus.subscribe(clock)
+    await container.orchestrator.run(ctx, bus)
+    first_two = voice.asked_at[:2]
+    assert all("spec_final" not in names for names in first_two)  # asked before the drawing
+    assert marks["audio"] - marks["spec_final"] < voice.delay_s  # ready when the drawing is
+    assert len(voice.calls) == 8 and not ctx.early_clips
+
+
 async def test_a_selection_is_routed_filled_streamed_checked_narrated_and_remembered(
     live_settings: Settings,
 ) -> None:
@@ -115,10 +150,15 @@ async def test_a_selection_is_routed_filled_streamed_checked_narrated_and_rememb
     assert [e.element_id for e in audio] == ["e1", "e1", "e2", "e2", "e3", "e3", "e4", "e4"]
     clip = container.audio.get(audio[0].url.rsplit("/", 1)[1])
     assert clip is not None and clip[1] == "audio/wav"
+    # The first two elements' source words are spoken while the filler is still writing.
     assert tts.calls[:2] == [
         ("dot product of the query with each key", "en"),
-        ("why step 1 matters", "en"),  # no question: English
+        ("scaling the result by the square root of the key dimension", "en"),
     ]
+    assert ("why step 1 matters", "en") in tts.calls  # no question: English
+    assert len(tts.calls) == 8  # each clip once: the early ones are used, not spoken again
+    narrate_note = next(e.note for e in recorder.events if getattr(e, "step", "") == "narrate")
+    assert "voice: voice x8" in (narrate_note or "")
 
     traces = {e.step: e for e in recorder.events if isinstance(e, TraceEvent)}
     assert traces["fill"].model == role_model(live_settings, "filler")

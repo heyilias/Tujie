@@ -47,6 +47,13 @@ class Orchestrator:
         milestones = Milestones(ctx)
         bus.subscribe(milestones)
         for step in self._steps:
+            # A later step may watch the events of earlier ones (the voice starts on the first
+            # elements while the filler is still writing).
+            observe = getattr(step, "observe", None)
+            watcher = observe(ctx) if callable(observe) else None
+            if watcher is not None:
+                bus.subscribe(watcher)
+        for step in self._steps:
             started = time.perf_counter()
             cost_before, calls_before, notes_before = ctx.cost_cny, len(ctx.calls), len(ctx.notes)
             try:
@@ -94,7 +101,11 @@ class Orchestrator:
 
     @staticmethod
     async def _settle(ctx: RequestContext) -> None:
-        """Waits for work steps left running (they catch their own errors; this is a guard)."""
+        """Waits for work steps left running (they catch their own errors; this is a guard), and
+        stops any early clip nobody used."""
+        for clip in ctx.early_clips.values():
+            clip.cancel()
+        ctx.early_clips.clear()
         for task in ctx.background:
             try:
                 await task
