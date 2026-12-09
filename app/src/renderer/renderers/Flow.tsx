@@ -31,6 +31,7 @@ export function Flow({ spec, body, highlightedId, onHover }: RendererProps<"flow
             labelId={edge.label_id}
             // Above the row of steps: a label wider than the gap must not cover them.
             labelY={from.y - 10}
+            labelWidth={width + gap - 8}
             from={edge.source}
             to={edge.target}
           />

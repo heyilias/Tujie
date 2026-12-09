@@ -141,10 +141,22 @@ function applyStroke(stroke: Stroke, p: number, reduced: boolean): void {
     style.removeProperty("opacity");
     return;
   }
-  const eased = easeStroke(value);
-  // The left edge stays open wide enough for a list item's bullet.
-  style.clipPath = `inset(-8px ${((1 - eased) * 100).toFixed(1)}% -8px -32px)`;
+  style.clipPath = writeOnClip(easeStroke(value));
   style.opacity = value > 0 ? String(Math.min(1, value * 4)) : "0";
+}
+
+/** Room past the text's box that the write-on never cuts: a handwritten face's last letter
+ * (and a list item's bullet, on the left) overhangs the box the browser measures. */
+const OVERHANG = { right: 16, left: 32 };
+
+/**
+ * The clip that writes text on from the left: `eased` 0 shows nothing, 1 the whole text and its
+ * overhang (so a label is never left cut short, even if its last frame falls just before 1).
+ */
+export function writeOnClip(eased: number): string {
+  const hidden = Math.max(0, Math.min(1, 1 - eased));
+  const right = `calc(${(hidden * 100).toFixed(1)}% + ${(hidden * OVERHANG.right - OVERHANG.right).toFixed(1)}px)`;
+  return `inset(-8px ${right} -8px -${OVERHANG.left}px)`;
 }
 
 /**
