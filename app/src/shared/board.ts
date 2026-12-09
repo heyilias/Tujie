@@ -332,7 +332,7 @@ export function dockCard(
   };
   const w = Math.min(want.width, a.r - a.x);
   const h = Math.min(want.height, a.b - a.y);
-  let side: DockSide | undefined = SIDES.find((k) => rooms[k].width >= w && rooms[k].height >= h);
+  let side: (typeof SIDES)[number] | undefined = SIDES.find((k) => rooms[k].width >= w && rooms[k].height >= h);
   if (!side) {
     let best = 0;
     for (const k of SIDES) {
@@ -345,7 +345,7 @@ export function dockCard(
       }
     }
   }
-  if (!side || side === "inside") {
+  if (!side) {
     const width = Math.max(1, Math.min(w, s.r - s.x - edge * 2, a.r - a.x));
     const height = Math.max(1, Math.min(h, s.b - s.y - edge * 2, a.b - a.y));
     const x = clamp(s.r - edge - width, a.x, a.r - width);

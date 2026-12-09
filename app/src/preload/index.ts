@@ -51,6 +51,7 @@ const board: BoardBridge = {
   onContent: (callback) => subscribe<BoardContent>(Channels.boardContent, callback),
   onClock: (callback) => subscribe<BoardClock>(Channels.boardClock, callback),
   intent: (intent) => ipcRenderer.send(Channels.boardIntent, intent),
+  setInteractive: (on) => ipcRenderer.send(Channels.boardHit, on === true),
 };
 
 const overlay: OverlayBridge = {

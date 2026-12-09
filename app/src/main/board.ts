@@ -1,6 +1,7 @@
-// The glass board's window, seen from main: open it over a selection, forward the panel's
-// answer and clock to it, move it with the user, and close it. The window is created once and
-// reused, so the board appears the moment the box is drawn (well inside the Doherty threshold).
+// The board's window, seen from main: open it over the selection's display, forward the panel's
+// answer and clock to it, let clicks through except over its card and pill, and close it (only
+// on its close button or Esc: never on losing focus). The window is created once and reused, so
+// the board appears the moment the box is drawn (well inside the Doherty threshold).
 import { screen, type BrowserWindow, type Rectangle } from "electron";
 import { fitInside, type BoardClock, type BoardContent, type BoardInit, type BoardIntent } from "@shared/board";
 import type { Rect } from "@shared/geometry";
@@ -50,13 +51,14 @@ export class Board {
     this.init = init;
     this.content = null;
     win.setBounds(init.bounds);
+    this.setInteractive(false);
     const send = () => {
       if (!this.init || win.isDestroyed()) return;
       win.webContents.send(Channels.boardInit, this.init);
       if (this.content) win.webContents.send(Channels.boardContent, this.content);
       // Shown without focus: the user's app keeps the keyboard until they touch the board.
       win.showInactive();
-      win.setAlwaysOnTop(true, "floating");
+      win.setAlwaysOnTop(true, "screen-saver");
       // Windows with display scaling: bounds set on a hidden window that last sat on another
       // display are scaled by that display's factor, so the board can open the wrong size or
       // off the selection. Set them again once it is shown, on the display it is now on.
@@ -84,6 +86,17 @@ export class Board {
       this.hooks.onState(true);
     }
     holdEscape("board", () => this.hooks.onClose());
+  }
+
+  private interactive: boolean | null = null;
+
+  /** Clicks go to the board (over its card or pill) or through it to the app beneath. */
+  setInteractive(on: boolean): void {
+    const win = this.win;
+    if (!win || win.isDestroyed() || on === this.interactive) return;
+    this.interactive = on;
+    if (on) win.setIgnoreMouseEvents(false);
+    else win.setIgnoreMouseEvents(true, { forward: true });
   }
 
   /** Hides it (for a screenshot, or when closed); the window is kept for next time. */
@@ -136,6 +149,7 @@ export class Board {
     if (this.win && !this.win.isDestroyed()) return this.win;
     const win = createBoardWindow();
     this.ready = false;
+    this.interactive = false; // created click-through
     win.webContents.once("did-finish-load", () => (this.ready = true));
     // Dragged by its edge: the frozen backdrop slides with it, so the glass stays true. (The
     // display map stays the one the screenshot was taken on: its pixels map through it.)

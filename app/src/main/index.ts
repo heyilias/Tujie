@@ -2,11 +2,10 @@
 // tray and IPC to them. The explain flow itself lives in explainFlow.ts.
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { app, globalShortcut, ipcMain, screen, session, type Rectangle } from "electron";
+import { app, globalShortcut, ipcMain, screen, session } from "electron";
 import { config as loadEnv } from "dotenv";
 import { appConfig } from "@shared/appConfig";
-import { centreBoard, placeBoard, type BoardClock, type BoardContent, type BoardInit, type BoardIntent } from "@shared/board";
-import { placePanel } from "@shared/geometry";
+import type { BoardClock, BoardContent, BoardInit, BoardIntent } from "@shared/board";
 import type { GlassScene } from "@shared/glass";
 import {
   Channels,
@@ -20,7 +19,8 @@ import { Board } from "./board";
 import { listDemos, loadDemo } from "./demo";
 import { closeDemoPage, showDemoPage } from "./demoPage";
 import { shiftRun } from "@shared/demoRun";
-import { ExplainFlow } from "./explainFlow";
+import { ExplainFlow, hotkeyLabel } from "./explainFlow";
+import { prepareSelfTest, runSelfTest, selfTestOptions } from "./selfTest";
 import { exportGlossary } from "./glossaryExport";
 import { Highlighter } from "./highlighter";
 import { registerHotkeys } from "./hotkeys";
@@ -40,8 +40,14 @@ function envPath(): string {
   return join(exeDir, ".env");
 }
 
-const env = envPath();
+// TUJIE_DOTENV points at another .env (a worktree, a self-test run); the file is only read.
+const env = process.env.TUJIE_DOTENV ?? envPath();
 if (existsSync(env)) loadEnv({ path: env });
+
+// The self-test (TUJIE_SELFTEST=<png>) runs in its own profile, so it never meets a running
+// TuJie (the single-instance lock and the settings live in the profile).
+const selfTest = selfTestOptions();
+if (selfTest) prepareSelfTest(selfTest);
 
 function agentInfo(): AgentInfo {
   const token = process.env.TUJIE_TOKEN;
@@ -75,14 +81,17 @@ void app.whenReady().then(() => {
     highlighter.clear();
     closeDemoPage();
   };
-  /** The panel, out beside the board (or wherever it was), or back in. */
+  /** The panel, asked for from the pill: at the top right of the board's work area, or back in. */
   const togglePanel = () => {
     if (panel.isVisible()) return panel.hide();
     const anchor = board.bounds();
     if (anchor) {
       const [width, height] = panel.getSize() as [number, number];
-      panel.setBounds(placePanel(anchor, { width, height }, screen.getDisplayMatching(anchor).workArea));
+      const area = screen.getDisplayMatching(anchor).workArea;
+      panel.setBounds({ x: area.x + area.width - width - 16, y: area.y + 16, width, height });
     }
+    // Over the board (both are topmost; the panel was asked for last).
+    panel.setAlwaysOnTop(true, "screen-saver");
     panel.show();
   };
 
@@ -125,6 +134,9 @@ void app.whenReady().then(() => {
   ipcMain.on(Channels.boardClock, (event, clock: BoardClock) => {
     if (fromPanel(event) && typeof clock?.ms === "number") board.sendClock(clock);
   });
+  ipcMain.on(Channels.boardHit, (event, on: unknown) => {
+    if (board.isBoard(event.sender)) board.setInteractive(on === true);
+  });
   ipcMain.on(Channels.boardIntent, (event, intent: BoardIntent) => {
     if (!board.isBoard(event.sender) || typeof intent?.kind !== "string") return;
     if (intent.kind === "close") return closeBoard();
@@ -136,6 +148,7 @@ void app.whenReady().then(() => {
   // Demo mode: replay a recorded drawing with no agent, on the board. A recording (a whole live
   // run, with voice) also shows its page, and the board lies over the recorded selection; a
   // fixture drawing opens the board in the middle of the screen over a faux page of its source.
+  const hotkey = hotkeyLabel(appConfig.hotkeys.explain);
   const playDemo = (name: string) => {
     const loaded = loadDemo(name);
     if (!loaded) return;
@@ -155,24 +168,23 @@ void app.whenReady().then(() => {
       };
       const selection = replay.source.screen_rect as [number, number, number, number];
       const placed = physicalToDisplayRect(selection);
-      const onScreen: Rectangle = {
-        x: placed.display.bounds.x + placed.rect.x,
-        y: placed.display.bounds.y + placed.rect.y,
-        width: placed.rect.width,
-        height: placed.rect.height,
-      };
       init = {
-        bounds: placeBoard(onScreen, placed.display.workArea),
+        bounds: { ...placed.display.bounds },
+        workArea: { ...placed.display.workArea },
+        hotkey,
         display: displayMapOf(placed.display),
-        backdrop: { blur: page, sharp: page, paper: "#ffffff" },
+        backdrop: { blur: null, sharp: page, paper: "transparent" },
         selection,
         demo: true,
       };
     } else {
+      // A fixture drawing has no page: the card opens in the middle of the screen.
       init = {
-        bounds: centreBoard(display.workArea),
+        bounds: { ...display.bounds },
+        workArea: { ...display.workArea },
+        hotkey,
         display: displayMapOf(display),
-        backdrop: { blur: null, sharp: null, paper: "#fbfaf7", pageText: replay.source.text },
+        backdrop: { blur: null, sharp: null, paper: "transparent" },
         selection: null,
         demo: true,
       };
@@ -180,10 +192,6 @@ void app.whenReady().then(() => {
     const send = () => {
       board.show(init);
       panel.webContents.send(Channels.demoReplay, replay);
-      if (panel.isVisible()) {
-        const [width, height] = panel.getSize() as [number, number];
-        panel.setBounds(placePanel(init.bounds, { width, height }, display.workArea));
-      }
     };
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", send);
     else send();
@@ -217,9 +225,9 @@ void app.whenReady().then(() => {
   });
 
   registerHotkeys(appConfig.hotkeys, {
-    explain: () => {
+    explain: async () => {
       closeDemoPage();
-      return flow.run();
+      await flow.run();
     },
     talk: () => {
       if (!appConfig.features.voiceInput) return;
@@ -234,8 +242,16 @@ void app.whenReady().then(() => {
   const startDemo = process.argv.find((arg) => arg.startsWith("--demo="))?.slice(7) ?? process.env.TUJIE_DEMO;
   if (startDemo) panel.webContents.once("did-finish-load", () => setTimeout(() => playDemo(startDemo), 300));
 
-  // First launch: show the panel so the user can choose a language.
-  if (settings.get().language === null) panel.once("ready-to-show", () => panel.show());
+  if (selfTest) {
+    // A fresh profile has no language yet: English, and no first-launch panel.
+    if (settings.get().language === null) settings.set({ language: "en" });
+    const start = () => void runSelfTest(selfTest, flow);
+    if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", start);
+    else start();
+  } else if (settings.get().language === null) {
+    // First launch: show the panel so the user can choose a language.
+    panel.once("ready-to-show", () => panel.show());
+  }
 
   app.on("second-instance", () => panel.show());
   app.on("before-quit", () => {

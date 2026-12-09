@@ -1,0 +1,123 @@
+// Dev-only self-test: TUJIE_SELFTEST=<png> runs the real explain flow on a paper image with no
+// mouse, and saves real screenshots of the whole display while it explains. It is how the board
+// is checked on a real desktop (layering, scaling, what the user actually sees), by people and
+// agents that cannot drive the window by hand.
+//
+//   TUJIE_SELFTEST=…/eval/dataset/para-backprop.png   the page to explain (shown at 1:1)
+//   TUJIE_SELFTEST_OUT=<folder>                         where the screenshots go (default: temp)
+//   TUJIE_SELFTEST_RECT=x,y,w,h                         the selection, in image pixels (default: all of it)
+//   TUJIE_SELFTEST_TIMES=0.3,3,10,25                    seconds after the selection
+//   TUJIE_SELFTEST_SCALE=1                              force a display scale (e.g. 1 or 1.25)
+//
+// It runs in its own profile (so a running TuJie is not disturbed), asks the real agent (each run
+// costs model calls), and quits when the last screenshot is saved.
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { basename, join } from "node:path";
+import { app, BrowserWindow, nativeImage, screen } from "electron";
+import { captureDisplay } from "./capture";
+import type { ExplainFlow } from "./explainFlow";
+
+export interface SelfTestOptions {
+  image: string;
+  out: string;
+  /** The selection inside the image (image px), or null for all of it. */
+  rect: [number, number, number, number] | null;
+  times: number[];
+  scale: number | null;
+}
+
+const DEFAULT_TIMES = [0.3, 3, 10, 25];
+/** The page's margin around the paper (DIP). */
+const MARGIN = 24;
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+
+function numbers(value: string | undefined): number[] {
+  return (value ?? "")
+    .split(",")
+    .map((n) => Number(n.trim()))
+    .filter((n) => Number.isFinite(n));
+}
+
+export function selfTestOptions(env: NodeJS.ProcessEnv = process.env): SelfTestOptions | null {
+  const image = env.TUJIE_SELFTEST;
+  if (!image) return null;
+  const rect = numbers(env.TUJIE_SELFTEST_RECT);
+  const times = numbers(env.TUJIE_SELFTEST_TIMES).filter((t) => t >= 0);
+  const scale = Number(env.TUJIE_SELFTEST_SCALE);
+  return {
+    image,
+    out: env.TUJIE_SELFTEST_OUT ?? join(app.getPath("temp"), "tujie-selftest"),
+    rect: rect.length === 4 ? (rect as [number, number, number, number]) : null,
+    times: times.length > 0 ? times.sort((a, b) => a - b) : DEFAULT_TIMES,
+    scale: Number.isFinite(scale) && scale > 0 ? scale : null,
+  };
+}
+
+/** Before app ready: its own profile, and the forced scale if asked for. */
+export function prepareSelfTest(options: SelfTestOptions): void {
+  mkdirSync(options.out, { recursive: true });
+  app.setPath("userData", join(options.out, "profile"));
+  if (options.scale) app.commandLine.appendSwitch("force-device-scale-factor", String(options.scale));
+}
+
+export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow): Promise<void> {
+  const log = (...args: unknown[]) => console.log("[selftest]", ...args);
+  try {
+    const display = screen.getPrimaryDisplay();
+    const scale = display.scaleFactor;
+    const png = readFileSync(options.image);
+    const size = nativeImage.createFromBuffer(png).getSize();
+    log("display", JSON.stringify({ bounds: display.bounds, workArea: display.workArea, scale }), "image", size);
+
+    // The page: the paper at 1:1 (one image pixel per screen pixel), like a PDF in a browser.
+    const area = display.workArea;
+    const page = new BrowserWindow({
+      ...area,
+      show: false,
+      title: `TuJie self-test · ${basename(options.image)}`,
+      backgroundColor: "#ffffff",
+      autoHideMenuBar: true,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+    });
+    await page.loadURL("about:blank");
+    const url = `data:image/png;base64,${png.toString("base64")}`;
+    await page.webContents.executeJavaScript(
+      `document.body.style.cssText = "margin:0;background:#f4f4f2";` +
+        `const img = new Image(); img.src = ${JSON.stringify(url)};` +
+        `img.style.cssText = "display:block;margin:${MARGIN}px;width:${size.width / scale}px;height:${size.height / scale}px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)";` +
+        `document.body.appendChild(img); new Promise((resolve) => (img.onload = resolve));`,
+    );
+    page.show();
+    page.focus();
+    await wait(700);
+
+    // The selection: the paper (or the asked part of it), relative to the display, in DIP.
+    const content = page.getContentBounds();
+    const [rx, ry, rw, rh] = options.rect ?? [0, 0, size.width, size.height];
+    const x = content.x - display.bounds.x + MARGIN + rx / scale;
+    const y = content.y - display.bounds.y + MARGIN + ry / scale;
+    const rect = {
+      x: Math.round(x),
+      y: Math.round(y),
+      width: Math.round(Math.min(rw / scale, display.bounds.width - x)),
+      height: Math.round(Math.min(rh / scale, display.bounds.height - y)),
+    };
+    log("selection", JSON.stringify(rect));
+
+    const opened = await flow.run({ display, rect });
+    if (opened === null) throw new Error("the explain flow did not open the board");
+    for (const t of options.times) {
+      await wait(opened + t * 1000 - Date.now());
+      const shot = await captureDisplay(display);
+      const tag = String(t).replace(".", "_");
+      const file = join(options.out, `selftest-x${scale}-${tag}s.png`);
+      writeFileSync(file, shot.toPNG());
+      log("saved", file, `(${((Date.now() - opened) / 1000).toFixed(2)} s after the selection)`);
+    }
+  } catch (error) {
+    console.error("[selftest] failed:", error);
+  } finally {
+    app.quit();
+  }
+}

@@ -113,6 +113,7 @@ export const Channels = {
   boardContent: "board:content", // panel → main → board
   boardClock: "board:clock", // panel → main → board
   boardIntent: "board:intent", // board → main (→ panel)
+  boardHit: "board:hit", // board → main (the pointer is over the card or the pill, or not)
   boardState: "board:state", // main → panel (opened / closed)
 } as const;
 
@@ -151,6 +152,8 @@ export interface BoardBridge {
   onContent(callback: (content: BoardContent) => void): () => void;
   onClock(callback: (clock: BoardClock) => void): () => void;
   intent(intent: BoardIntent): void;
+  /** The board covers the display and lets clicks through, except over its card and pill. */
+  setInteractive(on: boolean): void;
 }
 
 /** `window.tujieOverlay` in the selection overlay. */

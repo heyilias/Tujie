@@ -409,8 +409,20 @@ export function App() {
         setHoveredId(null);
         setGlassWipedFor(stateRef.current.requestId);
         return;
+      case "mic":
+        return void toggleMic();
+      case "language": {
+        // "auto" follows the question's language (every request does); zh/en re-explain in it.
+        if (intent.language === "auto") return;
+        const next: UiLanguage = intent.language;
+        void window.tujie.setSettings({ language: next }).then(setSettings);
+        const spec = stateRef.current.spec;
+        if (spec && spec.language !== next) followup({ kind: "language", language: next });
+        return;
+      }
       case "panel":
-        return; // main opens the panel
+      case "fit":
+        return; // main handles these
     }
   };
 
