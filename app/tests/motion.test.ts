@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScriptSegment } from "@shared/contracts";
 import { planBoard } from "@renderer/board/timeline";
-import { INTRO_MIN_MS, beatClock, planMotion, segmentRuns, type Beat } from "@renderer/motion/beats";
+import { INTRO_MS, beatClock, planMotion, segmentRuns, steadyEnd, type Beat } from "@renderer/motion/beats";
 import { easeInOutCubic, easeOutCubic, spring } from "@renderer/motion/ease";
 import { lessonAt, lessonTokens } from "@renderer/motion/lesson";
 import { FOCUS_SCALE, MOTION, REST_OPACITY, frameAt, motionAt } from "@renderer/motion/motionAt";
@@ -64,19 +64,34 @@ describe("beats: when each line's motion plays", () => {
     expect(runs[0]).toMatchObject({ start: 3000, sayStart: 4200, sayEnd: 6700 });
   });
 
-  it("plays each motion while its explanation is said, after the lesson", () => {
+  it("plays each motion while its explanation is said; the lesson is shown on the steady clock", () => {
     const plan = planMotion({ script, narration, steady, voiced: true, lesson: { hook: "Errors flow backwards", analogy: "Like a relay" } });
     expect(plan.voice!.map((b) => [b.action, b.start, b.end])).toEqual([
       ["focus", 4200, 6700],
       ["flow", 6700, 8900],
     ]);
-    expect(plan.intro).toMatchObject({ hook: "Errors flow backwards", end: 3000 });
+    expect(plan.intro).toMatchObject({ hook: "Errors flow backwards", analogy: "Like a relay", end: INTRO_MS });
   });
 
-  it("gives a lesson the voice does not say first a short intro, and the beats under it wait", () => {
-    const plan = planMotion({ script, narration: narration.slice(1), steady, voiced: true, lesson: { hook: "Hook" } });
-    expect(plan.intro!.end).toBe(INTRO_MIN_MS);
-    expect(plan.voice![0]!.start).toBe(INTRO_MIN_MS);
+  it("treats a null lesson and a null motion like missing ones", () => {
+    const plan = planMotion({ script: [{ ...seg("e1"), motion: null as never }], narration: [{ elementId: "e1", durationMs: 1000, part: "say" }], steady, voiced: true, lesson: null });
+    expect(plan.intro).toBeNull();
+    expect(plan.voice![0]).toMatchObject({ action: "show", targets: ["e1"] });
+  });
+
+  it("skips a motion that names an element the drawing does not have", () => {
+    const bad = seg("e1", { action: "flow", targets: ["e1", "e9"] });
+    const plan = planMotion({ script: [bad], narration: [{ elementId: "e1", durationMs: 1000, part: "say" }], steady, voiced: true, known: new Set(["e1", "e2"]) });
+    expect(plan.voice![0]).toMatchObject({ action: "show", targets: ["e1"] });
+  });
+
+  it("splits two lines about the same element into two beats", () => {
+    const two = [seg("e1", { action: "focus", targets: ["e1"] }), seg("e1", { action: "count", targets: ["e1"] })];
+    const plan = planMotion({ script: two, narration: [{ elementId: "e1", durationMs: 1000, part: "say" }, { elementId: "e1", durationMs: 1500, part: "say" }], steady, voiced: true });
+    expect(plan.voice!.map((b) => [b.action, b.start, b.end])).toEqual([
+      ["focus", 0, 1000],
+      ["count", 1000, 2500],
+    ]);
   });
 
   it("a missing motion is a show of the segment's own element", () => {
@@ -91,6 +106,15 @@ describe("beats: when each line's motion plays", () => {
       [1450, 2850],
     ]);
     expect(beatClock(plan, { draw: 600, voice: null }, false)!.ms).toBe(600);
+  });
+
+  it("without a voice, beats wait for the intro, a beat apart, and the pen runs long enough for them", () => {
+    const plan = planMotion({ script, narration: [], steady, voiced: false, lesson: { hook: "Hook" } });
+    expect(plan.steady.map((b) => b.start)).toEqual([INTRO_MS, INTRO_MS + 950]);
+    const spec = { type: "flow", elements: [{ id: "e1", label: "a", kind: "source" }, { id: "e2", label: "b", kind: "source" }], body: { steps: ["e1", "e2"], edges: [] } } as never;
+    expect(steadyEnd(spec, script, { hook: "Hook" })).toBeGreaterThanOrEqual(INTRO_MS + 950 + 1400);
+    const plain = [seg("e1"), seg("e2")];
+    expect(steadyEnd(spec, plain, null)).toBe(planBoard({ spec, script: plain, narration: [], voiced: false }).steady.end);
   });
 
   it("plays nothing while a voiced answer waits for its voice", () => {

@@ -1,8 +1,9 @@
 // Dev-only (board-preview.html): scripts with a lesson and one motion per spoken line for some of
 // the fixtures, so every motion can be seen and scrubbed before the narrator sends them. The
 // fixture files stay as they are; these are laid over them here. Each scene's narration is
-// simulated (no audio): a lesson clip, then one "say" clip per line, lengths from the text and
-// word marks spread over it, so the board runs on a voice clock exactly as in the app.
+// simulated (no audio): one "say" clip per line, lengths from the text and word marks spread
+// over it, so the board runs on a voice clock exactly as in the app. The lesson is shown, not
+// said (as from the narrator today), on the steady clock.
 import type { Lesson, ScriptSegment, StreamEvent } from "@shared/contracts";
 
 interface MotionScript {
@@ -11,6 +12,21 @@ interface MotionScript {
 }
 
 export const MOTION_SCRIPTS: Record<string, MotionScript> = {
+  // The narrator's own output for this paragraph (hook, analogy and the order of its cues),
+  // its cues laid on the preview's drawing of it (steps e1, e3, e4, e6).
+  "eval:para-backprop": {
+    lesson: {
+      hook: "The network guesses, measures its mistake, then nudges every weight to guess better.",
+      analogy: "Like a baker tasting a cake, tracing which ingredient caused the flaw, and adjusting each amount.",
+    },
+    segments: [
+      { element_id: "e1", say: "First the forward pass: each layer runs in turn and keeps its activations.", note: "forward, keep activations", motion: { action: "show", targets: ["e1"] } },
+      { element_id: "e3", say: "The output is compared with the target, and that gap is the loss.", note: "the mistake, measured", motion: { action: "flow", targets: ["e1", "e3"] } },
+      { element_id: "e4", say: "The error then flows backwards, layer by layer, by the chain rule.", note: "back by the chain rule", motion: { action: "flow", targets: ["e3", "e4"] } },
+      { element_id: "e6", say: "Those gradients become the optimizer's step for every weight.", note: "gradients become steps", motion: { action: "transform", targets: ["e4", "e6"] } },
+      { element_id: "e6", say: "And the weights move a little, so the next guess is better.", note: "a better guess", motion: { action: "flow", targets: ["e4", "e6"] } },
+    ],
+  },
   "flow_attention.json": {
     lesson: { hook: "注意力：先比相似度，再按相似度加权取值", analogy: "像在图书馆按关键词找书，越相关的书读得越多" },
     segments: [
@@ -92,9 +108,8 @@ export function motionEvents(fixture: string, requestId: string, language: "zh" 
   if (!script) return [];
   const segments: ScriptSegment[] = script.segments.map((s) => ({ ...s, read: "" }));
   const events: StreamEvent[] = [{ event: "script", request_id: requestId, language, segments, lesson: script.lesson }];
-  const lessonText = `${script.lesson.hook} ${script.lesson.analogy ?? ""}`;
-  const lessonMs = spokenMs(lessonText);
-  events.push({ event: "audio", request_id: requestId, element_id: "lesson", url: "sim:lesson", duration_ms: lessonMs, part: "say", marks: marksFor(lessonText, lessonMs) });
+  // The lesson is shown, not said: the voice starts with the first line (a little after the
+  // drawing, as live, so the intro has its moment).
   for (const s of segments) {
     const ms = spokenMs(s.say);
     events.push({ event: "audio", request_id: requestId, element_id: s.element_id, url: "sim", duration_ms: ms, part: "say", marks: marksFor(s.say, ms) });

@@ -22,8 +22,8 @@ import { EVAL_SCENES, evalScene, type EvalName } from "./previewEval";
 import { MOTION_SCRIPTS, motionEvents } from "./previewMotion";
 import { cropPage, fixturePage, groundOnLines, loadImage } from "./previewPages";
 import { otherTheme, type BoardTheme } from "./theme";
-import { planMotion } from "../motion/beats";
-import { monotonic, narrationLength, planBoard, playheadMs, scheduleBoard, seekSteady, startSteady, steadyMs, toggleSteady, type BoardTimes, type SteadyClock } from "./timeline";
+import { planMotion, steadyEnd } from "../motion/beats";
+import { monotonic, narrationLength, planBoard, playheadMs, seekSteady, startSteady, steadyMs, toggleSteady, type BoardTimes, type SteadyClock } from "./timeline";
 
 // ---- fixtures (read by Vite from the repo; nothing here ships in the app) ----
 const specs = import.meta.glob<Spec>("../../../../contracts/fixtures/specs/*.json", { eager: true, import: "default" });
@@ -72,6 +72,9 @@ const STAGE = {
   hotkey: "Ctrl+Shift+E",
 };
 
+/** A simulated voice starts this long after the drawing (the lesson intro plays first). */
+const SIM_VOICE_AFTER = 3000;
+
 /** Fixture boxes were made for a 1× screen; the simulated one is 1.5×. */
 const scaleBox = (box: Box): Box => box.map((n) => Math.round(n * SCALE)) as Box;
 
@@ -85,7 +88,7 @@ function withGrounding(events: StreamEvent[], ground: (g: GroundingResult[]) => 
 }
 
 /** An eval crop on the page at (110, 110) CSS px, at 1.5 physical px per crop px (crisp). */
-function evalSceneOf(name: EvalName, image: HTMLImageElement): Scene {
+function evalSceneOf(name: EvalName, image: HTMLImageElement, motion = false): Scene {
   const origin: [number, number] = [110 * SCALE, 110 * SCALE];
   const scene = evalScene(name, image, { origin, zoom: SCALE });
   const page = cropPage(image, SCREEN, SCALE, origin, SCALE);
@@ -93,11 +96,12 @@ function evalSceneOf(name: EvalName, image: HTMLImageElement): Scene {
   const state = reduce([
     { event: "routed", request_id: requestId, protocol_version: 1, visual_type: scene.spec.type, language: scene.spec.language },
     { event: "spec_final", request_id: requestId, spec: scene.spec, grounding: scene.grounding, source: scene.source },
+    ...(motion ? motionEvents(`eval:${name}`, requestId, scene.spec.language) : []),
     { event: "done", request_id: requestId, total_ms: 0, total_cost_cny: 0 },
   ] as StreamEvent[]);
   const selection = scene.source.screen_rect as Box;
   return {
-    name: `eval:${name}`,
+    name: motion ? `motion:eval:${name}` : `eval:${name}`,
     title: `eval · ${scene.spec.title}`,
     state,
     init: {
@@ -111,7 +115,7 @@ function evalSceneOf(name: EvalName, image: HTMLImageElement): Scene {
     screenBox: page.box,
     clips: [],
     voiced: false,
-    sim: null,
+    sim: motion ? SIM_VOICE_AFTER + narrationLength(state.narration) : null,
   };
 }
 
@@ -150,7 +154,7 @@ function fixtureScene(specName: string, motion = false): Scene {
     screenBox: page.box,
     clips: [],
     voiced: false,
-    sim: motion ? narrationLength(state.narration) : null,
+    sim: motion ? SIM_VOICE_AFTER + narrationLength(state.narration) : null,
   };
 }
 
@@ -188,7 +192,9 @@ function recordingScene(name: string): Scene {
   };
 }
 
-const MOTION_CHOICES = Object.keys(MOTION_SCRIPTS).filter((name) => name in pairs).map((name) => `motion:${name}`);
+const MOTION_CHOICES = Object.keys(MOTION_SCRIPTS)
+  .filter((name) => name in pairs || name.startsWith("eval:"))
+  .map((name) => `motion:${name}`);
 const CHOICES = [...MOTION_CHOICES, ...recordingNames.map((n) => `recording:${n}`), ...EVAL_SCENES.map((n) => `eval:${n}`), ...Object.keys(pairs)];
 /** A live run's moments (ms after the selection): reading, the elements streaming, the drawing. */
 const LIVE = { partialAt: 1200, labelEvery: 450, finalAt: 4200 };
@@ -211,7 +217,11 @@ function Preview() {
   }, []);
   const scene = useMemo(() => {
     if (choice.startsWith("recording:")) return recordingScene(choice.slice(10));
-    if (choice.startsWith("motion:")) return fixtureScene(choice.slice(7), true);
+    if (choice.startsWith("motion:eval:")) {
+      const image = crops[choice.slice(12) as EvalName];
+      return image ? evalSceneOf(choice.slice(12) as EvalName, image, true) : fixtureScene(Object.keys(pairs)[0]!);
+    }
+    if (choice.startsWith("motion:") && !choice.startsWith("motion:eval:")) return fixtureScene(choice.slice(7), true);
     if (choice.startsWith("eval:")) {
       const image = crops[choice.slice(5) as EvalName];
       return image ? evalSceneOf(choice.slice(5) as EvalName, image) : fixtureScene(Object.keys(pairs)[0]!);
@@ -231,14 +241,20 @@ function Preview() {
     const spec = scene.state.spec;
     if (!spec) return null;
     const board = planBoard({ spec, script: content.script, narration: content.narration, voiced: content.voiced });
-    return planMotion({ script: content.script, narration: content.narration, steady: board.steady, voiced: content.voiced, lesson: content.lesson });
+    return planMotion({
+      script: content.script,
+      narration: content.narration,
+      steady: board.steady,
+      voiced: content.voiced,
+      lesson: content.lesson,
+      known: new Set(spec.elements.map((e) => e.id)),
+    });
   }, [scene, content]);
   const beats = motionPlan ? (motionPlan.voice ?? motionPlan.steady) : [];
   // The steady pen's length (it never waits for the voice, so this is the scrub range); with a
   // simulated voice, the narration's.
   const end = useMemo(
-    () =>
-      sim ?? (scene.state.spec ? scheduleBoard({ spec: scene.state.spec, script: scene.state.script, narration: [], voiced: false }).end : 0),
+    () => sim ?? (scene.state.spec ? steadyEnd(scene.state.spec, scene.state.script, scene.state.lesson) : 0),
     [scene, sim],
   );
 
@@ -279,8 +295,9 @@ function Preview() {
     const now = Date.now();
     let draw = steadyMs(steadyRef.current, now);
     let voice: number | null = null;
-    // A simulated voice: its playhead is the scrubbed clock itself.
-    if (sim !== null) voice = draw >= sim ? BOARD_END_MS : draw;
+    // A simulated voice: it starts SIM_VOICE_AFTER the drawing (live it comes later still), then
+    // its playhead is the scrubbed clock.
+    if (sim !== null) voice = draw < SIM_VOICE_AFTER ? null : draw >= sim ? BOARD_END_MS : draw - SIM_VOICE_AFTER;
     if (audioOn && queueRef.current) {
       const head = queueRef.current.now();
       if (head) lastHeadRef.current = head;
@@ -462,12 +479,12 @@ function Preview() {
           <div style={{ display: "flex", flexWrap: "wrap", gap: 4, alignItems: "center", width: "100%" }} data-testid="beats">
             <span style={{ color: "#59636e" }}>Jump to a beat (mid-motion):</span>
             {motionPlan?.intro ? (
-              <button type="button" onClick={() => seek(Math.max(0, (motionPlan.intro?.end ?? 0) * 0.6))}>
+              <button type="button" onClick={() => seek(Math.round((motionPlan.intro?.end ?? 0) * 0.6))}>
                 lesson
               </button>
             ) : null}
             {beats.map((b, i) => (
-              <button key={i} type="button" data-beat={b.action} data-start={b.start} onClick={() => seek(Math.min(b.end - 400, b.start + 1100))}>
+              <button key={i} type="button" data-beat={b.action} data-start={b.start + (sim !== null ? SIM_VOICE_AFTER : 0)} onClick={() => seek(Math.min(b.end - 400, b.start + 1100) + (sim !== null ? SIM_VOICE_AFTER : 0))}>
                 {i + 1} {b.action}
               </button>
             ))}

@@ -4,8 +4,8 @@
 // - without one, from the moment the steady pen has half drawn its element to the next beat.
 // The lesson (the hook and the analogy) is written before the first beat. Pure (tests/motion.test.ts).
 import type { BoardClip } from "@shared/board";
-import type { Lesson, Motion, ScriptSegment } from "@shared/contracts";
-import { clipStarts, type BoardSchedule, type BoardTimes } from "../board/timeline";
+import type { Lesson, Motion, ScriptSegment, Spec } from "@shared/contracts";
+import { clipStarts, scheduleBoard, type BoardSchedule, type BoardTimes } from "../board/timeline";
 
 export type MotionAction = Motion["action"];
 
@@ -29,13 +29,26 @@ export interface Intro {
   end: number;
 }
 
-/** The shortest intro worth playing big (ms); a shorter gap before the first beat gets this. */
-export const INTRO_MIN_MS = 2600;
+/**
+ * How long the big intro plays (ms), on the steady pen's clock from the moment the drawing
+ * arrives: the hook is shown, not spoken, so it never waits for the voice.
+ */
+export const INTRO_MS = 2600;
 /** A steady beat starts once its element is this far drawn (of the pen's draw time). */
 const STEADY_LEAD = 0.5;
+/** Without a voice, beats pushed back by the intro follow each other this far apart (ms). */
+const STEADY_GAP = 950;
 
-const motionOf = (segment: Pick<ScriptSegment, "element_id" | "motion">): Motion =>
-  segment.motion && segment.motion.targets.length > 0 ? segment.motion : { action: "show", targets: [segment.element_id] };
+/**
+ * A segment's motion: a missing one (absent or null) is a show of its element, and so is one
+ * that names an element the drawing does not have (`known`), so a bad cue is skipped.
+ */
+const motionOf = (segment: Pick<ScriptSegment, "element_id" | "motion">, known?: Set<string>): Motion => {
+  const motion = segment.motion;
+  const targets = Array.isArray(motion?.targets) ? motion.targets.filter((id) => typeof id === "string") : [];
+  if (!motion || targets.length === 0 || (known && targets.some((id) => !known.has(id)))) return { action: "show", targets: [segment.element_id] };
+  return motion;
+};
 
 /**
  * The runs of the narration: consecutive clips of one element, each matched to the next script
@@ -83,6 +96,8 @@ export interface BeatInput {
   /** The voice conducts this answer. */
   voiced: boolean;
   lesson?: Lesson | null;
+  /** The drawing's element ids: a motion naming any other is skipped (a show instead). */
+  known?: Set<string>;
 }
 
 export interface MotionPlan {
@@ -90,17 +105,17 @@ export interface MotionPlan {
   voice: Beat[] | null;
   /** Beats on the steady pen's clock (unvoiced answers only). */
   steady: Beat[];
-  /** The lesson on the voice's clock, or on the steady clock without a voice; null without one. */
+  /** The lesson, on the steady pen's clock (it is shown, not said); null without one. */
   intro: Intro | null;
 }
 
-const beatOf = (segment: BeatInput["script"][number], index: number, start: number, end: number): Beat => {
-  const motion = motionOf(segment);
+const beatOf = (segment: BeatInput["script"][number], index: number, start: number, end: number, known?: Set<string>): Beat => {
+  const motion = motionOf(segment, known);
   return {
     index,
     action: motion.action,
     targets: [...motion.targets],
-    label: motion.label?.trim() || null,
+    label: (typeof motion.label === "string" && motion.label.trim()) || null,
     note: segment.note,
     start,
     end: Math.max(start, end),
@@ -108,38 +123,34 @@ const beatOf = (segment: BeatInput["script"][number], index: number, start: numb
 };
 
 export function planMotion(input: BeatInput): MotionPlan {
-  const { script, narration, steady, voiced, lesson } = input;
-  const hook = lesson?.hook?.trim() ?? "";
+  const { script, narration, steady, voiced, lesson, known } = input;
+  const hook = typeof lesson?.hook === "string" ? lesson.hook.trim() : "";
+  const analogy = typeof lesson?.analogy === "string" ? lesson.analogy.trim() : "";
+  // Written on as the drawing arrives, big for a moment, then settled into its compact line.
+  const intro: Intro | null = hook ? { hook, analogy, end: INTRO_MS } : null;
   let voice: Beat[] | null = null;
-  let intro: Intro | null = null;
   if (voiced && narration.length > 0) {
     voice = segmentRuns(script, narration).map((run) =>
-      beatOf(script[run.segment]!, run.segment, run.sayStart ?? run.start, run.sayEnd ?? run.end),
+      beatOf(script[run.segment]!, run.segment, run.sayStart ?? run.start, run.sayEnd ?? run.end, known),
     );
-    if (hook) {
-      // Said before the first beat: big until the first segment's voice starts.
-      const first = segmentRuns(script, narration)[0]?.start ?? 0;
-      const end = first >= 1200 ? first : INTRO_MIN_MS;
-      intro = { hook, analogy: lesson?.analogy?.trim() ?? "", end };
-      // A beat that would play under the big intro waits for it to settle.
-      voice = voice.map((b) => (b.start < end && b.end > end ? { ...b, start: end } : b)).filter((b) => b.end > end || b.start >= end);
-    }
-  } else if (hook) {
-    // No voice: the pen does not wait, the hook is written straight into its compact line.
-    intro = { hook, analogy: lesson?.analogy?.trim() ?? "", end: 0 };
   }
 
   const steadyBeats: Beat[] = [];
   if (!voiced) {
+    // The pen's beats wait for the intro to settle (the drawing behind it is faded).
+    // Beats it pushes back follow each other at least STEADY_GAP apart.
+    let at = intro ? intro.end - STEADY_GAP : -Infinity;
     const starts = script.map((segment) => {
       const item = steady.items.get(segment.element_id);
-      return item ? item.start + item.duration * STEADY_LEAD : null;
+      if (!item) return null;
+      at = Math.max(at + STEADY_GAP, item.start + item.duration * STEADY_LEAD);
+      return at;
     });
     script.forEach((segment, i) => {
       const start = starts[i];
       if (start === null || start === undefined) return;
       const later = starts.slice(i + 1).find((s): s is number => s !== null && s !== undefined && s > start);
-      steadyBeats.push(beatOf(segment, i, start, later ?? Math.max(steady.end, start + 1400)));
+      steadyBeats.push(beatOf(segment, i, start, later ?? Math.max(steady.end, start + 1400), known));
     });
   }
   return { voice, steady: steadyBeats, intro };
@@ -153,4 +164,20 @@ export function beatClock(plan: MotionPlan, t: BoardTimes, voiced: boolean): { b
   if (plan.voice && t.voice !== null) return { beats: plan.voice, ms: t.voice };
   if (!voiced) return { beats: plan.steady, ms: t.draw };
   return null;
+}
+
+/**
+ * How long the steady pen runs for a drawing: its last stroke, or later if the lesson and the
+ * lines' motions (without a voice) need the time. The panel stops the steady clock here.
+ */
+export function steadyEnd(
+  spec: Pick<Spec, "elements" | "type" | "body">,
+  script: BeatInput["script"],
+  lesson?: Lesson | null,
+): number {
+  const schedule = scheduleBoard({ spec, script, narration: [], voiced: false });
+  // Nothing to play but the pen: it ends with its last stroke, as always.
+  if (!(typeof lesson?.hook === "string" && lesson.hook.trim()) && script.every((s) => !s.motion || s.motion.action === "show")) return schedule.end;
+  const plan = planMotion({ script, narration: [], steady: schedule, voiced: false, lesson, known: new Set(spec.elements.map((e) => e.id)) });
+  return Math.max(schedule.end, plan.intro?.end ?? 0, ...plan.steady.map((b) => b.end));
 }

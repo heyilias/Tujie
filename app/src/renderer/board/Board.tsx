@@ -123,13 +123,21 @@ export function Board(props: BoardProps) {
   const chipsRef = useRef(chips);
   chipsRef.current = chips;
   // Each spoken line's motion, and the lesson before the first, on the same clock.
-  const lesson = content?.lesson?.hook?.trim() ? content.lesson : null;
+  // The narrator sends null for no lesson; a hook that is not text is no lesson either.
+  const lesson = typeof content?.lesson?.hook === "string" && content.lesson.hook.trim() ? content.lesson : null;
   const motion = useMemo<MotionPlan | null>(
     () =>
       plan
-        ? planMotion({ script: content?.script ?? [], narration: content?.narration ?? [], steady: plan.steady, voiced: content?.voiced ?? false, lesson })
+        ? planMotion({
+            script: content?.script ?? [],
+            narration: content?.narration ?? [],
+            steady: plan.steady,
+            voiced: content?.voiced ?? false,
+            lesson,
+            known: new Set(spec?.elements.map((e) => e.id) ?? []),
+          })
         : null,
-    [plan, content?.script, content?.narration, content?.voiced, lesson],
+    [plan, spec, content?.script, content?.narration, content?.voiced, lesson],
   );
   const beatRef = useRef(-1);
   const motionRef = useRef(motion);
@@ -194,9 +202,11 @@ export function Board(props: BoardProps) {
   const bringIntoView = (els: Element[]) => {
     const body = cardRef.current?.querySelector<HTMLElement>(".tjb-body");
     if (!body || els.length === 0) return;
-    const rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0);
+    let rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0);
     if (rects.length === 0) return;
     const view = body.getBoundingClientRect();
+    // Too far apart to show together: show where the motion lands (the last target).
+    if (Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top)) > view.height - 20) rects = [rects[rects.length - 1]!];
     // Down the card with some air; sideways only as far as is out of view.
     const shift = (lo: number, hi: number, vlo: number, vhi: number, pad: number) => {
       let d = 0;
@@ -210,13 +220,12 @@ export function Board(props: BoardProps) {
     if (dy) body.scrollBy({ top: dy, behavior: reducedRef.current ? "auto" : "smooth" });
   };
 
-  /** The lesson's frame: on the voice's clock once it plays, else on the steady pen's. */
-  const playLesson = (m: MotionPlan | null, t: BoardTimes, voiced: boolean, reduced: boolean) => {
+  /** The lesson's frame, on the steady pen's clock: it is shown as the drawing arrives, not said. */
+  const playLesson = (m: MotionPlan | null, t: BoardTimes, reduced: boolean) => {
     const intro = m?.intro;
     if (!intro) return;
-    const onVoice = voiced && t.voice !== null;
-    const ms = onVoice ? t.voice : t.draw;
-    const lessonIntro = onVoice ? intro : { ...intro, end: 0 };
+    const ms = t.draw;
+    const lessonIntro = intro;
     const hookCount = lessonTokens(intro.hook).length;
     const analogyCount = intro.analogy ? lessonTokens(intro.analogy).length : 0;
     const f = lessonAt(lessonIntro, ms, hookCount, analogyCount, reduced);
@@ -324,7 +333,7 @@ export function Board(props: BoardProps) {
       } else if (!fx) beatRef.current = -1;
       layerFx?.apply(fx);
       layerRef.current?.apply(t, next.current, hoveredRef.current, layerFx?.dimmer(fx) ?? null);
-      playLesson(m, t, c?.voiced ?? false, reduced);
+      playLesson(m, t, reduced);
       beatChips(t);
       frame = requestAnimationFrame(loop);
     };
