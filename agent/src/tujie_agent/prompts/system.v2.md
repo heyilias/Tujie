@@ -12,7 +12,7 @@ Return exactly one JSON object, no Markdown fences, no text before or after it:
   "type": "<the requested visual_type>",
   "language": "<the requested language>",
   "title": "...",            // the idea in a few words, not the section name; ≤ 60 characters
-  "summary": "...",          // 1–2 short sentences: the intuition, then why it matters; ≤ 200 characters
+  "summary": "...",          // 1–2 sentences: the intuition, then why it matters; ≤ 300 characters
   "elements": [ ... ],       // written first, in the order they should be explained
   "glossary": [ {"en": "...", "zh": "..."} ],
   "body": { ... }            // the layout for this type; refers to elements by id only
@@ -58,7 +58,7 @@ Write `title`, `summary` and every `label` in the requested `language` (`en` = E
 
 ## Glossary
 
-List the 0–3 key technical terms of the selection as `{"en": "...", "zh": "..."}` pairs (both filled), so the student builds a bilingual vocabulary across the paper. Only terms a student would look up; leave out the glossary when there are none.
+List the 0–5 key technical terms of the selection as `{"en": "...", "zh": "..."}` pairs (both filled), so the student builds a bilingual vocabulary across the paper. Only terms a student would look up; leave out the glossary when there are none.
 
 ## Level
 
