@@ -9,6 +9,7 @@ from tujie_agent.contracts import (
     FollowupRequest,
     GroundingResult,
     Language,
+    Lesson,
     ScriptSegment,
     Source,
     Spec,
@@ -58,6 +59,8 @@ class RequestContext:
     grounding: list[GroundingResult] = field(default_factory=list)
     script: list[ScriptSegment] = field(default_factory=list)
     """The narration script (read, say, note per element), written after publish."""
+    lesson: Lesson | None = None
+    """The narrator's hook and analogy, once written; sent with every later `script` event."""
     script_feed: ScriptFeed | None = None
     """The script while the narrator streams it: `narrate` speaks each part as it is ready."""
     background: list[asyncio.Task[None]] = field(default_factory=list)

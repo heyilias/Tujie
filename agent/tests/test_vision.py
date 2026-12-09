@@ -356,23 +356,27 @@ def test_no_question_means_english_unless_the_user_switched() -> None:
 # --- the v2 prompts -------------------------------------------------------------------------
 
 
-def test_config_serves_the_v2_prompts(claude_settings: Settings) -> None:
+def test_config_serves_the_v3_prompts(claude_settings: Settings) -> None:
     prompts = PromptLibrary(
         version=claude_settings.prompts.version, pinned=claude_settings.prompts.pinned
     )
-    assert claude_settings.prompts.version == "v2"
-    for name in ("system.v1.md", "router.v1.md", "narrator.v1.md", "script.v1.md"):
+    assert claude_settings.prompts.version == "v3"
+    for name in ("system.v1.md", "script.v1.md"):
+        assert prompts.file_for(name) == name.replace("v1", "v3")
+        assert "(v3)" in prompts.text(name).splitlines()[0]
+    # Not changed in v3: pinned to v2 (formula_reader has only v1).
+    for name in ("router.v1.md", "narrator.v1.md", "choose_type.v1.md"):
         assert prompts.file_for(name) == name.replace("v1", "v2")
-        assert "(v2)" in prompts.text(name).splitlines()[0]
-    assert prompts.file_for("formula_reader.v1.md") == "formula_reader.v1.md"  # pinned
+    assert prompts.file_for("formula_reader.v1.md") == "formula_reader.v1.md"
     for name in claude_settings.visuals.enabled:
         file = VISUALS.get(name).prompt_file
-        assert prompts.file_for(file) == f"{prompt_name(file)}.v2.md"
+        assert prompts.file_for(file) == f"{prompt_name(file)}.v3.md"
         assert prompts.has(file), name
-    # The v1 files stay, for the eval to compare against.
-    v1 = PromptLibrary()
-    assert all(v1.has(VISUALS.get(n).prompt_file) for n in claude_settings.visuals.enabled)
-    assert v1.file_for("system") == "system.v1.md"
+    # The v1 and v2 files stay, for the eval to compare against.
+    for version in (None, "v2"):
+        older = PromptLibrary(version=version)
+        assert all(older.has(VISUALS.get(n).prompt_file) for n in claude_settings.visuals.enabled)
+    assert PromptLibrary().file_for("system") == "system.v1.md"
 
 
 def test_the_v2_rules_teach_and_ground() -> None:
@@ -383,13 +387,25 @@ def test_the_v2_rules_teach_and_ground() -> None:
     assert "Never repeat it" in script and "lightboard" in script
 
 
-async def test_the_filler_prompt_uses_v2_and_figure_examples(claude_settings: Settings) -> None:
+def test_the_v3_prompts_put_the_lesson_and_motions_in_the_narrator() -> None:
+    prompts = PromptLibrary(version="v3", pinned={"choose_type": "v2"})
+    system = prompts.text("system")
+    assert "3–5 beats" in system and "concept names, 2–5 words" in system
+    assert 'kind: "added"' in system and '{"box": [x1, y1, x2, y2]}' in system
+    script = prompts.text("script")
+    for rule in ('"lesson"', "hook", "analogy", "Exactly one sentence", "Never"):
+        assert rule in script, rule
+    for action in ("flow", "callout", "compare", "count", "trace", "transform", "focus", "show"):
+        assert f"`{action}`" in script, action
+
+
+async def test_the_filler_prompt_uses_v3_and_figure_examples(claude_settings: Settings) -> None:
     claude = claude_settings.roles["filler"][0].model
     replies = {claude: [FIGURE_SPEC, SCRIPT]}  # a figure goes straight to the filler
     container, clients = offline_container(claude_settings, replies, _figure_adapters())
     await _run(container, _figure_request())
     system = clients[claude].calls[0][0].content
-    assert "shared rules (v2)" in system and "Visual: figure (v2)" in system
+    assert "shared rules (v3)" in system and "Visual: figure (v3)" in system
     # One worked example, compact (one line, no spaces, no null fields), as the filler writes.
     assert "Worked example (`figure`)" in system and '"box":[90,70,610,340]' in system
     example = system.split("Worked example (`figure`)")[1]

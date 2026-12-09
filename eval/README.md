@@ -55,6 +55,26 @@ a time), `--timeout` (s per selection, default 90), `--language en|zh|none` (the
 `language_override` the app sends; default `en`), `--only id,id`, `--kind table,code`,
 `--limit N`, `--note "..."`.
 
+### Explanation quality: the LLM judge (`--judge`)
+
+Opt-in, because it costs one model call per explained item (about ¥0.08 each): add `--judge`
+to a run, or judge a recorded run with `--rescore eval\reports\<run>.json --judge`. Each
+explanation is rebuilt from the events (the final spec and the last `script` event: lesson,
+labels, read / say / note and motion per element) and scored 1-5 against the selection's text
+by `claude-sonnet-4-6` over OpenDev (OPENDEV_BASE_URL, OPENDEV_API_KEY), at temperature 0, on
+a fixed rubric (`tujie_eval/judge.py`, `RUBRIC_VERSION`):
+
+| Criterion | Question |
+|---|---|
+| intuition | Does the opening (the hook, else the first line and the summary) give the core idea in plain words? |
+| correctness | Is it faithful to the selection: no invented facts, notation read right? |
+| simplicity | Plain words, short sentences, jargon defined, labels that are concept names? |
+| analogy | Is there an everyday analogy, and does it map onto the mechanism without misleading? |
+| beats | Does each spoken line add understanding beyond its label and source words, building to a takeaway? |
+
+The report shows the mean per criterion and the two best and two worst explanations written
+out; `--compare` shows both runs' means when both were judged.
+
 Note: Windows OCR fails when two selections are read at once ("Another RecognizeAsync operation
 is already running"), so `--concurrency 2+` produces internal errors until the agent serialises
 its OCR calls.

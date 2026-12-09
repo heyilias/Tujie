@@ -24,19 +24,24 @@ WS_MAX_BYTES = 32 * 1024 * 1024  # spec_final carries the Source with every OCR 
 Run = dict[str, Any]
 
 
-def read_token(env_file: Path = REPO_DIR / ".env") -> str | None:
-    """TUJIE_TOKEN from the environment, else from the repo-root .env (only that one line is
-    read; nothing else in the file is used or kept)."""
-    token = os.environ.get("TUJIE_TOKEN", "").strip()
-    if token:
-        return token
+def read_env_value(name: str, env_file: Path = REPO_DIR / ".env") -> str | None:
+    """`name` from the environment, else from the repo-root .env (only that one line is read;
+    nothing else in the file is used or kept)."""
+    value = os.environ.get(name, "").strip()
+    if value:
+        return value
     if not env_file.is_file():
         return None
     for line in env_file.read_text(encoding="utf-8").splitlines():
-        key, _, value = line.partition("=")
-        if key.strip() == "TUJIE_TOKEN":
-            return value.strip().strip("'\"") or None
+        key, _, found = line.partition("=")
+        if key.strip() == name:
+            return found.strip().strip("'\"") or None
     return None
+
+
+def read_token(env_file: Path = REPO_DIR / ".env") -> str | None:
+    """TUJIE_TOKEN from the environment, else from the repo-root .env."""
+    return read_env_value("TUJIE_TOKEN", env_file)
 
 
 def explain_body(label: Label, image: bytes, language: str | None) -> dict[str, Any]:
