@@ -108,6 +108,8 @@ export type BoardIntent =
   | { kind: "ask"; question: string }
   | { kind: "hover"; elementId: string | null }
   | { kind: "panel" }
+  /** The size its drawing needs (DIP; main keeps it on screen). */
+  | { kind: "fit"; bounds: Rect }
   | { kind: "close" };
 
 /** main → panel: whether the board is showing the answer (else the old glass may). */
@@ -126,19 +128,41 @@ export const BOARD_BAND_HEIGHT = 200;
 /** How much room the board leaves for the drawing under such a band. */
 export const BOARD_FREE_HEIGHT = 300;
 
+/** The glass reaches this far past the selection (DIP), so its edge lines never touch the rim. */
+export const BOARD_MARGIN = 14;
+
 /**
- * Where the board goes: exactly over the selection, grown to at least `min` (but never larger
- * than the work area), anchored at the selection's top-left corner and pushed back inside the
- * work area if growing it ran off an edge. Under a short band of text (a line or two of a
- * paper) it leaves room to draw, so the source lines stay readable. All in DIP.
+ * Where the board goes: over the selection with a small margin, grown to at least `min` (but
+ * never larger than the work area), anchored at the selection's top-left corner and pushed back
+ * inside the work area if growing it ran off an edge. Under a short band of text (a line or two
+ * of a paper) it leaves room to draw, so the source lines stay readable. All in DIP.
  */
 export function placeBoard(selection: Rect, workArea: Rect, min: { width: number; height: number } = BOARD_MIN): Rect {
+  const m = BOARD_MARGIN;
   const band = selection.height < BOARD_BAND_HEIGHT ? selection.height + BOARD_FREE_HEIGHT : 0;
-  const width = Math.round(Math.min(Math.max(selection.width, min.width), workArea.width));
-  const height = Math.round(Math.min(Math.max(selection.height, min.height, band), workArea.height));
+  return fitInside(
+    {
+      x: selection.x - m,
+      y: selection.y - m,
+      width: selection.width + m * 2,
+      height: Math.max(selection.height + m * 2, band),
+    },
+    workArea,
+    min,
+  );
+}
+
+/**
+ * A board of about `want` (DIP), kept on screen: grown to at least `min`, no larger than the
+ * work area, and moved back inside it rather than cut. Placing it, and fitting it to what it
+ * draws, both end here.
+ */
+export function fitInside(want: Rect, workArea: Rect, min: { width: number; height: number } = BOARD_MIN): Rect {
+  const width = Math.round(Math.min(Math.max(want.width, min.width), workArea.width));
+  const height = Math.round(Math.min(Math.max(want.height, min.height), workArea.height));
   return {
-    x: Math.round(clamp(selection.x, workArea.x, workArea.x + workArea.width - width)),
-    y: Math.round(clamp(selection.y, workArea.y, workArea.y + workArea.height - height)),
+    x: Math.round(clamp(want.x, workArea.x, workArea.x + workArea.width - width)),
+    y: Math.round(clamp(want.y, workArea.y, workArea.y + workArea.height - height)),
     width,
     height,
   };
@@ -180,6 +204,21 @@ export function dipToPhysical(rect: Rect, map: DisplayMap): Box {
 export function physicalToPane(box: Box, map: DisplayMap, pane: Rect): Rect {
   const dip = physicalToDip(box, map);
   return { x: dip.x - pane.x, y: dip.y - pane.y, width: dip.width, height: dip.height };
+}
+
+/**
+ * The part of `rect` inside a pane of `size`, `inset` px in from its edges (a source line that
+ * runs past the board is cut at the glass, not under the rim). Null if less than `keep` of it
+ * would be left.
+ */
+export function clipToPane(rect: Rect, size: { width: number; height: number }, inset = 6, keep = 0.25): Rect | null {
+  const x1 = Math.max(rect.x, inset);
+  const y1 = Math.max(rect.y, inset);
+  const x2 = Math.min(rect.x + rect.width, size.width - inset);
+  const y2 = Math.min(rect.y + rect.height, size.height - inset);
+  if (x2 <= x1 || y2 <= y1) return null;
+  const left = ((x2 - x1) * (y2 - y1)) / Math.max(1, rect.width * rect.height);
+  return left >= keep ? { x: x1, y: y1, width: x2 - x1, height: y2 - y1 } : null;
 }
 
 /** True if the rectangle shows at least partly inside a pane of this size. */

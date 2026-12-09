@@ -3,9 +3,12 @@ import { describe, expect, it } from "vitest";
 import {
   BOARD_BAND_HEIGHT,
   BOARD_FREE_HEIGHT,
+  BOARD_MARGIN,
   BOARD_MIN,
   boxAnchorToPhysical,
   centreBoard,
+  clipToPane,
+  fitInside,
   dipToPhysical,
   physicalToDip,
   physicalToPane,
@@ -18,20 +21,22 @@ import type { Spec } from "@shared/contracts";
 
 const workArea = { x: 0, y: 0, width: 1920, height: 1040 };
 
+const M = BOARD_MARGIN;
+
 describe("placeBoard", () => {
-  it("lies exactly over a selection that is big enough", () => {
+  it("lies over a selection that is big enough, with a small margin", () => {
     const selection = { x: 300, y: 200, width: 700, height: 400 };
-    expect(placeBoard(selection, workArea)).toEqual(selection);
+    expect(placeBoard(selection, workArea)).toEqual({ x: 300 - M, y: 200 - M, width: 700 + 2 * M, height: 400 + 2 * M });
   });
 
   it("grows a small selection to the minimum, keeping its top-left corner as the anchor", () => {
     const board = placeBoard({ x: 300, y: 200, width: 120, height: 240 }, workArea);
-    expect(board).toEqual({ x: 300, y: 200, width: BOARD_MIN.width, height: BOARD_MIN.height });
+    expect(board).toEqual({ x: 300 - M, y: 200 - M, width: BOARD_MIN.width, height: BOARD_MIN.height });
   });
 
   it("leaves room to draw under a short band of text", () => {
     const board = placeBoard({ x: 300, y: 200, width: 900, height: 40 }, workArea);
-    expect(board).toEqual({ x: 300, y: 200, width: 900, height: 40 + BOARD_FREE_HEIGHT });
+    expect(board).toEqual({ x: 300 - M, y: 200 - M, width: 900 + 2 * M, height: 40 + BOARD_FREE_HEIGHT });
     // A selection at least a band tall only grows to the minimum.
     expect(placeBoard({ x: 0, y: 0, width: 900, height: BOARD_BAND_HEIGHT }, workArea).height).toBe(BOARD_MIN.height);
   });
@@ -45,8 +50,10 @@ describe("placeBoard", () => {
 
   it("works on a secondary monitor left of and above the primary (negative DIP)", () => {
     const second = { x: -1280, y: -200, width: 1280, height: 984 };
-    const board = placeBoard({ x: -1270, y: -190, width: 50, height: 250 }, second);
-    expect(board).toEqual({ x: -1270, y: -190, width: 480, height: 320 });
+    const board = placeBoard({ x: -1260, y: -180, width: 50, height: 250 }, second);
+    expect(board).toEqual({ x: -1260 - M, y: -180 - M, width: 480, height: 320 });
+    // At the display's very edge the margin is given up, not the screen.
+    expect(placeBoard({ x: -1280, y: -200, width: 600, height: 400 }, second)).toMatchObject({ x: -1280, y: -200 });
   });
 
   it("is never larger than the work area", () => {
@@ -56,6 +63,31 @@ describe("placeBoard", () => {
 
   it("centres a demo board", () => {
     expect(centreBoard(workArea, { width: 760, height: 480 })).toEqual({ x: 580, y: 280, width: 760, height: 480 });
+  });
+});
+
+describe("fitInside (the board resized for its drawing)", () => {
+  it("takes the size asked for when it fits", () => {
+    expect(fitInside({ x: 100, y: 100, width: 900, height: 500 }, workArea)).toEqual({ x: 100, y: 100, width: 900, height: 500 });
+  });
+
+  it("moves back on screen rather than being cut, and keeps the minimum", () => {
+    expect(fitInside({ x: -90, y: 900, width: 1040, height: 548 }, workArea)).toEqual({ x: 0, y: 1040 - 548, width: 1040, height: 548 });
+    expect(fitInside({ x: 10, y: 10, width: 100, height: 100 }, workArea)).toMatchObject(BOARD_MIN);
+  });
+});
+
+describe("clipToPane (source glows cut at the glass)", () => {
+  const size = { width: 600, height: 400 };
+  it("cuts a line that runs past the board's edge", () => {
+    expect(clipToPane({ x: -40, y: 20, width: 300, height: 24 }, size)).toEqual({ x: 6, y: 20, width: 254, height: 24 });
+  });
+  it("drops a line that is mostly outside", () => {
+    expect(clipToPane({ x: -280, y: 20, width: 300, height: 24 }, size)).toBeNull();
+    expect(clipToPane({ x: 700, y: 20, width: 100, height: 24 }, size)).toBeNull();
+  });
+  it("leaves a line inside as it is", () => {
+    expect(clipToPane({ x: 20, y: 20, width: 100, height: 24 }, size)).toEqual({ x: 20, y: 20, width: 100, height: 24 });
   });
 });
 
@@ -96,6 +128,22 @@ describe("source boxes, including the figure BoxAnchor", () => {
 
   it("uses the grounding's line boxes", () => {
     expect(sourceBoxesFor("e1", spec, grounding, selection)).toEqual([[1010, 510, 1200, 530]]);
+  });
+
+  it("lights every line of a quote from copied text (OCR of the crop gives its lines boxes)", () => {
+    const lines: [number, number, number, number][] = [
+      [1300, 510, 1590, 530],
+      [1010, 540, 1090, 560],
+    ];
+    const copied = [{ element_id: "e1", ok: true, char_range: [30, 72] as [number, number], boxes: lines }];
+    expect(sourceBoxesFor("e1", spec, copied, selection)).toEqual(lines);
+    // A quote the OCR could not place (no boxes) has nothing to glow; it is not an error.
+    expect(sourceBoxesFor("e1", spec, [{ element_id: "e1", ok: true, boxes: [] }], selection)).toEqual([]);
+  });
+
+  it("prefers the checker's screen box for a box anchor over mapping the anchor again", () => {
+    const checked = [{ element_id: "e2", ok: true, boxes: [[1040, 560, 1240, 660] as [number, number, number, number]] }];
+    expect(sourceBoxesFor("e2", spec, checked, selection)).toEqual([[1040, 560, 1240, 660]]);
   });
 
   it("maps a box anchor from crop pixels to the screen", () => {

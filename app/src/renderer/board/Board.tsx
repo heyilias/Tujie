@@ -4,20 +4,25 @@
 // goes out through `onIntent`. The one clock is `time()`, read every animation frame.
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import {
+  BOARD_MARGIN,
+  clipToPane,
+  physicalToDip,
   physicalToPane,
   sourceBoxesFor,
-  visibleIn,
   type BoardContent,
   type BoardInit,
   type BoardIntent,
 } from "@shared/board";
+import type { FigureBody, Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import type { Box } from "@shared/ipc/channels";
 import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
+import { FigureSketch } from "../renderers/FigureSketch";
+import { figureParts, planFigure, unionRect } from "../renderers/figurePlan";
 import { marksAt } from "../state/conductor";
 import { DrawLayer } from "./draw";
-import { boardLayout } from "./layout";
+import { STAGE_SIDE, boardLayout, fitHeight, type BoardLayout } from "./layout";
 import { boardCss, type BoardTheme } from "./theme";
 import { clipAt, currentAt, scheduleBoard, type BoardSchedule } from "./timeline";
 import { KEY_HINT, initialToolbar, keyAction, reduceToolbar, toolbarButtons, toolbarVisible, type BoardAction } from "./toolbar";
@@ -34,8 +39,6 @@ export interface BoardProps {
   onTheme: () => void;
 }
 
-/** The drawing's side margins (its top and bottom come from boardLayout). */
-const STAGE_SIDE = 16;
 const MAX_SCALE = 1.6;
 const MIN_SCALE = 0.42;
 /** Types drawn as one SVG keep their own width; the others are laid out at a reading width. */
@@ -101,12 +104,14 @@ export function Board(props: BoardProps) {
     layerRef.current = layer;
     const ms = timeRef.current();
     layer.apply(ms, cursorRef.current.current, hoveredRef.current);
-    // A step view changing step mounts new elements: find their strokes before they paint.
+    // A step view changing step mounts new elements, a figure tour moves its notes when the board
+    // is resized: find the strokes (and their lengths) again before they paint. (Not `style`:
+    // that is what the pen itself writes.)
     const observer = new MutationObserver(() => {
       layer.refresh();
       layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
     });
-    observer.observe(root, { childList: true, subtree: true });
+    observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["x", "y", "width", "height", "d"] });
     return () => observer.disconnect();
   }, [schedule, reducedMotion]);
 
@@ -128,26 +133,53 @@ export function Board(props: BoardProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schedule]);
 
-  // ---- fit the drawing to the stage ----
-  const layout = boardLayout(size, selection ? physicalToPane(selection, init.display, init.bounds) : null);
+  // ---- fit the drawing to the stage, and the board to the drawing ----
+  const selectionPane = selection ? physicalToPane(selection, init.display, init.bounds) : null;
+  const layout = boardLayout(size, selectionPane);
   const stage = { width: size.width - STAGE_SIDE * 2, height: size.height - layout.stageTop - layout.stageBottom };
   const [scale, setScale] = useState(1);
+  const figure = spec?.type === "figure";
   const svgType = spec ? SVG_TYPES.has(spec.type) : false;
   const readingWidth = Math.round(Math.max(320, Math.min(stage.width, 600)));
+  const drawingKey = content && spec ? `${content.requestId}:${spec.type}:${spec.title}` : "";
+  // The board's size follows its drawing: once per drawing, then only growing (a step view's
+  // steps differ in height; it must not bounce). Read through a ref by the observers below.
+  const fitted = useRef<{ key: string; height: number } | null>(null);
+  const fitInput = useRef({ size, selectionPane, bounds: init.bounds, key: drawingKey, onIntent });
+  fitInput.current = { size, selectionPane, bounds: init.bounds, key: drawingKey, onIntent };
   useLayoutEffect(() => {
     const root = drawRef.current;
-    if (!root) return;
+    if (!root || figure) return;
     const fit = () => {
       const width = root.scrollWidth || 1;
       const height = root.scrollHeight || 1;
       const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, stage.width / width, stage.height / height));
       setScale((s) => (Math.abs(s - next) > 0.01 ? next : s));
+      const input = fitInput.current;
+      const want = fitHeight(input.size, input.selectionPane, { width, height });
+      const last = fitted.current?.key === input.key ? fitted.current : null;
+      if (want === null || (last && want <= last.height + 6)) return;
+      fitted.current = { key: input.key, height: want };
+      if (Math.abs(want - input.size.height) > 6) input.onIntent({ kind: "fit", bounds: { ...input.bounds, height: want } });
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [spec, stage.width, stage.height]);
+  }, [spec, figure, stage.width, stage.height]);
+
+  // A figure tour is drawn over the real figure: the board grows around it, for the notes.
+  useEffect(() => {
+    if (!figure || !spec || !content || fitted.current?.key === drawingKey) return;
+    fitted.current = { key: drawingKey, height: 0 };
+    const want = figureBounds(spec, content, init);
+    const now = init.bounds;
+    if (want && [want.x - now.x, want.y - now.y, want.width - now.width, want.height - now.height].some((d) => Math.abs(d) > 4)) {
+      onIntent({ kind: "fit", bounds: want });
+    }
+    // Once per drawing: after that the board is the user's to move.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [figure, drawingKey]);
 
   // ---- toolbar and keyboard ----
   const [bar, dispatchBar] = useReducer(reduceToolbar, initialToolbar);
@@ -204,17 +236,30 @@ export function Board(props: BoardProps) {
   const sharp = init.backdrop.sharp;
   const sharpRect = sharp ? physicalToPane(sharp.box, init.display, init.bounds) : null;
   const glowing = new Set([cursor.current, hovered].filter((id): id is string => !!id));
+  // Each element's source boxes (line boxes, a cell, a part of a figure), cut to the glass.
   const sources =
     spec && sharp
       ? spec.elements.flatMap((element) =>
-          sourceBoxesFor(element.id, spec, content?.grounding ?? [], selection).map((box, i) => ({
-            key: `${element.id}:${i}`,
-            id: element.id,
-            rect: physicalToPane(box, init.display, init.bounds),
-          })),
+          sourceBoxesFor(element.id, spec, content?.grounding ?? [], selection).flatMap((box, i) => {
+            const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size);
+            // On a figure the tour outlines its parts: only words (labels, the caption) glow.
+            if (!rect || (figure && rect.height > 48)) return [];
+            return [{ key: `${element.id}:${i}`, id: element.id, rect }];
+          }),
         )
       : [];
-  const words = sharp ? cursor.words.map((box) => physicalToPane(box, init.display, init.bounds)).filter((r) => visibleIn(r, size)) : [];
+  const words = sharp
+    ? cursor.words.flatMap((box) => {
+        const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size, 2, 0.5);
+        return rect ? [rect] : [];
+      })
+    : [];
+  // A figure shows through the glass sharp: the tour is drawn on the real thing.
+  const figureRegion =
+    figure && spec && content?.source
+      ? (content.source.regions.find((r) => r.id === (spec.body as FigureBody).region)?.box as Box | undefined)
+      : undefined;
+  const figureRect = figureRegion && sharp ? clipToPane(physicalToPane(figureRegion, init.display, init.bounds), size, 2, 0) : null;
 
   const currentSegment = content?.script.find((s) => s.element_id === cursor.current);
   const note = currentSegment?.note || (cursor.current ? spec?.elements.find((e) => e.id === cursor.current)?.label : null);
@@ -235,8 +280,9 @@ export function Board(props: BoardProps) {
       <div className="tjb-pane">
         <Backdrop init={init} />
         <div className="tjb-glow" aria-hidden>
+          {sharp && sharpRect && figureRect ? <SourceLine rect={figureRect} image={sharpRect} url={sharp.url} className="fig" /> : null}
           {sharp && sharpRect
-            ? sources.filter((s) => visibleIn(s.rect, size)).map((s) => (
+            ? sources.map((s) => (
                 <SourceLine key={s.key} rect={s.rect} image={sharpRect} url={sharp.url} className={s.id === hovered ? "hover" : glowing.has(s.id) ? "on" : ""} />
               ))
             : null}
@@ -259,8 +305,13 @@ export function Board(props: BoardProps) {
           {content?.demo ? <span className="tjb-badge">{t(language, "boardDemo")}</span> : null}
         </header>
 
+        {figure && spec && content ? (
+          <div ref={drawRef} className="tjb-draw tjb-figure" data-type="figure" key={drawingKey}>
+            <FigureTour spec={spec} content={content} init={init} layout={layout} hovered={hovered} onHover={hover} />
+          </div>
+        ) : null}
         <main className="tjb-stage" style={{ top: layout.stageTop, bottom: layout.stageBottom }}>
-          {spec && content ? (
+          {figure ? null : spec && content ? (
             <div className="tjb-fit" style={{ transform: `scale(${scale.toFixed(3)})` }}>
               <div
                 ref={drawRef}
@@ -331,6 +382,49 @@ export function Board(props: BoardProps) {
         <div className="tjb-rim" />
       </div>
     </div>
+  );
+}
+
+/** Room the board grows by around a figure: notes beside it, the title over it, the takeaway under it. */
+const FIGURE_ROOM = { side: 200, top: 58, below: 112 };
+const FIGURE_FONT = 16;
+
+/** The board a figure tour wants (DIP): the figure and room around it, still over the selection. */
+function figureBounds(spec: Spec, content: BoardContent, init: BoardInit): Rect | null {
+  const region = content.source?.regions.find((r) => r.id === (spec.body as FigureBody).region)?.box as Box | undefined;
+  if (!region) return null;
+  const f = physicalToDip(region, init.display);
+  const want = { x: f.x - FIGURE_ROOM.side, y: f.y - FIGURE_ROOM.top, width: f.width + FIGURE_ROOM.side * 2, height: f.height + FIGURE_ROOM.top + FIGURE_ROOM.below };
+  if (!init.selection) return want;
+  const s = physicalToDip(init.selection, init.display);
+  const m = BOARD_MARGIN;
+  return unionRect([want, { x: s.x - m, y: s.y - m, width: s.width + m * 2, height: s.height + m * 2 }]);
+}
+
+/** A figure tour on the board: the callouts drawn over the real figure, where it is on screen. */
+function FigureTour(props: {
+  spec: Spec;
+  content: BoardContent;
+  init: BoardInit;
+  layout: BoardLayout;
+  hovered: string | null;
+  onHover: (id: string | null) => void;
+}) {
+  const { spec, content, init, layout } = props;
+  const { width, height } = init.bounds;
+  const plan = useMemo(() => {
+    const toPane = (box: Box) => physicalToPane(box, init.display, init.bounds);
+    const { frame, parts, takeaway } = figureParts(spec, spec.body as FigureBody, content.source, content.grounding, toPane);
+    if (!frame) return null;
+    const top = layout.headTop + 36;
+    const bounds = { x: 12, y: top, width: width - 24, height: height - top - 42 };
+    return planFigure({ frame: toPane(frame), bounds, parts, takeaway, fontSize: FIGURE_FONT, noteWidth: 190 });
+  }, [spec, content.source, content.grounding, init.display, init.bounds, layout.headTop, width, height]);
+  if (!plan) return null;
+  return (
+    <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} aria-label={spec.title}>
+      <FigureSketch plan={plan} fontSize={FIGURE_FONT} highlightedId={props.hovered} onHover={props.onHover} />
+    </svg>
   );
 }
 

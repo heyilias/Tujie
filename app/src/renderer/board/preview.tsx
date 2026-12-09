@@ -3,11 +3,14 @@
 // (a document page) stands in for the desktop, the board lies over a selection on it, and the
 // fixtures and the recorded run (contracts/fixtures) stand in for the agent. Pick a drawing and a
 // glass, then play or scrub. The recording can play its real voice, conducted like the app.
+// Two of the eval's paper crops (eval/dataset) are pages too: a figure tour over a real chart,
+// and copied text lit line by line. The board's "fit" requests resize it here as main would.
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
-import { centreBoard, placeBoard, physicalToDip, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
-import type { Source, Spec, StreamEvent } from "@shared/contracts";
+import { centreBoard, fitInside, placeBoard, physicalToDip, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
+import type { GroundingResult, Source, Spec, StreamEvent } from "@shared/contracts";
+import type { Rect } from "@shared/geometry";
 import { recordedEvents, shiftRun } from "@shared/demoRun";
 import type { Box } from "@shared/ipc/channels";
 import { AudioQueue, HtmlAudioPlayer } from "../services/AudioQueue";
@@ -15,6 +18,8 @@ import { boardContentOf } from "../state/boardFeed";
 import { demoEvents } from "../state/demo";
 import { initialPanelState, reducePanel, type PanelState } from "../state/panelState";
 import { Board } from "./Board";
+import { EVAL_SCENES, evalScene, type EvalName } from "./previewEval";
+import { cropPage, fixturePage, groundOnLines, loadImage } from "./previewPages";
 import type { BoardTheme } from "./theme";
 import { playheadMs, scheduleBoard, seekSteady, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./timeline";
 
@@ -28,6 +33,7 @@ const runs = import.meta.glob<{ width: number; height: number; events: StreamEve
 );
 const pages = import.meta.glob<string>("../../../../contracts/fixtures/recordings/*/page.png", { eager: true, query: "?url", import: "default" });
 const clipFiles = import.meta.glob<string>("../../../../contracts/fixtures/recordings/*/clips/*.wav", { eager: true, query: "?url", import: "default" });
+const evalCrops = import.meta.glob<string>("../../../../eval/dataset/{chart-overfitting,para-backprop}.png", { eager: true, query: "?url", import: "default" });
 
 const base = (path: string) => path.split("/").pop()!;
 const pairs = Object.values(pairsFile)[0]?.pairs ?? {};
@@ -52,43 +58,6 @@ interface Scene {
   voiced: boolean;
 }
 
-/** A sample document page with the source's text set inside its selection box, as a PNG. */
-function paperPage(source: Source): { url: string; box: Box } {
-  const canvas = document.createElement("canvas");
-  canvas.width = SCREEN.width * SCALE;
-  canvas.height = SCREEN.height * SCALE;
-  const g = canvas.getContext("2d")!;
-  g.fillStyle = "#fbfaf7";
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.fillStyle = "#c9ccd2";
-  // Faux paragraphs around the selection, so the glass has a page to frost.
-  for (let y = 90; y < canvas.height - 60; y += 34) {
-    const width = canvas.width - 280 - ((y * 37) % 220);
-    g.fillRect(140, y, width, 12);
-  }
-  const [x1, y1, x2, y2] = scaleBox(source.screen_rect as Box);
-  g.fillStyle = "#fbfaf7";
-  g.fillRect(x1 - 10, y1 - 10, x2 - x1 + 20, y2 - y1 + 20);
-  g.fillStyle = "#1f2328";
-  g.font = `${Math.round(17 * SCALE)}px Georgia, serif`;
-  const text = source.regions.find((r) => r.lines)?.lines?.join("\n") ?? source.text;
-  const lineHeight = 26 * SCALE;
-  let y = y1 + lineHeight * 0.8;
-  for (const paragraph of text.split("\n")) {
-    let line = "";
-    for (const word of paragraph.split(/(\s+)/)) {
-      if (g.measureText(line + word).width > x2 - x1 && line.trim()) {
-        g.fillText(line, x1, y);
-        y += lineHeight;
-        line = word.trimStart();
-      } else line += word;
-    }
-    g.fillText(line, x1, y);
-    y += lineHeight;
-  }
-  return { url: canvas.toDataURL("image/png"), box: [0, 0, canvas.width, canvas.height] };
-}
-
 /** Fixture boxes were made for a 1× screen; the simulated one is 1.5×. */
 const scaleBox = (box: Box): Box => box.map((n) => Math.round(n * SCALE)) as Box;
 
@@ -96,13 +65,57 @@ function reduce(events: StreamEvent[]): PanelState {
   return events.reduce(reducePanel, reducePanel(initialPanelState, { event: "local_request_started" }));
 }
 
+/** The events with the drawing's grounding replaced (a better OCR than the demo's). */
+function withGrounding(events: StreamEvent[], ground: (g: GroundingResult[]) => GroundingResult[]): StreamEvent[] {
+  return events.map((e) => (e.event === "spec_final" ? { ...e, grounding: ground(e.grounding ?? []) } : e));
+}
+
+/** An eval crop on the page at (110, 110) CSS px, at 1.5 physical px per crop px (crisp). */
+function evalSceneOf(name: EvalName, image: HTMLImageElement): Scene {
+  const origin: [number, number] = [110 * SCALE, 110 * SCALE];
+  const scene = evalScene(name, image, { origin, zoom: SCALE });
+  const page = cropPage(image, SCREEN, SCALE, origin, SCALE);
+  const requestId = `demo-eval-${name}`;
+  const state = reduce([
+    { event: "routed", request_id: requestId, protocol_version: 1, visual_type: scene.spec.type, language: scene.spec.language },
+    { event: "spec_final", request_id: requestId, spec: scene.spec, grounding: scene.grounding, source: scene.source },
+    { event: "done", request_id: requestId, total_ms: 0, total_cost_cny: 0 },
+  ] as StreamEvent[]);
+  const selection = scene.source.screen_rect as Box;
+  return {
+    name: `eval:${name}`,
+    title: `eval · ${scene.spec.title}`,
+    state,
+    init: {
+      bounds: placeBoard(physicalToDip(selection, display), { x: 0, y: 0, ...SCREEN }),
+      display,
+      backdrop: { blur: page, sharp: page, paper: "#fbfaf7" },
+      selection,
+      demo: true,
+    },
+    screenUrl: page.url,
+    screenBox: page.box,
+    clips: [],
+    voiced: false,
+  };
+}
+
 function fixtureScene(specName: string): Scene {
-  const spec = specByName[specName]!;
+  const fixture = specByName[specName]!;
+  // A box anchor is in crop px, and the crop is the selection at physical resolution: on the
+  // 1.5× screen the fixture's crop is 1.5× bigger too.
+  const spec: Spec = {
+    ...fixture,
+    elements: fixture.elements.map((e) =>
+      e.anchor && "box" in e.anchor ? { ...e, anchor: { box: scaleBox(e.anchor.box as Box) } } : e,
+    ) as Spec["elements"],
+  };
   const raw = sourceByName[pairs[specName]!]!;
   // Move the fixture's boxes onto the simulated 1.5× screen.
   const source = { ...raw, screen_rect: scaleBox(raw.screen_rect as Box), regions: raw.regions.map((r) => ({ ...r, box: scaleBox(r.box as Box) })) };
-  const state = reduce(demoEvents({ name: specName, spec, source }));
-  const page = paperPage(raw);
+  // The page records where it set each line, as an OCR would find them: quotes light up by line.
+  const page = fixturePage(raw, SCREEN, SCALE);
+  const state = reduce(withGrounding(demoEvents({ name: specName, spec, source }), (g) => groundOnLines(spec, g, page.lines)));
   const selection = physicalToDip(source.screen_rect as Box, display);
   return {
     name: specName,
@@ -156,7 +169,8 @@ function recordingScene(name: string): Scene {
   };
 }
 
-const CHOICES = [...recordingNames.map((n) => `recording:${n}`), ...Object.keys(pairs)];
+const CHOICES = [...recordingNames.map((n) => `recording:${n}`), ...EVAL_SCENES.map((n) => `eval:${n}`), ...Object.keys(pairs)];
+const SCREEN_RECT = { x: 0, y: 0, ...SCREEN };
 
 function Preview() {
   const [choice, setChoice] = useState(CHOICES[0] ?? "");
@@ -166,11 +180,29 @@ function Preview() {
   const [withVoice, setWithVoice] = useState(true);
   const [open, setOpen] = useState(true);
   const [log, setLog] = useState<string[]>([]);
-  const scene = useMemo(() => (choice.startsWith("recording:") ? recordingScene(choice.slice(10)) : fixtureScene(choice)), [choice]);
-  const init = useMemo(
-    () => (centred ? { ...scene.init, bounds: centreBoard({ x: 0, y: 0, ...SCREEN }) } : scene.init),
-    [scene, centred],
-  );
+  // The eval crops are drawn onto the page: they load first.
+  const [crops, setCrops] = useState<Partial<Record<EvalName, HTMLImageElement>>>({});
+  useEffect(() => {
+    for (const name of EVAL_SCENES) {
+      const url = Object.entries(evalCrops).find(([path]) => path.endsWith(`/${name}.png`))?.[1];
+      if (url) void loadImage(url).then((image) => setCrops((all) => ({ ...all, [name]: image })));
+    }
+  }, []);
+  const scene = useMemo(() => {
+    if (choice.startsWith("recording:")) return recordingScene(choice.slice(10));
+    if (choice.startsWith("eval:")) {
+      const image = crops[choice.slice(5) as EvalName];
+      return image ? evalSceneOf(choice.slice(5) as EvalName, image) : fixtureScene(Object.keys(pairs)[0]!);
+    }
+    return fixtureScene(choice);
+  }, [choice, crops]);
+  // Where the board is: placed for the scene, then wherever its "fit" requests move it.
+  const placement = `${scene.name}:${centred}`;
+  const [fit, setFit] = useState<{ placement: string; bounds: Rect } | null>(null);
+  const init = useMemo(() => {
+    const placed = centred ? centreBoard(SCREEN_RECT) : scene.init.bounds;
+    return { ...scene.init, bounds: fit?.placement === placement ? fit.bounds : placed };
+  }, [scene, centred, fit, placement]);
   const voiced = scene.voiced && withVoice;
   const content = useMemo(
     () => boardContentOf(scene.state, { uiLanguage: "en", voiced, hoveredId: null, demo: true }),
@@ -243,6 +275,7 @@ function Preview() {
     setLog((lines) => [`${new Date().toLocaleTimeString()} ${JSON.stringify(intent)}`, ...lines].slice(0, 8));
     if (intent.kind === "toggle-pause") play();
     if (intent.kind === "replay") replay();
+    if (intent.kind === "fit") setFit({ placement, bounds: fitInside(intent.bounds, SCREEN_RECT) });
     if (intent.kind === "close") {
       stopVoice();
       setOpen(false);
@@ -301,7 +334,8 @@ function Preview() {
           <input
             type="range"
             min={0}
-            max={Math.max(1, Math.ceil(end))}
+            // A whole number of steps, so the far end is the end (not a frame before it).
+            max={Math.max(10, Math.ceil(end / 10) * 10)}
             step={10}
             value={Math.min(ms, end)}
             data-testid="scrub"

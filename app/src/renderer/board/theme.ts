@@ -137,6 +137,12 @@ export function boardCss(theme: BoardTheme): string {
 /* A whole region (a figure, a paragraph without line boxes): lit by its edge, not flooded. */
 .tjb-src.big::after { background:transparent; }
 .tjb-src.big.on, .tjb-src.big.hover { opacity:${dark ? 0.5 : 0.85}; box-shadow: 0 0 0 1.5px var(--glow), 0 0 26px 0 var(--glow); }
+/* A figure under a tour: the real figure, sharp, laid on the glass like a print. */
+.tjb-src.fig { opacity:${dark ? 0.94 : 1}; border-radius:6px; animation: tjb-in 420ms ease both;
+  box-shadow: 0 0 0 1px var(--rule), 0 12px 32px -14px ${p.shadow}; ${dark ? "filter: brightness(0.92);" : ""} }
+.tjb-src.fig::after { background:transparent; }
+.tjb-figure { position:absolute; inset:0; z-index:2; pointer-events:none; }
+.tjb-figure g[data-element-id] { pointer-events:auto; }
 .tjb-word { position:absolute; border-radius:3px; background:var(--mark-now); mix-blend-mode:${dark ? "screen" : "multiply"};
   transition: left 90ms linear, width 90ms linear; }
 
@@ -215,6 +221,9 @@ ${S} svg line[stroke="${c.nodeBorder}"] { stroke:var(--wire); stroke-width:2px; 
 ${S} svg line[stroke="${c.line}"] { stroke:var(--rule); }
 ${S} svg marker path { fill:var(--wire); }
 ${S} svg path[stroke="${c.series[0]}"] { stroke:var(--pen); stroke-width:2.6px; }
+${S} svg path[stroke="${c.added}"] { stroke:var(--added); stroke-width:2.2px; }
+${S} svg path[stroke="${c.highlight}"] { stroke:var(--current); }
+${S} svg rect[data-paper] { fill:${dark ? "rgba(12, 16, 24, 0.84)" : "rgba(255, 255, 255, 0.88)"}; }
 ${S} svg circle[fill="${c.highlight}"] { fill:var(--current); }
 ${S} svg rect, ${S} svg line, ${S} svg path, ${S} svg circle { stroke-linecap:round; stroke-linejoin:round; }
 ${dark ? `${S} svg rect, ${S} svg line, ${S} svg path[stroke], ${S} svg text { filter:${p.stroke}; color:var(--pen); }

@@ -129,6 +129,7 @@ void app.whenReady().then(() => {
     if (!board.isBoard(event.sender) || typeof intent?.kind !== "string") return;
     if (intent.kind === "close") return closeBoard();
     if (intent.kind === "panel") return togglePanel();
+    if (intent.kind === "fit") return intent.bounds && typeof intent.bounds === "object" ? board.fit(intent.bounds) : undefined;
     panel.webContents.send(Channels.boardIntent, intent);
   });
 

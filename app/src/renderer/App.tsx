@@ -36,6 +36,8 @@ export function App() {
   const [demo, setDemo] = useState(false);
   const [exportStatus, setExportStatus] = useState<string | null>(null);
   const [documentHint, setDocumentHint] = useState<string | null>(null);
+  /** The selection as captured, for drawings made over it (a figure tour). */
+  const [picture, setPicture] = useState<{ url: string; box: [number, number, number, number] } | null>(null);
 
   const clientRef = useRef<AgentClient | null>(null);
   const closeStreamRef = useRef<(() => void) | null>(null);
@@ -98,6 +100,7 @@ export function App() {
       setGlossary([]);
       setExportStatus(null);
       setDocumentHint(selection.documentHint);
+      setPicture(selection.cropPngBase64 ? { url: `data:image/png;base64,${selection.cropPngBase64}`, box: selection.screenRect } : null);
       void runStream((agent, onEvent) =>
         agent.explain(
           {
@@ -138,6 +141,7 @@ export function App() {
       playedRef.current = 0;
       setNotice(null);
       setDemo(true);
+      setPicture(null);
       setGlossary([]);
       setExportStatus(null);
       setDocumentHint(null);
@@ -451,6 +455,7 @@ export function App() {
         state.narration.length > 0 && voiceOn ? { paused, onPauseToggle: togglePause, onReplay: replay } : null
       }
       reveal={reveal}
+      picture={picture}
       onTab={(tab: PanelTab) => tab === "glossary" && void loadGlossary()}
       onExample={() => followup({ kind: "example" })}
       onAsk={(question) => followup({ kind: "question", question })}

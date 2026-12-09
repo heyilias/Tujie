@@ -35,6 +35,8 @@ export interface PanelProps {
   narration: { paused: boolean; onPauseToggle: () => void; onReplay: () => void } | null;
   /** What the diagram shows while the narration plays (null: all of it). */
   reveal: Reveal | null;
+  /** The selection's picture (data URL) and its screen box, for drawings made over it. */
+  picture?: { url: string; box: [number, number, number, number] } | null;
   onTab: (tab: PanelTab) => void;
   onExample: () => void;
   onAsk: (question: string) => void;
@@ -105,7 +107,15 @@ export function Panel(props: PanelProps) {
                 </button>
               </div>
             ) : null}
-            <SpecView spec={state.spec} source={state.source} highlightedId={props.highlightedId} onHover={props.onHover} reveal={props.reveal} />
+            <SpecView
+              spec={state.spec}
+              source={state.source}
+              grounding={state.grounding}
+              picture={props.picture ?? null}
+              highlightedId={props.highlightedId}
+              onHover={props.onHover}
+              reveal={props.reveal}
+            />
           </section>
         ) : null}
         {tab === "source" && hasExplanation ? <SourceView language={language} source={state.source} range={props.sourceRange} /> : null}

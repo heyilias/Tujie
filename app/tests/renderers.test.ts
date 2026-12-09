@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { Source, Spec } from "@shared/contracts";
 import { SpecView } from "@renderer/panel/SpecView";
+import { demoGrounding } from "@renderer/state/demo";
 import { readJson } from "./helpers";
 
 const pairs = readJson<{ pairs: Record<string, string> }>("fixtures", "pairs.json").pairs;
@@ -58,5 +59,20 @@ describe("renderers", () => {
     // E = 0.5 * 2 * 3^2 = 9
     expect(html).toContain("<strong>9</strong>");
     expect(html).toContain("<svg");
+  });
+
+  it("figure draws a tour: every callout and the takeaway as notes, over the selection's picture", () => {
+    const spec = readJson<Spec>("fixtures", "specs", "figure_loss_curve.json");
+    const source = readJson<Source>("fixtures", "sources", "loss_curve_figure.json");
+    const grounding = demoGrounding(spec, source);
+    const picture = { url: "data:image/png;base64,AAAA", box: source.screen_rect as [number, number, number, number] };
+    const html = renderToStaticMarkup(
+      createElement(SpecView, { spec, source, grounding, picture, highlightedId: null, onHover: () => undefined }),
+    );
+    for (const id of ["e1", "e2", "e3", "e4", "e5", "e6"]) expect(html).toContain(`data-element-id="${id}"`);
+    for (const label of ["Transformer curve", "Gap opens early", "Lower loss, fewer steps"]) expect(html).toContain(label);
+    expect(html).toContain("<image");
+    // Not the old placeholder (a list of points).
+    expect(html).not.toContain("<li");
   });
 });
