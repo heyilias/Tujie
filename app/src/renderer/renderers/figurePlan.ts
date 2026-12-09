@@ -146,10 +146,14 @@ function candidates(frame: Rect, box: Rect | null, size: { width: number; height
   at(right(frame) + GAP, ys(c.y));
   at(xs(c.x), frame.y - GAP - h);
   at(xs(c.x), bottom(frame) + GAP);
-  // Margins, higher and lower (when level with the part is taken).
-  for (const dy of [-1, 1, -2, 2, -3, 3]) {
-    at(frame.x - GAP - w, ys(c.y + dy * (h + 8)));
-    at(right(frame) + GAP, ys(c.y + dy * (h + 8)));
+  // Anywhere else down the side margins and along the top and bottom (when level is taken).
+  for (let y = bounds.y; y <= bottom(bounds) - h; y += h / 2 + 4) {
+    at(frame.x - GAP - w, y);
+    at(right(frame) + GAP, y);
+  }
+  for (let x = bounds.x; x <= right(bounds) - w; x += w / 2) {
+    at(x, frame.y - GAP - h);
+    at(x, bottom(frame) + GAP);
   }
   if (box) {
     // Beside the part, on the figure.
@@ -224,11 +228,20 @@ export function planFigure(input: FigurePlanInput): FigurePlan {
     let best: { rect: Rect; score: number } | null = null;
     for (const rect of candidates(frame, part.box, size, bounds)) {
       if (!inside(rect, bounds)) continue;
+      // A note goes in a margin whenever one is free (nearest first, so the left margin for a
+      // part at the left edge if it has room, else the right); on the figure only as a last
+      // resort, and then off the plotted parts.
       let score = 0;
-      if (taken.some((t) => overlap(t, rect) > 0)) score += 100000;
-      if (part.box && overlap(inflate(part.box, 2), rect) > 0) score += 50000;
-      score += others.reduce((sum, o) => sum + (overlap(o, rect) / area(rect)) * 400, 0);
-      if (overlap(frame, rect) > 0) score += 150 + (overlap(frame, rect) / area(rect)) * 150;
+      if (taken.some((t) => overlap(t, rect) > 0)) score += 1e7;
+      if (part.box && overlap(inflate(part.box, 2), rect) > 0) score += 1e6;
+      if (overlap(frame, rect) > 0) {
+        score += 1e5 + (overlap(frame, rect) / area(rect)) * 150;
+        score += others.reduce((sum, o) => sum + (overlap(o, rect) / area(rect)) * 4000, 0);
+      } else if (right(rect) > frame.x && rect.x < right(frame)) {
+        // Above or below the figure: that is where its axis labels, caption and takeaway are.
+        // The side margins come first.
+        score += 2000;
+      }
       const target = part.box ?? frame;
       const near = nearest(rect, centre(target));
       score += Math.hypot(near.x - centre(target).x, near.y - centre(target).y) * 0.6;

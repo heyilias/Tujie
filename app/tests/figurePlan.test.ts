@@ -30,6 +30,25 @@ describe("planFigure", () => {
     }
   });
 
+  it("routes a left-edge part's note to a margin with an arrow, never onto the plot", () => {
+    // The y axis of a chart: a tall part along the figure's left edge.
+    const axis = { id: "e2", label: "y: loss (×100)", box: { x: 205, y: 100, width: 50, height: 300 } };
+    // Room on the left: the note goes there.
+    const roomy = planFigure({ frame, bounds, parts: [axis], takeaway: null, fontSize: 16, noteWidth: 180 }).callouts[0]!;
+    expect(roomy.onFigure).toBe(false);
+    expect(roomy.note.x + roomy.note.width).toBeLessThanOrEqual(frame.x);
+    expect(roomy.arrow).not.toBeNull();
+    // A board pushed against the screen's left edge (no room on the left): the right margin.
+    const tight = { x: 12, y: 40, width: 980, height: 560 };
+    const narrow = { ...frame, x: 110 };
+    const plan2 = planFigure({ frame: narrow, bounds: tight, parts: [{ ...axis, box: { ...axis.box, x: 115 } }, ...parts.slice(2)], takeaway: null, fontSize: 16, noteWidth: 190 });
+    for (const callout of plan2.callouts) {
+      expect(callout.onFigure).toBe(false);
+      expect(callout.arrow).not.toBeNull();
+    }
+    expect(plan2.callouts[0]!.note.x).toBeGreaterThanOrEqual(narrow.x + narrow.width);
+  });
+
   it("points an arrow from each note at its part", () => {
     for (const callout of plan.callouts) expect(callout.arrow?.path).toMatch(/^M[\d.-]+ [\d.-]+ Q/);
   });
