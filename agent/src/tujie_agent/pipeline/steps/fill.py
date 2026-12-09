@@ -198,8 +198,14 @@ class FillStep:
                 await _settle_type(ctx, bus, chosen)
             route = ctx.route
             count = complete_elements(partial)
-            if count > shown:
+            # Once the body begins, every element is written in full (the last one too): sent
+            # once more, without the half-written body, so the voice can start on all of them.
+            finished = "body" in partial and not ctx.elements_written
+            if count > shown or finished:
                 shown = count
+                if finished:
+                    ctx.elements_written = True
+                    partial.pop("body")
                 partial.update(type=route.visual_type, language=route.language)
                 await bus.publish(
                     SpecPartialEvent(event="spec_partial", request_id=ctx.request_id, spec=partial)

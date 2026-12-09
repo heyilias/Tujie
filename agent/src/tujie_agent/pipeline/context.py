@@ -17,6 +17,7 @@ from tujie_agent.contracts import (
 from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.ports.models import Completion
 from tujie_agent.ports.ocr import OcrLine
+from tujie_agent.ports.voice import SpeechClip
 
 
 @dataclass
@@ -61,6 +62,11 @@ class RequestContext:
     """The script while the narrator streams it: `narrate` speaks each part as it is ready."""
     background: list[asyncio.Task[None]] = field(default_factory=list)
     """Work a step started and left running (the streamed script); awaited before `done`."""
+    elements_written: bool = False
+    """The filler has written every element (its reply has moved on to the body)."""
+    early_clips: dict[tuple[str, str], asyncio.Task[SpeechClip]] = field(default_factory=dict)
+    """Clips the voice started while the filler was still writing: (normalised text, language)
+    → the synthesis. `narrate` uses one when its clip has that text."""
     problems: list[str] = field(default_factory=list)
     """What `check` found wrong with the spec; `repair` tries to fix it, `publish` refuses it."""
     repaired: bool = False

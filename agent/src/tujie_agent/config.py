@@ -95,10 +95,32 @@ class OcrSettings(_Strict):
     layout_model: str = "PP-DocLayout-L"
 
 
+TtsEngineName = Literal["edge", "qwen_opendev", "windows", "bailian"]
+
+
 class VoiceSettings(_Strict):
     tts_engine: Literal["windows", "bailian", "none"] = "windows"
     """windows: the voices installed in Windows, free and local, with word timings.
-    bailian: CosyVoice (needs the provider's key), no word timings."""
+    bailian: CosyVoice (needs the provider's key), no word timings. Unused when `tts_chain`
+    is set."""
+    tts_chain: list[TtsEngineName] = []
+    """The voice as a fallback chain, best first: edge (Microsoft Edge neural voices, free,
+    word timings), qwen_opendev (qwen3-tts-flash through OpenDev, estimated word timings),
+    windows (local, offline), bailian (CosyVoice). Engines that are not available (no key, not
+    installed) are left out."""
+    tts_first_byte_s: dict[str, float] = {"edge": 5.0, "qwen_opendev": 8.0}
+    """Per engine: a clip with no audio this long goes to the next engine."""
+    tts_cooldown_s: float = 30.0
+    """An engine that just failed is skipped this long."""
+    edge_voices: dict[Literal["zh", "en"], str] = {
+        "en": "en-US-AvaMultilingualNeural",
+        "zh": "zh-CN-XiaoxiaoNeural",
+    }
+    edge_rate: str = "-5%"
+    """Edge's speaking rate, relative to normal ("-5%" is a little slower)."""
+    qwen_provider: str = "opendev"
+    qwen_model: str = "qwen3-tts-flash"
+    qwen_voices: dict[Literal["zh", "en"], str] = {"en": "Cherry", "zh": "Cherry"}
     windows_voices: dict[Literal["zh", "en"], str] = {
         "zh": "Microsoft Huihui",
         "en": "Microsoft Zira",

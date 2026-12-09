@@ -3,6 +3,7 @@ narrate → remember) with fake models, fake OCR and fake TTS: no network, no ke
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import json
 import time
@@ -84,6 +85,35 @@ def _request(text: str = ATTENTION_TEXT, **fields: Any) -> ExplainRequest:
     return ExplainRequest(screen_rect=[100, 200, 900, 400], clipboard_text=text, **fields)
 
 
+class _SlowVoice(FakeTts):
+    """A voice that takes `delay_s` a clip, and notes each text and the events out when asked."""
+
+    def __init__(self, recorder: EventRecorder, delay_s: float) -> None:
+        super().__init__()
+        self.recorder, self.delay_s, self.asked_at = recorder, delay_s, []  # type: ignore[var-annotated]
+
+    async def synthesize(self, text: str, language: Any) -> Any:
+        self.asked_at.append((text, list(self.recorder.names)))
+        await asyncio.sleep(self.delay_s)
+        return await super().synthesize(text, language)
+
+
+async def test_the_first_clip_is_spoken_while_the_filler_writes(live_settings: Settings) -> None:
+    bus, recorder = EventBus(), EventRecorder()
+    bus.subscribe(recorder)
+    voice = _SlowVoice(recorder, delay_s=0.3)
+    replies = _replies(live_settings, router=[ROUTE_FLOW, SCRIPT], filler=[ATTENTION_SPEC])
+    container, _ = offline_container(live_settings, replies, Adapters(tts=voice))
+    ctx = RequestContext(request_id="early", request=_request())
+    await container.orchestrator.run(ctx, bus)
+    first_audio = next(e for e in recorder.events if isinstance(e, AudioEvent))
+    assert (first_audio.element_id, first_audio.part) == ("e1", "read")
+    # Its clip was asked for before the drawing was final, and not asked for again after.
+    text, events_out = voice.asked_at[0]
+    assert text == "dot product of the query with each key" and "spec_final" not in events_out
+    assert len(voice.calls) == 8 and not ctx.early_clips
+
+
 async def test_a_selection_is_routed_filled_streamed_checked_narrated_and_remembered(
     live_settings: Settings,
 ) -> None:
@@ -115,10 +145,15 @@ async def test_a_selection_is_routed_filled_streamed_checked_narrated_and_rememb
     assert [e.element_id for e in audio] == ["e1", "e1", "e2", "e2", "e3", "e3", "e4", "e4"]
     clip = container.audio.get(audio[0].url.rsplit("/", 1)[1])
     assert clip is not None and clip[1] == "audio/wav"
+    # The first two elements' source words are spoken while the filler is still writing.
     assert tts.calls[:2] == [
         ("dot product of the query with each key", "en"),
-        ("why step 1 matters", "en"),  # no question: English
+        ("scaling the result by the square root of the key dimension", "en"),
     ]
+    assert ("why step 1 matters", "en") in tts.calls  # no question: English
+    assert len(tts.calls) == 8  # each clip once: the early ones are used, not spoken again
+    narrate_note = next(e.note for e in recorder.events if getattr(e, "step", "") == "narrate")
+    assert "voice: voice x8" in (narrate_note or "")
 
     traces = {e.step: e for e in recorder.events if isinstance(e, TraceEvent)}
     assert traces["fill"].model == role_model(live_settings, "filler")
@@ -410,3 +445,41 @@ async def test_no_repair_call_once_the_request_is_past_its_repair_budget(
     assert _final(recorder).spec.type == "text_card"
     assert ctx.fallback_used == "text_card"
     assert "no repair after" in _notes(recorder)
+
+
+async def test_early_clips_start_on_each_element_written_in_full() -> None:
+    """The last element of a partial may be half written until the filler moves on to the
+    body; at most EARLY_READS clips start early."""
+    from types import SimpleNamespace
+
+    from tujie_agent.contracts import SpecPartialEvent
+    from tujie_agent.pipeline.context import RequestContext
+    from tujie_agent.pipeline.steps.narrate import EARLY_READS, NarrateStep
+
+    tts = FakeTts()
+    step = NarrateStep(None, None, tts, None, 0.0)  # type: ignore[arg-type]
+    ctx = RequestContext(request_id="r", request=_request())
+    ctx.source = SimpleNamespace(text="softmax of the logits; the outputs are positive")  # type: ignore[assignment]
+    watch = step.observe(ctx)
+    assert watch is not None
+
+    def element(i: int, quote: str, kind: str = "source") -> dict[str, Any]:
+        return {"id": f"e{i}", "kind": kind, "label": "x", "anchor": {"quote": quote}}
+
+    elements = [element(1, "the logits"), element(2, "the outputs"), element(3, "x", "concept")]
+    elements += [element(i, f"quote {i}") for i in range(4, 8)]
+
+    def partial(count: int) -> SpecPartialEvent:
+        return SpecPartialEvent(
+            event="spec_partial", request_id="r", spec={"elements": elements[:count]}
+        )
+
+    await watch(partial(2))  # e2 may still be being written
+    await asyncio.sleep(0)
+    assert [text for text, _ in tts.calls] == ["the logits"]
+    await watch(partial(3))
+    ctx.elements_written = True
+    await watch(partial(7))
+    await asyncio.sleep(0)
+    assert len(tts.calls) == EARLY_READS == 4  # e3 has no source words
+    assert [text for text, _ in tts.calls] == ["the logits", "the outputs", "quote 4", "quote 5"]

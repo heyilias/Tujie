@@ -86,8 +86,18 @@ ocr:
   layout_model: PP-DocLayout-L
 
 voice:
-  # Speech out. windows: the voices installed in Windows (free, local, ~0.1-0.3 s a sentence)
-  #   with word timings for the glass. bailian: CosyVoice (needs DASHSCOPE_API_KEY). none: silent.
+  # Speech out, as a fallback chain (best first); engines that are not available are left out.
+  #   edge: Microsoft Edge's neural voices (edge-tts), natural, free, with word timings; needs
+  #     the network. Measured: first audio 2.6-4.6 s, a sentence in 3-5 s.
+  #   qwen_opendev: qwen3-tts-flash through OpenDev (OPENDEV_*), word timings estimated.
+  #     Measured: first byte ~5.5 s, a sentence ~7.7 s.
+  #   windows: the voices installed in Windows, local and offline, ~0.1-0.3 s a sentence.
+  tts_chain: [edge, qwen_opendev, windows]
+  tts_first_byte_s: { edge: 5, qwen_opendev: 8 } # no audio this long: the next engine
+  edge_voices: { en: en-US-AvaMultilingualNeural, zh: zh-CN-XiaoxiaoNeural }
+  edge_rate: "-5%" # a little slower than normal, for teaching
+  qwen_voices: { en: Cherry, zh: Cherry }
+  # Without tts_chain: windows (above), bailian (CosyVoice, needs DASHSCOPE_API_KEY) or none.
   tts_engine: windows
   windows_voices: { zh: Microsoft Huihui, en: Microsoft Zira }
   windows_rate: 1.0
