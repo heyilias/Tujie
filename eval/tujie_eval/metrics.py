@@ -108,11 +108,18 @@ def _strings(value: Any) -> Iterable[str]:
             yield from _strings(item)
 
 
-def explanation_text(spec: Mapping[str, Any], script: Sequence[Mapping[str, Any]] = ()) -> str:
+def explanation_text(
+    spec: Mapping[str, Any],
+    script: Sequence[Mapping[str, Any]] = (),
+    lesson: Mapping[str, Any] | None = None,
+) -> str:
     """What the explanation says in its own words: title, summary, element labels and English
-    terms, glossary, body strings, and the narration (say + note). Anchors and the words read
-    aloud from the source are left out: quoting the source is not explaining it."""
+    terms, glossary, body strings, the lesson (hook, analogy) and the narration (say + note).
+    Anchors and the words read aloud from the source are left out: quoting the source is not
+    explaining it."""
     parts: list[str] = [str(spec.get("title", "")), str(spec.get("summary", ""))]
+    if lesson:
+        parts += [str(lesson.get("hook", "")), str(lesson.get("analogy") or "")]
     for element in spec.get("elements", []) or []:
         parts += [str(element.get("label", "")), str(element.get("term_en") or "")]
     for entry in spec.get("glossary", []) or []:
@@ -259,7 +266,8 @@ def score_item(label: Label, run: Mapping[str, Any]) -> ItemScore:
     final = _first(events, "spec_final")
     done = _first(events, "done")
     error = _first(events, "error")
-    script_event = _first(events, "script")
+    # Each script event replaces the previous one: the last has every say written.
+    script_event = next((e for e in reversed(events) if e.get("event") == "script"), None)
     spec = final.get("spec") if final else None
 
     if done is not None:
@@ -325,7 +333,8 @@ def score_item(label: Label, run: Mapping[str, Any]) -> ItemScore:
     # Key-term coverage.
     if spec is not None:
         segments = (script_event or {}).get("segments", []) or []
-        raw, missing = coverage(label.key_terms, explanation_text(spec, segments))
+        lesson = (script_event or {}).get("lesson")
+        raw, missing = coverage(label.key_terms, explanation_text(spec, segments, lesson))
         score.coverage_raw = raw
         score.coverage = 0.0 if score.fallback else raw
         score.terms_missing = missing

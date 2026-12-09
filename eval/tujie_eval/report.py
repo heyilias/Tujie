@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from tujie_eval import judge as judging
 from tujie_eval.dataset import Label
 from tujie_eval.metrics import MILESTONES, by_kind, confusion, score_item, summarize
 
@@ -174,6 +175,8 @@ def to_markdown(report: Report) -> str:
         )
     else:
         out.append("None.")
+    if report.get("judge"):
+        out += judging.to_markdown(report["judge"])
     return "\n".join(out) + "\n"
 
 
@@ -229,6 +232,15 @@ def compare(a: Report, b: Report) -> str:
             "–" if ca is None or cb is None else f"{cb - ca:+.4f}",
         ]
     )
+    ja, jb = a.get("judge"), b.get("judge")
+    if ja and jb:
+        for criterion in (*judging.CRITERIA, "overall"):
+            va = ja["overall"] if criterion == "overall" else ja["means"].get(criterion)
+            vb = jb["overall"] if criterion == "overall" else jb["means"].get(criterion)
+            name = judging.CRITERION_NAMES.get(criterion, "Overall")
+            cells = ["–" if v is None else f"{v:.2f}" for v in (va, vb)]
+            diff = "–" if va is None or vb is None else f"{vb - va:+.2f}"
+            rows.append([f"Judge: {name}", *cells, diff])
     out += _table(["Metric", "A", "B", "B − A"], rows)
 
     items_a = {i["id"]: i for i in a["items"]}

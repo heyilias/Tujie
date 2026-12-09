@@ -16,6 +16,7 @@ from tests.test_live_pipeline import (
 from tujie_agent.config import Settings
 from tujie_agent.contracts import GroundedWord, GroundingResult, ScriptEvent, Spec
 from tujie_agent.pipeline.steps.script import (
+    Written,
     drop_repeat,
     join_words,
     parse_script,
@@ -72,8 +73,22 @@ def test_the_model_reply_is_parsed_and_unknown_or_empty_segments_are_dropped() -
             ]
         }
     )
-    assert parse_script(reply, {"e1", "e2"}) == {"e1": ("Compare the query.", "q·k")}
-    assert parse_script("not json at all", {"e1"}) == {}
+    assert parse_script(reply, {"e1", "e2"}) == (None, {"e1": Written("Compare the query.", "q·k")})
+    assert parse_script("not json at all", {"e1"}) == (None, {})
+    with_lesson = json.dumps(
+        {
+            "lesson": {"hook": "Words look at each other.", "analogy": ""},
+            "segments": [{"element_id": "e1", "say": "So.", "motion": {"action": "show"}}],
+        }
+    )
+    lesson, written = parse_script(with_lesson, {"e1"})
+    assert lesson is not None and lesson.hook == "Words look at each other."
+    assert lesson.analogy is None  # no honest analogy: none is shown
+    assert written["e1"].motion == {"action": "show"}
+    # The segments written inside an unclosed lesson are still found.
+    nested = json.dumps({"lesson": {"hook": "H.", "segments": [{"element_id": "e1", "say": "S."}]}})
+    lesson, written = parse_script(nested, {"e1"})
+    assert lesson is not None and lesson.hook == "H." and written["e1"].say == "S."
 
 
 async def test_the_script_event_reads_the_source_then_says_and_notes(
