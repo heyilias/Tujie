@@ -1,8 +1,9 @@
 // The glass board's window, seen from main: open it over a selection, forward the panel's
 // answer and clock to it, move it with the user, and close it. The window is created once and
 // reused, so the board appears the moment the box is drawn (well inside the Doherty threshold).
-import type { BrowserWindow, Rectangle } from "electron";
-import type { BoardClock, BoardContent, BoardInit, BoardIntent } from "@shared/board";
+import { screen, type BrowserWindow, type Rectangle } from "electron";
+import { fitInside, type BoardClock, type BoardContent, type BoardInit, type BoardIntent } from "@shared/board";
+import type { Rect } from "@shared/geometry";
 import { Channels } from "@shared/ipc/channels";
 import { holdEscape } from "./escapeKey";
 import { createBoardWindow } from "./windows";
@@ -73,6 +74,18 @@ export class Board {
     }
   }
 
+  /** The drawing asked for another size: given it, kept on its display's work area. */
+  fit(want: Rect): void {
+    const win = this.win;
+    if (!this.open || !this.init || !win || win.isDestroyed()) return;
+    const values = [want.x, want.y, want.width, want.height];
+    if (!values.every((n) => typeof n === "number" && Number.isFinite(n))) return;
+    const bounds = fitInside(want, screen.getDisplayMatching(win.getBounds()).workArea);
+    win.setBounds(bounds);
+    this.init = { ...this.init, bounds };
+    win.webContents.send(Channels.boardBounds, bounds);
+  }
+
   sendContent(content: BoardContent): void {
     this.content = content;
     if (this.open && this.ready) this.webContents()?.send(Channels.boardContent, content);
@@ -88,7 +101,7 @@ export class Board {
 
   /** The board's own intents handled here; the rest go to the panel. */
   static handledInMain(intent: BoardIntent): boolean {
-    return intent.kind === "close" || intent.kind === "panel";
+    return intent.kind === "close" || intent.kind === "panel" || intent.kind === "fit";
   }
 
   destroy(): void {

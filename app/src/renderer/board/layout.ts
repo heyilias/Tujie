@@ -23,6 +23,39 @@ const NOTE = 12;
 const MIN_FREE = 200;
 const EDGE = 60;
 
+/** The drawing's side margins (its top and bottom come from boardLayout). */
+export const STAGE_SIDE = 16;
+/** A drawing is not blown up past this to fill a board that grew for it. */
+export const FIT_SCALE = 1.25;
+/** Content is never fitted below this height; nor below the selection plus this margin. */
+const FIT_MIN = 320;
+const COVER = 14;
+
+/**
+ * The board height its drawing needs (CSS px = DIP), or null to leave the board as it is.
+ * The drawing is fitted to the stage's width (up to FIT_SCALE); the board then takes the height
+ * that shows it, so there is no empty band under a short diagram, and a tall one gets room. It
+ * still covers the selection, and keeps room under a source band so the drawing stays off it.
+ */
+export function fitHeight(
+  size: { width: number; height: number },
+  selection: Rect | null,
+  drawing: { width: number; height: number },
+): number | null {
+  if (drawing.width <= 0 || drawing.height <= 0) return null;
+  const tall = boardLayout({ width: size.width, height: 100000 }, selection);
+  const below = tall.stageTop !== STAGE_TOP;
+  // A band at the bottom (a board pushed up by the screen edge): its top cannot move, keep it.
+  if (!below && boardLayout(size, selection).stageBottom !== STAGE_BOTTOM) return null;
+  const scale = Math.min(FIT_SCALE, (size.width - STAGE_SIDE * 2) / drawing.width);
+  let height = tall.stageTop + drawing.height * scale + tall.stageBottom;
+  if (selection) {
+    const bottom = selection.y + selection.height;
+    height = Math.max(height, bottom + COVER, below ? bottom + MIN_FREE : 0);
+  }
+  return Math.round(Math.max(FIT_MIN, height));
+}
+
 export function boardLayout(size: { width: number; height: number }, selection: Rect | null): BoardLayout {
   const base: BoardLayout = { headTop: HEAD, stageTop: STAGE_TOP, stageBottom: STAGE_BOTTOM, noteBottom: NOTE };
   if (!selection || selection.width < size.width * 0.5) return base;
