@@ -17,12 +17,12 @@ Translation tools fix the words and chat assistants answer with more text in ano
 ## What it does
 
 1. Press `Ctrl+Shift+E` and drag a box around a paragraph, an equation, a table or some code.
-2. A pane of glass settles over that region. The explanation draws itself on it stroke by stroke, in step with a voice, like the IBM Technology lightboard videos, while the words it is talking about glow through the glass.
-3. Want more? A button on the board pops out the side panel with details, the glossary, the trace and typed or spoken follow-ups.
+2. A glowing outline settles on that region, and an explanation card docks right beside it. The explanation draws itself in the card step by step, in step with a natural voice, while the lines it is talking about light up on the page in the same colour.
+3. Want more? The command bar at the bottom of the screen pauses or replays the voice, switches language, takes a spoken follow-up, or opens the side panel with details, the glossary and the trace.
 
 No chat window, no copy-paste, no leaving the page.
 
-> **The glass board is in progress on `feat/glass-board`.** Today's build already draws on a click-through glass layer over the real page (underlines, word marks and handwritten notes, timed to the voice), and shows the diagram in the side panel next to the selection. Drawing the diagram itself on the board over the selection, and the board's pop-out button, are the work of this sprint.
+> **Status:** the in-place outline, the card beside the selection, the command bar and the Edge neural voice are all in the current build. See the feature branches for each step.
 
 ## The grounding promise
 
