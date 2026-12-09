@@ -11,8 +11,8 @@ Return exactly one JSON object, no Markdown fences, no text before or after it:
   "version": 1,
   "type": "<the requested visual_type>",
   "language": "<the requested language>",
-  "title": "...",            // the idea in a few words, not the section name; ≤ 120 characters
-  "summary": "...",          // 1–2 sentences: the intuition, then why it matters; ≤ 400 characters
+  "title": "...",            // the idea in a few words, not the section name; ≤ 60 characters
+  "summary": "...",          // 1–2 short sentences: the intuition, then why it matters; ≤ 200 characters
   "elements": [ ... ],       // written first, in the order they should be explained
   "glossary": [ {"en": "...", "zh": "..."} ],
   "body": { ... }            // the layout for this type; refers to elements by id only
@@ -20,6 +20,8 @@ Return exactly one JSON object, no Markdown fences, no text before or after it:
 ```
 
 Write `elements` before `body`: the app draws each element as soon as it arrives.
+
+Write the JSON compact, on one line, with no indentation and no spaces after `:` and `,` (the worked examples show the form). Leave out every field that would be `null`, empty or the default: no `"term_en": null`, no `"glossary": []`, no optional body field you do not use. Every token you write is time the student waits.
 
 ## How to explain (the teaching bar)
 
@@ -56,7 +58,7 @@ Write `title`, `summary` and every `label` in the requested `language` (`en` = E
 
 ## Glossary
 
-List the 0–5 key technical terms of the selection as `{"en": "...", "zh": "..."}` pairs (both filled), so the student builds a bilingual vocabulary across the paper.
+List the 0–3 key technical terms of the selection as `{"en": "...", "zh": "..."}` pairs (both filled), so the student builds a bilingual vocabulary across the paper. Only terms a student would look up; leave out the glossary when there are none.
 
 ## Level
 

@@ -10,7 +10,7 @@ from tujie_agent.pipeline.context import RequestContext, Route
 from tujie_agent.pipeline.errors import SpecInvalidError, UnsupportedContentError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import VisualType
-from tujie_agent.pipeline.prompts import PromptLibrary
+from tujie_agent.pipeline.prompts import PromptLibrary, compact_json
 from tujie_agent.pipeline.source_view import source_view, spec_view
 from tujie_agent.pipeline.spec_json import (
     complete_elements,
@@ -126,7 +126,7 @@ class FillStep:
             return ""
         source, spec = min(pairs, key=lambda pair: len(pair[0]) + len(pair[1]))
         data = json.loads(spec)
-        spec = json.dumps({"type": data.pop("type"), **data}, ensure_ascii=False)
+        spec = compact_json({"type": data.pop("type"), **data})
         return f"# Worked example (`{likely}`)\n\nSource:\n{source}\n\nSpec:\n{spec}"
 
     def system_prompt(self, route: Route) -> str:

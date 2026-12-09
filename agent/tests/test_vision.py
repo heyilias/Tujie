@@ -46,7 +46,6 @@ CAPTION = (
     "Figure 2: Validation loss during training. The Transformer reaches a lower loss than the "
     "LSTM baseline in fewer steps."
 )
-ROUTE_FIGURE = json.dumps({"visual_type": "figure", "main_region": "r1", "level": "standard"})
 SCRIPT = json.dumps({"segments": [{"element_id": "e1", "say": "Up is worse.", "note": "loss ↓"}]})
 
 
@@ -386,12 +385,15 @@ def test_the_v2_rules_teach_and_ground() -> None:
 
 async def test_the_filler_prompt_uses_v2_and_figure_examples(claude_settings: Settings) -> None:
     claude = claude_settings.roles["filler"][0].model
-    replies = {claude: [ROUTE_FIGURE, FIGURE_SPEC, SCRIPT]}
+    replies = {claude: [FIGURE_SPEC, SCRIPT]}  # a figure goes straight to the filler
     container, clients = offline_container(claude_settings, replies, _figure_adapters())
     await _run(container, _figure_request())
-    system = clients[claude].calls[1][0].content
+    system = clients[claude].calls[0][0].content
     assert "shared rules (v2)" in system and "Visual: figure (v2)" in system
-    assert "Worked example 1" in system and '"box": [90, 70, 610, 340]' in system
+    # One worked example, compact (one line, no spaces, no null fields), as the filler writes.
+    assert "Worked example (`figure`)" in system and '"box":[90,70,610,340]' in system
+    example = system.split("Worked example (`figure`)")[1]
+    assert "\":null" not in example and "\"kind\":\"source\"" in example
 
 
 def test_box_anchors_are_explained_only_in_quote_free_parts() -> None:
