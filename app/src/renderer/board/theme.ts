@@ -160,17 +160,24 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-head { position:absolute; left:0; right:0; top:0; padding:16px 20px 0; display:flex; align-items:flex-start; gap:10px; }
 .tjb-head svg { flex:none; margin-top:1px; }
 .tjb-headtext { min-width:0; flex:1; }
-.tjb-title { margin:0; font: 700 19px/1.3 var(--sans); color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tjb-title { margin:0; font: 700 22px/1.3 var(--sans); color:#ffffff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .tjb-title.write { animation: tjb-write 900ms steps(28, end) both; }
 .tjb-underline { width:62px; height:3px; border-radius:2px; background:var(--grad); margin-top:7px; animation: tjb-under 600ms ease-out both; transform-origin:left; }
 @keyframes tjb-under { from { transform: scaleX(0); } to { transform: none; } }
 .tjb-badge { font: 600 10px/1 var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);
   border:1px solid var(--rule); border-radius:999px; padding:3px 7px; white-space:nowrap; margin-top:4px; }
-.tjb-body { position:absolute; left:20px; right:20px; display:flex; align-items:center; justify-content:center; }
-.tjb-fit { transform-origin:center center; will-change:transform; }
+.tjb-body { position:absolute; left:20px; right:20px; display:flex; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; }
+.tjb-fit { margin:auto; }
+/* The takeaway: one or two handwritten lines under the drawing, its key terms on their chips. */
+.tjb-take { margin:14px 0 2px; width:0; min-width:max(100%, 240px); font: 15px/1.7 var(--hand); color:var(--ink); text-align:left;
+  /* As wide as the drawing above it (the grid column it sets), never under 240 px. */
+  animation: tjb-in 500ms ease 700ms both; }
+.tjb-chip { background:var(--chip-bg); color:var(--chip-ink); border-radius:6px; padding:1px 7px; margin:0 1px;
+  box-decoration-break:clone; -webkit-box-decoration-break:clone; transition: box-shadow 260ms ease; }
+.tjb-chip.now { box-shadow: 0 0 0 1.5px var(--chip-mark), 0 0 12px -2px var(--chip-mark); }
 .tjb-foot { position:absolute; left:20px; right:20px; bottom:10px; min-height:24px; display:flex; align-items:baseline; gap:8px;
   font-family:var(--hand); font-size:17px; white-space:nowrap; overflow:hidden; }
-.tjb-foot .q { font: italic 13px var(--sans); color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; }
+.tjb-foot .q { font: italic 14px var(--sans); color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; }
 .tjb-foot .say { color:var(--ink); overflow:hidden; text-overflow:ellipsis; }
 .tjb-foot .say.write { animation: tjb-write 1100ms steps(30, end) both; }
 .tjb-foot .arrow { color:var(--chip-mark, var(--pen)); }
@@ -232,6 +239,11 @@ ${S} svg text[fill="${c.muted}"] { fill:var(--ink-soft); }
 ${S} svg text[fill="${c.added}"] { fill:var(--added); }
 ${S} svg rect[fill="${c.node}"], ${S} svg rect[fill="${c.speaking}"] { fill:var(--node-fill); }
 ${S} svg rect[stroke="${c.nodeBorder}"] { stroke:var(--pen); stroke-width:2px; }
+/* Every box edged in its element's chip colour: the colour its source line is underlined in. */
+${S} [data-element-id] > rect[stroke="${c.nodeBorder}"] { stroke:var(--chip-mark, var(--pen)); }
+/* Never under the minimum (renderers' own small sizes): 12.1 px here is 14 px on screen. */
+${S} svg text[font-size="10"], ${S} svg text[font-size="11"] { font-size:12.1px; }
+${S} [style*="font-size: 10px"], ${S} [style*="font-size: 11px"], ${S} [style*="font-size: 12px"] { font-size:12.1px !important; }
 ${S} svg rect[stroke="${c.added}"] { stroke:var(--added); stroke-width:2px; }
 ${S} svg rect[stroke="${c.highlight}"] { stroke:var(--current); }
 ${S} svg line[stroke="${c.nodeBorder}"] { stroke:var(--wire); stroke-width:2px; }

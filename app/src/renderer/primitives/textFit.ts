@@ -64,3 +64,40 @@ function balance(text: string, count: number): string[] {
   lines.push(line);
   return lines;
 }
+
+/**
+ * The smallest a label (a box's text) and a note (an arrow's label, a term) are ever set, in the
+ * drawing's own px. The board's card shows drawings at TEXT_SCALE (board/card.ts), so these are
+ * at least 15 and 14 px on screen there (tests/boardCard.test.ts).
+ */
+export const MIN_LABEL = 13;
+export const MIN_NOTE = 12.1;
+/** A box's text inset from its sides (px). */
+export const LABEL_PAD = 7;
+
+export interface BoxSize {
+  width: number;
+  height: number;
+}
+
+/**
+ * The one box size that holds every label (and its English term) whole: each label in at most
+ * two lines at `fontSize` if a box up to `maxWidth` allows, else three lines at no less than
+ * MIN_LABEL. Never narrower than `minWidth` nor shorter than `minHeight`.
+ */
+export function boxFor(
+  labels: { label: string; term?: string | null }[],
+  fontSize: number,
+  termSize: number,
+  minWidth: number,
+  minHeight: number,
+  maxWidth = minWidth * 2,
+): BoxSize {
+  const fits = (width: number) => labels.every(({ label }) => wrapText(label, fontSize, width - LABEL_PAD * 2).length <= 2);
+  let width = minWidth;
+  while (width < maxWidth && !fits(width)) width += 10;
+  let lines = 1;
+  for (const { label } of labels) lines = Math.max(lines, fitLabel(label, fontSize, width - LABEL_PAD * 2, 3, MIN_LABEL).lines.length);
+  const term = labels.some((l) => l.term) ? termSize + 4 : 0;
+  return { width, height: Math.max(minHeight, Math.ceil(lines * fontSize * 1.15 + term + 16)) };
+}

@@ -1,14 +1,33 @@
 import { Arrow, ArrowDefs } from "../primitives/Arrow";
 import { elementsById } from "../primitives/hover";
 import { Node } from "../primitives/Node";
+import { boxFor } from "../primitives/textFit";
+import { tokens } from "../theme/tokens";
 import type { RendererProps } from "./types";
 
 const SIZE = { width: 480, height: 380, nodeWidth: 110, nodeHeight: 48 };
 
-/** Ideas and how they relate: the centre idea in the middle, the others on a circle around it. */
+/**
+ * Ideas and how they relate: the centre idea in the middle, the others on an ellipse around it.
+ * Boxes are as big as their labels need (text is never shrunk below MIN_LABEL); the ellipse grows
+ * with them.
+ */
 export function ConceptMap({ spec, body, highlightedId, onHover }: RendererProps<"concept_map">) {
   const byId = elementsById(spec);
-  const { width, height, nodeWidth, nodeHeight } = SIZE;
+  const box = boxFor(
+    body.nodes.flatMap((id) => {
+      const e = byId.get(id);
+      return e ? [{ label: e.label, term: e.term_en }] : [];
+    }),
+    tokens.font.size.body,
+    tokens.font.size.small,
+    SIZE.nodeWidth,
+    SIZE.nodeHeight,
+  );
+  const nodeWidth = box.width;
+  const nodeHeight = box.height;
+  const width = Math.max(SIZE.width, nodeWidth * 3 + 80);
+  const height = Math.max(SIZE.height, nodeHeight * 4 + 120);
   const center = body.center && body.nodes.includes(body.center) ? body.center : null;
   const ring = body.nodes.filter((id) => id !== center);
   const radiusX = width / 2 - nodeWidth / 2 - 8;

@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { t } from "../i18n";
 import { elementStyle, elementsById, hoverProps } from "../primitives/hover";
+import { MIN_NOTE } from "../primitives/textFit";
 import { tokens } from "../theme/tokens";
 import { renderLatex } from "./formula/latex";
 import { compileSafe, formatNumber, prettyExpression, samplePlot } from "./formula/safeExpression";
@@ -147,13 +148,13 @@ function Plot({ points, current, xLabel, yLabel }: PlotProps) {
       <text x={4} y={pad - 10} fontSize={tokens.font.size.small} fill={tokens.color.muted}>
         {yLabel}
       </text>
-      <text x={pad - 4} y={height - pad + 12} textAnchor="end" fontSize={10} fill={tokens.color.muted}>
+      <text x={pad - 4} y={height - pad + 12} textAnchor="end" fontSize={MIN_NOTE} fill={tokens.color.muted}>
         {formatNumber(xMin)}
       </text>
-      <text x={width - pad} y={height - pad + 12} textAnchor="end" fontSize={10} fill={tokens.color.muted}>
+      <text x={width - pad} y={height - pad + 12} textAnchor="end" fontSize={MIN_NOTE} fill={tokens.color.muted}>
         {formatNumber(xMax)}
       </text>
-      <text x={pad - 4} y={pad + 4} textAnchor="end" fontSize={10} fill={tokens.color.muted}>
+      <text x={pad - 4} y={pad + 4} textAnchor="end" fontSize={MIN_NOTE} fill={tokens.color.muted}>
         {formatNumber(yMax)}
       </text>
     </svg>

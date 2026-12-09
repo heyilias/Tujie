@@ -30,7 +30,7 @@ import { FigureSketch } from "../renderers/FigureSketch";
 import { figureParts, planFigure } from "../renderers/figurePlan";
 import { BOARD_END_MS } from "../state/boardFeed";
 import { marksAt } from "../state/conductor";
-import { CARD_CHROME, cardScale, cardWant, grow, type Size } from "./card";
+import { CARD_CHROME, TEXT_SCALE, cardWant, drawingRoom, grow, takeawayParts, type Size } from "./card";
 import { DrawLayer } from "./draw";
 import { LOGO_GRADIENT, Logo } from "./Logo";
 import { Pill, type PillStatus } from "./Pill";
@@ -54,8 +54,6 @@ export interface BoardProps {
 
 /** Types drawn as one SVG keep their own width; the others are laid out at a reading width. */
 const SVG_TYPES = new Set(["flow", "concept_map", "formula"]);
-/** The reading width of HTML drawings (bullets, tables, steps) inside the card. */
-const READING_WIDTH = 520;
 /** The outline sits this far outside the selection, so it never touches the selected text. */
 const RING_OUT = 5;
 
@@ -125,6 +123,7 @@ export function Board(props: BoardProps) {
   const hoveredRef = useRef(hovered);
   hoveredRef.current = hovered;
   const drawRef = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLElement>(null);
   const layerRef = useRef<DrawLayer | null>(null);
   const timeRef = useRef(props.time);
   timeRef.current = props.time;
@@ -247,13 +246,32 @@ export function Board(props: BoardProps) {
     return () => observer.disconnect();
   }, [drawingKey, figure]);
   const naturalSize = natural?.key === drawingKey ? natural.size : null;
-  const want = cardWant(naturalSize);
+  // The room the drawing lays out in (its own px): it changes its layout to fit, never its text.
+  const room = drawingRoom(selectionPane, area);
+  const takeaway = useMemo(() => (spec && !figure ? takeawayParts(spec) : []), [spec, figure]);
+  const want = cardWant(naturalSize, spec?.title);
   const dock: Dock = selectionPane
     ? dockCard(selectionPane, want, area)
     : { side: "inside", rect: centreBoard(area, want) };
   const card = dock.rect;
-  const scale = cardScale(card, naturalSize);
   const wire = selectionPane ? connectorPath(selectionPane, dock) : null;
+
+  // The legibility rule, checked where it matters: the smallest text on the card, logged once per
+  // drawing and whenever it gets smaller.
+  const smallestRef = useRef<{ key: string; px: number } | null>(null);
+  const speakingId = cursor.current;
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || !spec) return;
+    const timer = setTimeout(() => {
+      const found = smallestText(el);
+      const was = smallestRef.current;
+      if (!found || (was && was.key === drawingKey && was.px <= found.px)) return;
+      smallestRef.current = { key: drawingKey, px: found.px };
+      console.log(`[board] smallest text ${found.px} px: "${found.text}"`);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [spec, drawingKey, speakingId]);
 
   // ---- toolbar and keyboard ----
   const [bar, dispatchBar] = useReducer(reduceToolbar, initialToolbar);
@@ -392,6 +410,7 @@ export function Board(props: BoardProps) {
 
       {/* The card. */}
       <section
+        ref={cardRef}
         className="tjb-card"
         data-hit
         data-side={dock.side}
@@ -423,15 +442,29 @@ export function Board(props: BoardProps) {
         </header>
 
         <main className="tjb-body" style={{ top: bodyTop, bottom: bodyBottom }}>
-          <div className="tjb-fit" style={{ transform: `scale(${scale.toFixed(3)})` }}>
-            <div
-              ref={measureRef}
-              style={figure || !spec ? { width: "max-content", maxWidth: READING_WIDTH } : svgType ? { width: "max-content" } : { width: "max-content", maxWidth: READING_WIDTH }}
-            >
+          {/* Shown at TEXT_SCALE, never smaller (zoom, so the card scrolls if it must). */}
+          <div className="tjb-fit" style={{ zoom: TEXT_SCALE }}>
+            <div ref={measureRef} style={svgType && spec ? { display: "grid", width: "max-content" } : { display: "grid", width: "max-content", maxWidth: room.width }}>
               {spec && content && !figure ? (
-                <div ref={drawRef} className="tjb-draw" data-type={spec.type} key={drawingKey}>
-                  <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} />
-                </div>
+                <>
+                  <div ref={drawRef} className="tjb-draw" data-type={spec.type} key={drawingKey}>
+                    <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} room={room} />
+                  </div>
+                  {takeaway.length > 0 ? (
+                    <p className="tjb-take" key={`t:${drawingKey}`}>
+                      {takeaway.map((part, i) => {
+                        const chip = part.elementId ? chips.get(part.elementId) : undefined;
+                        return chip ? (
+                          <span key={i} className={`tjb-chip${part.elementId === cursor.current ? " now" : ""}`} style={chipVars(chip) as CSSProperties}>
+                            {part.text}
+                          </span>
+                        ) : (
+                          <span key={i}>{part.text}</span>
+                        );
+                      })}
+                    </p>
+                  ) : null}
+                </>
               ) : spec && figure ? (
                 <p className="tjb-draft" style={{ margin: 0 }}>
                   {spec.summary}
@@ -457,7 +490,7 @@ export function Board(props: BoardProps) {
             </>
           ) : content?.question && !spec ? (
             <span className="q">“{content.question}”</span>
-          ) : spec && cursor.status === "done" ? (
+          ) : spec && cursor.status === "done" && takeaway.length === 0 ? (
             <span className="q">{spec.summary}</span>
           ) : null}
         </footer>
@@ -495,6 +528,27 @@ export function Board(props: BoardProps) {
       />
     </div>
   );
+}
+
+/**
+ * The smallest text shown on the card, on screen (px), and what it says: the legibility rule's
+ * check in the running board (logged, so the dev log and the self-test show it).
+ */
+function smallestText(card: HTMLElement): { px: number; text: string } | null {
+  let best: { px: number; text: string } | null = null;
+  const walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim();
+    const el = node.parentElement;
+    // The explanation only: not the card's tools nor its "demo" badge.
+    if (!text || !el || el.closest(".tjb-bar, .tjb-badge, [aria-hidden]")) continue;
+    const style = getComputedStyle(el);
+    if (style.display === "none" || style.visibility === "hidden") continue;
+    const zoom = el.closest(".tjb-fit") ? TEXT_SCALE : 1;
+    const px = Math.round(parseFloat(style.fontSize) * zoom * 10) / 10;
+    if (!best || px < best.px) best = { px, text: text.slice(0, 40) };
+  }
+  return best;
 }
 
 function grown(rect: Rect, by: number): Rect {
