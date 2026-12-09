@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import type { ScriptSegment } from "@shared/contracts";
 import { planBoard } from "@renderer/board/timeline";
-import { INTRO_MS, beatClock, planMotion, segmentRuns, steadyEnd, type Beat } from "@renderer/motion/beats";
+import { INTRO_MS, beatClock, planMotion, segmentRuns, specEdges, steadyEnd, withDefaultMotions, type Beat } from "@renderer/motion/beats";
 import { easeInOutCubic, easeOutCubic, spring } from "@renderer/motion/ease";
 import { lessonAt, lessonTokens } from "@renderer/motion/lesson";
 import { FOCUS_SCALE, MOTION, REST_OPACITY, frameAt, motionAt } from "@renderer/motion/motionAt";
@@ -64,10 +64,10 @@ describe("beats: when each line's motion plays", () => {
     expect(runs[0]).toMatchObject({ start: 3000, sayStart: 4200, sayEnd: 6700 });
   });
 
-  it("plays each motion while its explanation is said; the lesson is shown on the steady clock", () => {
+  it("plays each motion from its first read word to the end of its explanation; the lesson is shown on the steady clock", () => {
     const plan = planMotion({ script, narration, steady, voiced: true, lesson: { hook: "Errors flow backwards", analogy: "Like a relay" } });
     expect(plan.voice!.map((b) => [b.action, b.start, b.end])).toEqual([
-      ["focus", 4200, 6700],
+      ["focus", 3000, 6700],
       ["flow", 6700, 8900],
     ]);
     expect(plan.intro).toMatchObject({ hook: "Errors flow backwards", analogy: "Like a relay", end: INTRO_MS });
@@ -76,13 +76,13 @@ describe("beats: when each line's motion plays", () => {
   it("treats a null lesson and a null motion like missing ones", () => {
     const plan = planMotion({ script: [{ ...seg("e1"), motion: null as never }], narration: [{ elementId: "e1", durationMs: 1000, part: "say" }], steady, voiced: true, lesson: null });
     expect(plan.intro).toBeNull();
-    expect(plan.voice![0]).toMatchObject({ action: "show", targets: ["e1"] });
+    expect(plan.voice![0]).toMatchObject({ action: "focus", targets: ["e1"] });
   });
 
   it("skips a motion that names an element the drawing does not have", () => {
     const bad = seg("e1", { action: "flow", targets: ["e1", "e9"] });
     const plan = planMotion({ script: [bad], narration: [{ elementId: "e1", durationMs: 1000, part: "say" }], steady, voiced: true, known: new Set(["e1", "e2"]) });
-    expect(plan.voice![0]).toMatchObject({ action: "show", targets: ["e1"] });
+    expect(plan.voice![0]).toMatchObject({ action: "focus", targets: ["e1"] });
   });
 
   it("splits two lines about the same element into two beats", () => {
@@ -94,9 +94,9 @@ describe("beats: when each line's motion plays", () => {
     ]);
   });
 
-  it("a missing motion is a show of the segment's own element", () => {
+  it("a missing motion lifts the segment's own element (focus)", () => {
     const plan = planMotion({ script: [seg("e1")], narration: [{ elementId: "e1", durationMs: 1000, part: "say" }], steady, voiced: true });
-    expect(plan.voice![0]).toMatchObject({ action: "show", targets: ["e1"] });
+    expect(plan.voice![0]).toMatchObject({ action: "focus", targets: ["e1"] });
   });
 
   it("without a voice follows the steady pen, inside its length", () => {
@@ -284,5 +284,39 @@ describe("tracks", () => {
     expect(pointAlong(track, 0.75)).toEqual({ x: 10, y: 5 });
     const dip = [0, 1, 2, 3, 4].map((x) => ({ x: x * 20, y: 100 - 40 * Math.sin((x / 4) * Math.PI) }));
     expect(kneeOf(dip)).toEqual(dip[2]);
+  });
+});
+
+describe("default motions (a line with no cue still moves something)", () => {
+  // The narrator sends null for no motion, so the tests do too.
+  const seg = (element_id: string, motion: unknown = null, note = "") => ({ element_id, motion: motion as ScriptSegment["motion"], note });
+  const known = new Set(["a", "b", "c"]);
+
+  it("finds a body's arrows, nested or not", () => {
+    const edges = specEdges({ steps: ["a", "b"], edges: [{ source: "a", target: "b" }], loops: [{ source: "b", target: "a" }] });
+    expect([...edges].sort()).toEqual(["a->b", "b->a"]);
+    expect(specEdges(undefined).size).toBe(0);
+  });
+
+  it("runs a comet along the arrow from the previous line's element, else lifts the element", () => {
+    const out = withDefaultMotions([seg("a"), seg("b"), seg("a")], { type: "flow", edges: new Set(["a->b"]), known });
+    expect(out.map((s) => s.motion)).toEqual([
+      { action: "focus", targets: ["a"] },
+      { action: "flow", targets: ["a", "b"] },
+      { action: "flow", targets: ["b", "a"] },
+    ]);
+  });
+
+  it("slides a formula part's note out, and keeps a usable cue as it is", () => {
+    const cue = { action: "count" as const, targets: ["b"] as [string] };
+    const out = withDefaultMotions([seg("a", null, "squared"), seg("b", cue)], { type: "formula", known });
+    expect(out[0]!.motion).toEqual({ action: "callout", targets: ["a"] });
+    expect(out[1]!.motion).toBe(cue);
+  });
+
+  it("replaces a cue naming an unknown element, and leaves an unknown element alone", () => {
+    const out = withDefaultMotions([seg("a", { action: "focus", targets: ["zz"] }), seg("zz")], { known });
+    expect(out[0]!.motion).toEqual({ action: "focus", targets: ["a"] });
+    expect(out[1]!.motion).toBeNull();
   });
 });

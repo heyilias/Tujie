@@ -22,7 +22,7 @@ import { EVAL_SCENES, evalScene, type EvalName } from "./previewEval";
 import { MOTION_SCRIPTS, motionEvents } from "./previewMotion";
 import { cropPage, fixturePage, groundOnLines, loadImage } from "./previewPages";
 import { otherTheme, type BoardTheme } from "./theme";
-import { planMotion, steadyEnd } from "../motion/beats";
+import { planMotion, specEdges, steadyEnd } from "../motion/beats";
 import { monotonic, narrationLength, planBoard, playheadMs, seekSteady, startSteady, steadyMs, toggleSteady, type BoardTimes, type SteadyClock } from "./timeline";
 
 // ---- fixtures (read by Vite from the repo; nothing here ships in the app) ----
@@ -248,6 +248,8 @@ function Preview() {
       voiced: content.voiced,
       lesson: content.lesson,
       known: new Set(spec.elements.map((e) => e.id)),
+      type: spec.type,
+      edges: specEdges(spec.body),
     });
   }, [scene, content]);
   const beats = motionPlan ? (motionPlan.voice ?? motionPlan.steady) : [];

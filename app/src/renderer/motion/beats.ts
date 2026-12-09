@@ -1,6 +1,7 @@
 // When each spoken line's motion plays, on the board's clock. A beat is one script segment's
 // motion and the window it plays in:
-// - with a voice, the time its explanation (its "say" clip) is spoken, on the voice's playhead;
+// - with a voice, from the first word of its part (the source words read, then its explanation)
+//   to the end of its explanation, on the voice's playhead;
 // - without one, from the moment the steady pen has half drawn its element to the next beat.
 // The lesson (the hook and the analogy) is written before the first beat. Pure (tests/motion.test.ts).
 import type { BoardClip } from "@shared/board";
@@ -50,6 +51,57 @@ const motionOf = (segment: Pick<ScriptSegment, "element_id" | "motion">, known?:
   return motion;
 };
 
+/** A usable cue: it names at least one target, and only elements the drawing has. */
+const usable = (motion: Motion | null | undefined, known?: Set<string>): boolean => {
+  if (!motion || !Array.isArray(motion.targets)) return false;
+  const targets = motion.targets.filter((id) => typeof id === "string");
+  return targets.length > 0 && !(known && targets.some((id) => !known.has(id)));
+};
+
+/** The drawn arrows of a spec's body, as "source->target" (a flow's or a concept map's edges). */
+export function specEdges(body: unknown): Set<string> {
+  const edges = new Set<string>();
+  const visit = (value: unknown): void => {
+    if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === "object") {
+      const { source, target } = value as { source?: unknown; target?: unknown };
+      if (typeof source === "string" && typeof target === "string") edges.add(`${source}->${target}`);
+      Object.values(value).forEach(visit);
+    }
+  };
+  visit(body);
+  return edges;
+}
+
+/**
+ * Every line moves something, even before (or without) the narrator's cues: a line with no
+ * usable motion gets one from the drawing itself.
+ * - an arrow joins it to the previous line's element: a comet runs along that arrow (flow);
+ * - a formula's part with a note: the note slides out beside it (callout);
+ * - anything else: it lifts and glows (focus).
+ */
+export function withDefaultMotions<T extends Pick<ScriptSegment, "element_id" | "motion" | "note">>(
+  script: T[],
+  drawing: { type?: string; edges?: Set<string>; known?: Set<string> },
+): T[] {
+  const { type, edges, known } = drawing;
+  return script.map((segment, i) => {
+    if (usable(segment.motion, known)) return segment;
+    const id = segment.element_id;
+    if (known && !known.has(id)) return segment;
+    const prev = i > 0 ? script[i - 1]!.element_id : null;
+    let motion: Motion;
+    if (prev && prev !== id && edges && (edges.has(`${prev}->${id}`) || edges.has(`${id}->${prev}`))) {
+      motion = { action: "flow", targets: [prev, id] };
+    } else if (type === "formula" && typeof segment.note === "string" && segment.note.trim()) {
+      motion = { action: "callout", targets: [id] };
+    } else {
+      motion = { action: "focus", targets: [id] };
+    }
+    return { ...segment, motion };
+  });
+}
+
 /**
  * The runs of the narration: consecutive clips of one element, each matched to the next script
  * segment of that element in order. A run no segment claims (a lesson clip) is left out.
@@ -98,6 +150,9 @@ export interface BeatInput {
   lesson?: Lesson | null;
   /** The drawing's element ids: a motion naming any other is skipped (a show instead). */
   known?: Set<string>;
+  /** The drawing's type and arrows, for the default motion of a line without a cue. */
+  type?: string;
+  edges?: Set<string>;
 }
 
 export interface MotionPlan {
@@ -123,7 +178,8 @@ const beatOf = (segment: BeatInput["script"][number], index: number, start: numb
 };
 
 export function planMotion(input: BeatInput): MotionPlan {
-  const { script, narration, steady, voiced, lesson, known } = input;
+  const { narration, steady, voiced, lesson, known } = input;
+  const script = withDefaultMotions(input.script, { type: input.type, edges: input.edges, known });
   const hook = typeof lesson?.hook === "string" ? lesson.hook.trim() : "";
   const analogy = typeof lesson?.analogy === "string" ? lesson.analogy.trim() : "";
   // Written on as the drawing arrives, big for a moment, then settled into its compact line.
@@ -131,7 +187,7 @@ export function planMotion(input: BeatInput): MotionPlan {
   let voice: Beat[] | null = null;
   if (voiced && narration.length > 0) {
     voice = segmentRuns(script, narration).map((run) =>
-      beatOf(script[run.segment]!, run.segment, run.sayStart ?? run.start, run.sayEnd ?? run.end, known),
+      beatOf(script[run.segment]!, run.segment, run.start, run.sayEnd ?? run.end, known),
     );
   }
 

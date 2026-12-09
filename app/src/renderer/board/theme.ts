@@ -167,7 +167,8 @@ export function boardCss(theme: BoardTheme): string {
 @keyframes tjb-under { from { transform: scaleX(0); } to { transform: none; } }
 .tjb-badge { font: 600 10px/1 var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft);
   border:1px solid var(--rule); border-radius:999px; padding:3px 7px; white-space:nowrap; margin-top:4px; }
-.tjb-body { position:absolute; left:20px; right:20px; display:flex; overflow:auto; scrollbar-width:thin; scrollbar-color:var(--rule) transparent; }
+.tjb-body { position:absolute; left:20px; right:20px; display:flex; overflow:auto; scrollbar-width:none; }
+.tjb-body::-webkit-scrollbar { display:none; }
 .tjb-fit { margin:auto; }
 /* The takeaway: one or two handwritten lines under the drawing, its key terms on their chips. */
 .tjb-take { margin:14px 0 2px; width:0; min-width:max(100%, 240px); font: 15px/1.7 var(--hand); color:var(--ink); text-align:left;

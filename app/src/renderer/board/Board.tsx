@@ -28,7 +28,7 @@ import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
 import { figureParts, planFigure } from "../renderers/figurePlan";
-import { beatClock, planMotion, type MotionPlan } from "../motion/beats";
+import { beatClock, planMotion, specEdges, type MotionPlan } from "../motion/beats";
 import { MotionLayer } from "../motion/layer";
 import { lessonAt, lessonTokens } from "../motion/lesson";
 import { LessonIntro, LessonLine, applyLesson, settleVector, type SettleVector } from "../motion/LessonView";
@@ -135,6 +135,8 @@ export function Board(props: BoardProps) {
             voiced: content?.voiced ?? false,
             lesson,
             known: new Set(spec?.elements.map((e) => e.id) ?? []),
+            type: spec?.type,
+            edges: specEdges(spec?.body),
           })
         : null,
     [plan, spec, content?.script, content?.narration, content?.voiced, lesson],
