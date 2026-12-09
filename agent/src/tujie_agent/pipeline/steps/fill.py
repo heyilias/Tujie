@@ -21,6 +21,10 @@ from tujie_agent.pipeline.spec_json import (
 from tujie_agent.ports.models import Message
 from tujie_agent.registry import Registry
 
+# The type a text selection most often gets: the chooser's one worked example is of the first.
+LIKELY_TYPES: tuple[VisualTypeName, ...] = ("flow", "concept_map", "comparison", "text_card")
+EXAMPLES_LINE = "Worked examples from `contracts/fixtures` are appended below."
+
 LANGUAGE_NAMES = {"zh": "Simplified Chinese (简体中文)", "en": "English"}
 
 IMAGE_NOTE = (
@@ -101,18 +105,35 @@ class FillStep:
             text += f"\n\n## Worked example {n}\n\nSource:\n{source}\n\nSpec:\n{spec}"
         return text
 
+    def _rules_only(self, visual_type: str) -> str:
+        rules = self._prompts.text(self._visuals.get(visual_type).prompt_file)
+        rules = rules.replace(EXAMPLES_LINE, "").rstrip()
+        return f"# Visual type `{visual_type}`\n\n{rules}"
+
+    def _one_example(self, choices: tuple[VisualTypeName, ...]) -> str:
+        """The shortest worked example of the likeliest type, its `type` key first (as the
+        filler must write it): the filler sees one whole spec without ten in its prompt."""
+        likely = next((t for t in LIKELY_TYPES if t in choices), choices[0])
+        pairs = self._prompts.examples(likely, limit=10)
+        if not pairs:
+            return ""
+        source, spec = min(pairs, key=lambda pair: len(pair[0]) + len(pair[1]))
+        data = json.loads(spec)
+        spec = json.dumps({"type": data.pop("type"), **data}, ensure_ascii=False)
+        return f"# Worked example (`{likely}`)\n\nSource:\n{source}\n\nSpec:\n{spec}"
+
     def system_prompt(self, route: Route) -> str:
         # "system.v1.md" names the prompt; config picks the version that is served (v2).
         system = self._prompts.text("system.v1.md")
         if not route.choices:
             return system + "\n\n" + self._type_section(route.visual_type, examples=2)
-        # The filler chooses: how to choose, then every allowed type's rules and one example
-        # (in a fixed order, so the prompt is byte-stable and the provider can cache it).
-        system += "\n\n" + self._prompts.text("choose_type.v1.md")
-        for visual_type in route.choices:
-            heading = f"# Visual type `{visual_type}`\n\n"
-            system += "\n\n" + self._type_section(visual_type, examples=1, heading=heading)
-        return system
+        # The filler chooses: how to choose, every allowed type's rules (a few lines each) and
+        # one worked example, in a fixed order. The prompt is byte-stable, so the provider's
+        # prompt cache serves it, and about a third of the size with an example per type.
+        parts = [system, self._prompts.text("choose_type.v1.md")]
+        parts += [self._rules_only(visual_type) for visual_type in route.choices]
+        parts.append(self._one_example(route.choices))
+        return "\n\n".join(part for part in parts if part)
 
     def messages(self, ctx: RequestContext) -> list[Message]:
         assert ctx.source is not None and ctx.route is not None

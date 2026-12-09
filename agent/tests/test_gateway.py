@@ -106,3 +106,46 @@ async def test_a_timeout_is_not_retried_when_retry_timeouts_is_off() -> None:
         HELLO, json_output=False, timeout_s=1
     )
     assert result.text == "ok"
+
+
+class _Dropping:
+    """A stream whose connection drops: before any text on the first `drops` calls, or after
+    its first chunk when `after_text`."""
+
+    def __init__(self, drops: int, after_text: bool = False) -> None:
+        self.model = "dropping"
+        self.calls = 0
+        self._drops = drops
+        self._after_text = after_text
+
+    async def complete(self, messages, *, json_output, timeout_s):  # type: ignore[no-untyped-def]
+        raise AssertionError("not used")
+
+    async def stream(self, messages, *, timeout_s):  # type: ignore[no-untyped-def]
+        self.calls += 1
+        if self._after_text:
+            yield "half"
+            raise ModelUnavailableError("connection reset")
+        if self.calls <= self._drops:
+            raise ModelUnavailableError("SSL: UNEXPECTED_EOF")
+        yield "whole"
+
+
+async def test_a_stream_that_drops_before_its_first_text_is_retried_once() -> None:
+    once = _Dropping(drops=1)
+    retrying = RetryingClient(once, retry_timeouts=False)
+    items = [item async for item in retrying.stream(HELLO, timeout_s=5)]
+    assert (items, once.calls) == (["whole"], 2)
+    twice = _Dropping(drops=2)
+    with pytest.raises(ModelUnavailableError):
+        _ = [item async for item in RetryingClient(twice).stream(HELLO, timeout_s=5)]
+    assert twice.calls == 2
+
+
+async def test_a_stream_that_drops_after_text_is_not_retried() -> None:
+    late = _Dropping(drops=0, after_text=True)
+    seen: list[object] = []
+    with pytest.raises(ModelUnavailableError):
+        async for item in RetryingClient(late).stream(HELLO, timeout_s=5):
+            seen.append(item)
+    assert (seen, late.calls) == (["half"], 1)

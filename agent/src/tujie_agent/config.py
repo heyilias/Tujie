@@ -135,6 +135,9 @@ class ProviderSettings(_Strict):
     base_url_env: str | None = None
     """When both are set, a non-empty value of this env variable wins over `base_url`."""
     api_key_env: str
+    api: Literal["openai", "anthropic"] = "openai"
+    """Wire format: `openai` (POST <base>/chat/completions) or `anthropic` (POST <base>/messages,
+    with prompt caching; OpenDev serves both, the native one answers faster)."""
 
     @model_validator(mode="after")
     def _has_url(self) -> ProviderSettings:

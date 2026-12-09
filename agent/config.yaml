@@ -57,7 +57,7 @@ routing:
 
 timeouts_s:
   router: 3
-  filler: 8 # one repair call (not streamed)
+  filler: 8 # a call of the filler role that is not streamed (none today: repair streams)
   vision: 6
   narrator: 4
 
@@ -66,12 +66,14 @@ stream_timeouts_s:
   filler: 25
   narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
 
-# A stream that sends no text for this long moves on to the next model of the chain: a proxy
-# that buffers the whole reply (first token = last, 5-12 s on OpenDev) must not hold the role.
-# Streamed first tokens measured ~2.1 s (3.1 s with an image) on claude-sonnet-4-6.
+# A stream that sends no text for this long moves on to the next model of the chain.
+# Measured on claude-sonnet-4-6 over OpenDev's /messages with the crop (Dec 2026): when it
+# streams, the first token comes in 1.4-2.4 s and the rest at ~55 tokens/s; at other times
+# OpenDev holds the reply back, first token 7.9-8.2 s and the rest in one burst ~7 s later.
+# An 8 s limit cut those good replies, and the next link (opus, buffered) is slower still.
 first_token_timeouts_s:
-  filler: 8 # the filler's prompt is the longest (rules + worked examples)
-  narrator: 6
+  filler: 14 # the filler's prompt is the longest (rules + the crop); repair streams too
+  narrator: 14 # a held-back script still beats labels; the voice starts with the source
 
 ocr:
   # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).
@@ -105,8 +107,11 @@ providers:
     base_url: https://dashscope.aliyuncs.com/compatible-mode/v1
     api_key_env: DASHSCOPE_API_KEY
   opendev:
-    base_url_env: OPENDEV_BASE_URL # check the OpenDev docs for the OpenAI-compatible URL
+    base_url_env: OPENDEV_BASE_URL # ends in /v1
     api_key_env: OPENDEV_API_KEY
+    # anthropic: POST <base>/messages, Claude's native API. On OpenDev it answers the first token
+    # in ~1.9 s (3.9 s over /chat/completions, measured) and takes prompt caching.
+    api: anthropic
   zhipu: # GLM (BigModel), OpenAI-compatible
     base_url: https://open.bigmodel.cn/api/paas/v4
     base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env
@@ -125,7 +130,7 @@ model_set_timeouts_s:
     router: 8
   claude: # sonnet-4-6: ~2.1 s to the first token (3.1 s with an image), then the reply
     router: 6
-    filler: 12 # the repair call, not streamed, with the crop
+    filler: 12 # a filler call that is not streamed
     vision: 10 # read_formula: LaTeX of a formula crop
 
 # Each role is a fallback chain: the first model is tried first.
@@ -150,8 +155,9 @@ model_sets:
       - { provider: opendev, model: claude-opus-5-5, vision: true }
       - { provider: zhipu, model: glm-4v-flash, vision: true }
       - { provider: bailian, model: qwen-vl-plus, vision: true }
-    narrator:
+    narrator: # sonnet-5-5 buffers its reply, but a short script (~450 tokens) still beats labels
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev, model: claude-sonnet-5-5, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
   # ZHIPU_MODEL in .env, when set, replaces the models marked `model_env: ZHIPU_MODEL` below.
