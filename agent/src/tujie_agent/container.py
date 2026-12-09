@@ -39,8 +39,12 @@ from tujie_agent.adapters.storage import (
 )
 from tujie_agent.adapters.voice import (
     CosyVoiceTts,
+    EdgeTts,
     QwenAsr,
+    SpeechApiTts,
+    TtsChain,
     WindowsTts,
+    edge_available,
     windows_voices_available,
 )
 from tujie_agent.anchors import build_anchor_registry
@@ -210,7 +214,9 @@ def real_adapters(settings: Settings) -> Adapters:
             log.warning("PaddleOCR is not installed (uv sync --extra ocr): clipboard text only")
     voice = settings.voice
     base_url, api_key = _provider_url_and_key(settings, voice.provider)
-    if voice.tts_engine == "windows":
+    if voice.tts_chain:
+        adapters.tts = voice_chain(settings)
+    elif voice.tts_engine == "windows":
         if windows_voices_available():
             adapters.tts = WindowsTts(voice.windows_voices, voice.windows_rate)
         else:
@@ -233,6 +239,58 @@ def real_adapters(settings: Settings) -> Adapters:
     if not api_key:
         log.warning("no %s key: voice input is off", voice.provider)
     return adapters
+
+
+def voice_chain(settings: Settings) -> TtsEngine | None:
+    """The engines of `voice.tts_chain` that are available, as one fallback chain."""
+    voice = settings.voice
+    first_byte = voice.tts_first_byte_s
+    links: list[tuple[str, TtsEngine]] = []
+    for name in voice.tts_chain:
+        if name == "edge":
+            if edge_available():
+                engine: TtsEngine = EdgeTts(
+                    dict(voice.edge_voices), voice.edge_rate, first_byte.get(name, 5.0)
+                )
+                links.append((name, engine))
+            else:
+                log.warning("edge-tts is not installed: the Edge voice is skipped")
+        elif name == "qwen_opendev":
+            base_url, api_key = _provider_url_and_key(settings, voice.qwen_provider)
+            if base_url and api_key:
+                http = httpx.AsyncClient(limits=httpx.Limits(keepalive_expiry=KEEPALIVE_S))
+                engine = SpeechApiTts(
+                    base_url=base_url,
+                    api_key=api_key,
+                    model=voice.qwen_model,
+                    voices=dict(voice.qwen_voices),
+                    first_byte_s=first_byte.get(name, 8.0),
+                    http=http,
+                )
+                links.append((name, engine))
+            else:
+                log.warning("no %s key: the Qwen voice is skipped", voice.qwen_provider)
+        elif name == "windows":
+            if windows_voices_available():
+                links.append((name, WindowsTts(voice.windows_voices, voice.windows_rate)))
+            else:
+                log.warning("no Windows voice is installed: it is left out of the voice chain")
+        elif name == "bailian":
+            _, key = _provider_url_and_key(settings, voice.provider)
+            if key:
+                cosy = CosyVoiceTts(
+                    api_key=key,
+                    model=voice.tts_model,
+                    voices=dict(voice.voices),
+                    sample_rate=voice.sample_rate,
+                    timeout_s=voice.tts_timeout_s,
+                )
+                links.append((name, cosy))
+    if not links:
+        log.warning("no voice of tts_chain %s is available: narration is off", voice.tts_chain)
+        return None
+    log.info("voice chain: %s", " -> ".join(name for name, _ in links))
+    return TtsChain(links, cooldown_s=voice.tts_cooldown_s)
 
 
 def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGateway:
@@ -326,7 +384,9 @@ def build_container(
         cache=cache,
         # Windows voices are free; the price is CosyVoice's.
         tts_cny_per_10k_chars=(
-            settings.voice.tts_cny_per_10k_chars if settings.voice.tts_engine == "bailian" else 0.0
+            settings.voice.tts_cny_per_10k_chars
+            if settings.voice.tts_engine == "bailian" and not settings.voice.tts_chain
+            else 0.0
         ),
     )
     step_registry = build_step_registry()

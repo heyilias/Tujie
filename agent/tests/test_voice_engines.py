@@ -18,6 +18,8 @@ from tujie_agent.adapters.voice.audio import estimated_words, mp3_duration_ms, w
 from tujie_agent.adapters.voice.chain import TtsChain
 from tujie_agent.adapters.voice.edge import EdgeTts, word_marks
 from tujie_agent.adapters.voice.speech_api import SpeechApiTts
+from tujie_agent.config import Settings
+from tujie_agent.container import voice_chain
 from tujie_agent.contracts import Language
 from tujie_agent.pipeline.errors import ModelTimeoutError, ModelUnavailableError
 from tujie_agent.ports.voice import SpeechClip
@@ -195,3 +197,16 @@ async def test_when_every_voice_fails_the_clip_fails() -> None:
         await chain.synthesize("hello", "en")
     with pytest.raises(ModelUnavailableError):  # all cooling down: tried anyway
         await chain.synthesize("hello", "en")
+
+
+def test_config_builds_the_voice_chain_from_what_is_available(
+    claude_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert claude_settings.voice.tts_chain == ["edge", "qwen_opendev", "windows"]
+    monkeypatch.setenv("OPENDEV_BASE_URL", "https://proxy.test/v1")
+    monkeypatch.setenv("OPENDEV_API_KEY", "k")
+    chain = voice_chain(claude_settings)
+    assert isinstance(chain, TtsChain) and chain.names[:2] == ["edge", "qwen_opendev"]
+    monkeypatch.setenv("OPENDEV_API_KEY", "")
+    without_key = voice_chain(claude_settings)
+    assert isinstance(without_key, TtsChain) and "qwen_opendev" not in without_key.names
