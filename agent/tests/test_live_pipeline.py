@@ -166,6 +166,24 @@ async def test_an_ungrounded_spec_gets_one_repair_call(live_settings: Settings) 
     assert "repaired" in _notes(recorder)
 
 
+async def test_one_ungrounded_step_of_four_is_dropped_not_repaired(
+    live_settings: Settings,
+) -> None:
+    spec = json.loads(ATTENTION_SPEC)
+    spec["elements"][1]["anchor"] = {"quote": "words that are nowhere in the passage at all"}
+    replies = _replies(live_settings, router=[ROUTE_FLOW], filler=[json.dumps(spec)])
+    container, clients = offline_container(live_settings, replies)
+    recorder, _ = await _run(container, _request())
+    final = _final(recorder)
+    assert [e.id for e in final.spec.elements] == ["e1", "e3", "e4"]
+    assert final.spec.body["steps"] == ["e1", "e3", "e4"]
+    edges = [(e["source"], e["target"]) for e in final.spec.body["edges"]]
+    assert sorted(edges) == [("e1", "e3"), ("e3", "e4")]  # bridged over the dropped step
+    assert all(r.ok for r in final.grounding)
+    assert len(clients[role_model(live_settings, "filler")].calls) == 1  # no repair call
+    assert "dropped 1 ungrounded elements (e2), no repair call" in _notes(recorder)
+
+
 async def test_invalid_json_is_repaired_with_the_parser_error(live_settings: Settings) -> None:
     replies = _replies(live_settings, router=[ROUTE_FLOW], filler=["{not json", ATTENTION_SPEC])
     container, clients = offline_container(live_settings, replies)
@@ -344,6 +362,28 @@ async def test_a_chart_with_short_labels_stays_a_figure(live_settings: Settings)
     [figure] = ctx.source.regions
     assert (figure.kind, figure.supported, figure.text) == ("figure", True, "Accuracy Epoch")
     # The router is down here: a figure gets the figure visual by default.
+    assert _routed(recorder).visual_type == "figure"
+
+
+async def test_a_chart_goes_to_the_chooser_not_the_router(claude_settings: Settings) -> None:
+    assert claude_settings.features.filler_chooses_type
+    lines = [OcrLine("Accuracy", (10, 10, 90, 30)), OcrLine("Epoch", (300, 280, 360, 300))]
+    adapters = Adapters(ocr=FakeOcrEngine(lines))  # no layout model: sparse labels = a figure
+    claude = role_model(claude_settings, "filler")
+    figure_spec = (FIXTURES / "specs" / "figure_loss_curve.json").read_text(encoding="utf-8")
+    container, clients = offline_container(
+        claude_settings, {claude: [figure_spec, SCRIPT]}, adapters
+    )
+    request = ExplainRequest(
+        screen_rect=[0, 0, 400, 300], crop_png_base64=base64.b64encode(b"png").decode()
+    )
+    recorder, ctx = await _run(container, request)
+    assert ctx.source is not None and [r.kind for r in ctx.source.regions] == ["figure"]
+    system, user = clients[claude].calls[0]
+    assert "Choosing the visual type yourself" in system.content  # the first call is the filler's
+    assert json.loads(user.content.rsplit("\n\n", 1)[-1])["choices"] == ["text_card", "figure"]
+    assert "Worked example (`figure`)" in system.content
+    assert "no router call: the filler chooses the type" in ctx.notes
     assert _routed(recorder).visual_type == "figure"
 
 
