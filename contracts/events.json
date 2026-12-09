@@ -151,6 +151,67 @@
           "items": {
             "$ref": "#/$defs/ScriptSegment"
           }
+        },
+        "lesson": {
+          "$ref": "#/$defs/Lesson",
+          "description": "The intuition the whole explanation builds toward: shown and said before the first beat. Absent until the narrator has written it."
+        }
+      }
+    },
+    "Lesson": {
+      "title": "Lesson",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The explanation's opening: the one-sentence intuition, then one concrete analogy, both in the spec's language and grounded in the selection's meaning.",
+      "required": [
+        "hook"
+      ],
+      "properties": {
+        "hook": {
+          "type": "string",
+          "description": "The core idea in one plain sentence (at most about 16 words, or 30 Chinese characters)."
+        },
+        "analogy": {
+          "type": "string",
+          "description": "One everyday comparison that makes the idea click (at most about 20 words). Empty when no honest analogy fits."
+        }
+      }
+    },
+    "Motion": {
+      "title": "Motion",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The one visual action that plays while a segment is spoken. The app animates it on the voice clock; the model only picks the action and its targets.",
+      "required": [
+        "action",
+        "targets"
+      ],
+      "properties": {
+        "action": {
+          "type": "string",
+          "enum": [
+            "show",
+            "focus",
+            "flow",
+            "callout",
+            "transform",
+            "compare",
+            "count",
+            "trace"
+          ],
+          "description": "show: draw the targets in. focus: dim the rest, glow the targets. flow: a pulse travels from targets[0] to targets[1] along their edge. callout: a label slides out from targets[0]. transform: targets[0] morphs into targets[1]. compare: the targets slide side by side, `label` names the difference. count: targets[0]'s number counts up. trace: a chart line or figure part draws itself and its key point pulses."
+        },
+        "targets": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "items": {
+            "$ref": "common.json#/$defs/ElementId"
+          }
+        },
+        "label": {
+          "type": "string",
+          "description": "Short text the action shows (a callout's words, a compare's difference): at most about 6 words, or 12 Chinese characters."
         }
       }
     },
@@ -307,6 +368,10 @@
           },
           "default": [],
           "description": "The screen words of `read`, in reading order, when the selection was OCR'd."
+        },
+        "motion": {
+          "$ref": "#/$defs/Motion",
+          "description": "The visual action played while `say` is spoken. Absent: the element is simply drawn in (show)."
         }
       }
     },

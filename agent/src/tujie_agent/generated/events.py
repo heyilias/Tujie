@@ -6,6 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, RootModel
 
+from . import common
 from . import source as source_1
 from . import spec as spec_1
 
@@ -41,6 +42,45 @@ class SpecPartialEvent(BaseModel):
     spec: dict[str, Any]
     """
     The spec as parsed so far; may be incomplete.
+    """
+
+
+class Lesson(BaseModel):
+    """
+    The explanation's opening: the one-sentence intuition, then one concrete analogy, both in the spec's language and grounded in the selection's meaning.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    hook: str
+    """
+    The core idea in one plain sentence (at most about 16 words, or 30 Chinese characters).
+    """
+    analogy: str | None = None
+    """
+    One everyday comparison that makes the idea click (at most about 20 words). Empty when no honest analogy fits.
+    """
+
+
+class Motion(BaseModel):
+    """
+    The one visual action that plays while a segment is spoken. The app animates it on the voice clock; the model only picks the action and its targets.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    action: Literal[
+        "show", "focus", "flow", "callout", "transform", "compare", "count", "trace"
+    ]
+    """
+    show: draw the targets in. focus: dim the rest, glow the targets. flow: a pulse travels from targets[0] to targets[1] along their edge. callout: a label slides out from targets[0]. transform: targets[0] morphs into targets[1]. compare: the targets slide side by side, `label` names the difference. count: targets[0]'s number counts up. trace: a chart line or figure part draws itself and its key point pulses.
+    """
+    targets: list[common.ElementId] = Field(..., max_length=3, min_length=1)
+    label: str | None = None
+    """
+    Short text the action shows (a callout's words, a compare's difference): at most about 6 words, or 12 Chinese characters.
     """
 
 
@@ -110,6 +150,10 @@ class ScriptSegment(BaseModel):
     words: list[GroundedWord] | None = Field([], validate_default=True)
     """
     The screen words of `read`, in reading order, when the selection was OCR'd.
+    """
+    motion: Motion | None = None
+    """
+    The visual action played while `say` is spoken. Absent: the element is simply drawn in (show).
     """
 
 
@@ -204,6 +248,10 @@ class ScriptEvent(BaseModel):
     request_id: str
     language: Literal["zh", "en"] = Field(..., title="Language")
     segments: list[ScriptSegment]
+    lesson: Lesson | None = None
+    """
+    The intuition the whole explanation builds toward: shown and said before the first beat. Absent until the narrator has written it.
+    """
 
 
 class GroundingResult(BaseModel):

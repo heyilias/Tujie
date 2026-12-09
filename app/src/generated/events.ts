@@ -220,6 +220,7 @@ export interface ScriptEvent {
   request_id: string;
   language: Language;
   segments: ScriptSegment[];
+  lesson?: Lesson;
 }
 /**
  * What TuJie says and writes for one element: it reads the element's source words aloud (lighting them up on screen), explains them, and writes a short note on the glass beside them.
@@ -243,6 +244,38 @@ export interface ScriptSegment {
    * The screen words of `read`, in reading order, when the selection was OCR'd.
    */
   words?: GroundedWord[];
+  motion?: Motion;
+}
+/**
+ * The visual action played while `say` is spoken. Absent: the element is simply drawn in (show).
+ */
+export interface Motion {
+  /**
+   * show: draw the targets in. focus: dim the rest, glow the targets. flow: a pulse travels from targets[0] to targets[1] along their edge. callout: a label slides out from targets[0]. transform: targets[0] morphs into targets[1]. compare: the targets slide side by side, `label` names the difference. count: targets[0]'s number counts up. trace: a chart line or figure part draws itself and its key point pulses.
+   */
+  action: "show" | "focus" | "flow" | "callout" | "transform" | "compare" | "count" | "trace";
+  /**
+   * @minItems 1
+   * @maxItems 3
+   */
+  targets: [ElementId] | [ElementId, ElementId] | [ElementId, ElementId, ElementId];
+  /**
+   * Short text the action shows (a callout's words, a compare's difference): at most about 6 words, or 12 Chinese characters.
+   */
+  label?: string;
+}
+/**
+ * The intuition the whole explanation builds toward: shown and said before the first beat. Absent until the narrator has written it.
+ */
+export interface Lesson {
+  /**
+   * The core idea in one plain sentence (at most about 16 words, or 30 Chinese characters).
+   */
+  hook: string;
+  /**
+   * One everyday comparison that makes the idea click (at most about 20 words). Empty when no honest analogy fits.
+   */
+  analogy?: string;
 }
 export interface AudioEvent {
   event: "audio";

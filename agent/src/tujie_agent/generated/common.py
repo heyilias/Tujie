@@ -12,3 +12,7 @@ class Common(RootModel[Any]):
     """
     Small types shared by every other contract.
     """
+
+
+class ElementId(RootModel[str]):
+    root: str = Field(..., pattern="^e[0-9]+$", title="ElementId")
