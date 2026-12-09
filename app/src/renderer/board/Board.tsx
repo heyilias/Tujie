@@ -338,7 +338,7 @@ export function Board(props: BoardProps) {
   const bodyBottom = CARD_CHROME.foot;
 
   return (
-    <div className={`tjb tjb-${theme}`}>
+    <div className="tjb" data-theme={theme}>
       <style>{boardCss(theme)}</style>
       <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
         <defs>

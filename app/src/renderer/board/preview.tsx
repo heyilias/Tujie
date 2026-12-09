@@ -438,7 +438,7 @@ function Preview() {
         </div>
       </aside>
       <section
-        style={{ position: "relative", width: SCREEN.width, height: SCREEN.height, background: scene.init.backdrop.paper, boxShadow: "0 1px 3px rgba(0,0,0,.2)", overflow: "hidden" }}
+        style={{ position: "relative", width: SCREEN.width, height: SCREEN.height, background: "#f4f4f2", boxShadow: "0 1px 3px rgba(0,0,0,.2)", overflow: "hidden" }}
       >
         <img alt="" src={scene.screenUrl} style={{ position: "absolute", left: screen.x, top: screen.y, width: screen.width, height: screen.height }} />
         {open ? (
