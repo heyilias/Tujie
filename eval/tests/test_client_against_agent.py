@@ -69,7 +69,10 @@ def test_a_selection_streams_to_done_and_scores(agent_url: str) -> None:
     [run] = runs
     assert run["status"] == "done", run["error"]
     names = [a["event"]["event"] for a in run["events"] if a["event"]["event"] != "trace"]
-    assert names == ["routed", "spec_final", "script", "done"]
+    # The narrator streams one script event per element, so collapse the run of them.
+    collapsed = [name for i, name in enumerate(names) if i == 0 or name != names[i - 1]]
+    assert collapsed == ["routed", "spec_final", "script", "done"]
+    assert names.count("script") >= 1
     times = [a["t_ms"] for a in run["events"]]
     assert times == sorted(times)
     score = score_item(label, run)
