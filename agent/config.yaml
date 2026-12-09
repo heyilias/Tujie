@@ -57,7 +57,7 @@ routing:
 
 timeouts_s:
   router: 3
-  filler: 8 # one repair call (not streamed)
+  filler: 8 # a call of the filler role that is not streamed (none today: repair streams)
   vision: 6
   narrator: 4
 
@@ -68,10 +68,11 @@ stream_timeouts_s:
 
 # A stream that sends no text for this long moves on to the next model of the chain: a proxy
 # that buffers the whole reply (first token = last, 5-12 s on OpenDev) must not hold the role.
-# Streamed first tokens measured ~2.1 s (3.1 s with an image) on claude-sonnet-4-6.
+# Measured on claude-sonnet-4-6 over /messages, connected directly: first token 1.4-2.4 s with
+# the crop, then ~55 tokens/s. Through a buffering local proxy the first token took 7.9 s.
 first_token_timeouts_s:
-  filler: 8 # the filler's prompt is the longest (rules + worked examples)
-  narrator: 6
+  filler: 8 # the filler's prompt is the longest (rules + the crop); repair streams too
+  narrator: 10 # its stream waits for nothing else: a slow first token beats labels
 
 ocr:
   # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).
@@ -110,6 +111,9 @@ providers:
     # anthropic: POST <base>/messages, Claude's native API. On OpenDev it answers the first token
     # in ~1.9 s (3.9 s over /chat/completions, measured) and takes prompt caching.
     api: anthropic
+    # Connect directly: a local HTTP(S)_PROXY held OpenDev's streamed reply back until its end
+    # (first token 7.9 s and every delta at the end via the proxy; 1.4 s and smooth direct).
+    env_proxy: false
   zhipu: # GLM (BigModel), OpenAI-compatible
     base_url: https://open.bigmodel.cn/api/paas/v4
     base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env
@@ -128,7 +132,7 @@ model_set_timeouts_s:
     router: 8
   claude: # sonnet-4-6: ~2.1 s to the first token (3.1 s with an image), then the reply
     router: 6
-    filler: 12 # the repair call, not streamed, with the crop
+    filler: 12 # a filler call that is not streamed
     vision: 10 # read_formula: LaTeX of a formula crop
 
 # Each role is a fallback chain: the first model is tried first.
@@ -153,8 +157,9 @@ model_sets:
       - { provider: opendev, model: claude-opus-5-5, vision: true }
       - { provider: zhipu, model: glm-4v-flash, vision: true }
       - { provider: bailian, model: qwen-vl-plus, vision: true }
-    narrator:
+    narrator: # sonnet-5-5 buffers its reply, but a short script (~450 tokens) still beats labels
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev, model: claude-sonnet-5-5, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
   # ZHIPU_MODEL in .env, when set, replaces the models marked `model_env: ZHIPU_MODEL` below.

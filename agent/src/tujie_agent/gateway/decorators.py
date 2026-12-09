@@ -103,9 +103,25 @@ class RetryingClient:
         assert last is not None
         raise last
 
-    def stream(self, messages: list[Message], *, timeout_s: float) -> AsyncIterator[StreamItem]:
-        # A stream is not retried here: the fallback chain moves on if it fails before any text.
-        return self._inner.stream(messages, timeout_s=timeout_s)
+    async def stream(
+        self, messages: list[Message], *, timeout_s: float
+    ) -> AsyncIterator[StreamItem]:
+        """A stream that fails before its first text is retried like a call (a dropped TLS
+        connection is the common case). Once text has been sent it is never retried: the
+        caller has already shown it."""
+        for attempt in range(self._retries + 1):
+            started = False
+            try:
+                async for item in self._inner.stream(messages, timeout_s=timeout_s):
+                    started = started or isinstance(item, str)
+                    yield item
+                return
+            except ModelTimeoutError:
+                if started or not self._retry_timeouts or attempt == self._retries:
+                    raise
+            except ModelUnavailableError:
+                if started or attempt == self._retries:
+                    raise
 
 
 class CostingClient:

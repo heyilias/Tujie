@@ -63,7 +63,9 @@ class RepairStep:
                 ),
             ),
         ]
-        completion = await self._gateway.complete("filler", messages, json_output=True)
+        # Streamed, so it gets the filler's first-token and stream limits: a whole spec takes
+        # longer than one call's limit (on OpenDev ~10 s for ~550 tokens).
+        completion = await self._gateway.stream("filler", messages, on_text=_ignore)
         ctx.record(completion)
         ctx.draft_text = completion.text
         spec, problems = parse_spec(completion.text, ctx.route.visual_type, ctx.route.language)
@@ -99,3 +101,7 @@ class RepairStep:
         ctx.spec, ctx.grounding, ctx.problems = trimmed, retry.grounding, []
         ctx.notes.append(f"dropped {len(result.failed)} ungrounded elements (no repair call)")
         return True
+
+
+async def _ignore(chunk: str) -> None:
+    """The repaired spec is shown once it is checked, not while it is written."""
