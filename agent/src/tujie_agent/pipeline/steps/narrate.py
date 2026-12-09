@@ -33,10 +33,9 @@ from tujie_agent.ports.voice import SpeechClip, SpokenWord, TtsEngine
 
 MAX_SEGMENT_CHARS = 200
 TTS_CONCURRENCY = 3
-EARLY_READS = 2
-"""Source words spoken while the filler still writes, for the first elements written and again
-for the first the body presents: the first clip is ready when the drawing is, even with a
-voice that takes seconds to answer."""
+EARLY_READS = 4
+"""Source elements whose words are spoken while the filler still writes: the first clip is
+ready when the drawing is, even with a voice that takes seconds to answer."""
 
 
 def clip_key(text: str, language: str) -> tuple[str, str]:
@@ -221,37 +220,31 @@ class NarrateStep:
         self._tts_price = tts_cny_per_10k_chars
 
     def observe(self, ctx: RequestContext) -> Subscriber | None:
-        """Watches the filler's partial specs and starts speaking source words (`read` clips)
-        before `spec_final`: those of the first EARLY_READS source elements as soon as they are
-        written, then, once the body begins, those of the first EARLY_READS it presents (the
-        narration follows the body, which the filler writes after the elements)."""
+        """Watches the filler's partial specs and starts speaking the source words (`read`
+        clips) of the first EARLY_READS source elements as soon as each is written in full,
+        before `spec_final`. Which comes first in the narration is not known yet (the body,
+        written after the elements, decides), but every read clip is spoken anyway."""
         tts = self._tts
         if tts is None:
             return None
         started: set[str] = set()
-        by_body = [False]
 
         async def watch(event: StreamEvent) -> None:
-            if not isinstance(event, SpecPartialEvent) or ctx.source is None or by_body[0]:
+            if not isinstance(event, SpecPartialEvent) or ctx.source is None:
+                return
+            if len(started) >= EARLY_READS:
                 return
             elements = event.spec.get("elements")
             if not isinstance(elements, list):
                 return
-            body = event.spec.get("body")
-            # The last element may still be being written, unless the body has begun.
-            complete = [e for e in (elements if body else elements[:-1]) if isinstance(e, dict)]
-            by_id = {str(e.get("id")): e for e in complete}
-            if body:
-                first = [i for i in mentioned_ids(body, set(by_id)) if _quote(by_id[i])]
-                if not first:
-                    return  # the body names no element yet
-                by_body[0] = True
-            else:
-                first = [i for i in by_id if _quote(by_id[i])]
+            # The last element may still be being written, until the reply moves on.
+            complete = elements if ctx.elements_written else elements[:-1]
             fallback: Language = ctx.route.language if ctx.route else ctx.default_language
             language = detect_language(ctx.source.text, fallback)
-            for element_id in first[:EARLY_READS]:
-                quote = _quote(by_id[element_id])
+            for element in complete:
+                if not isinstance(element, dict) or len(started) >= EARLY_READS:
+                    continue
+                element_id, quote = str(element.get("id", "")), _quote(element)
                 if element_id in started or quote is None:
                     continue
                 started.add(element_id)

@@ -62,6 +62,8 @@ class RequestContext:
     """The script while the narrator streams it: `narrate` speaks each part as it is ready."""
     background: list[asyncio.Task[None]] = field(default_factory=list)
     """Work a step started and left running (the streamed script); awaited before `done`."""
+    elements_written: bool = False
+    """The filler has written every element (its reply has moved on to the body)."""
     early_clips: dict[tuple[str, str], asyncio.Task[SpeechClip]] = field(default_factory=dict)
     """Clips the voice started while the filler was still writing: (normalised text, language)
     → the synthesis. `narrate` uses one when its clip has that text."""

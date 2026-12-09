@@ -447,14 +447,14 @@ async def test_no_repair_call_once_the_request_is_past_its_repair_budget(
     assert "no repair after" in _notes(recorder)
 
 
-async def test_early_clips_follow_the_body_once_it_begins() -> None:
-    """The narration follows the body, written after the elements: when the body starts with
-    an element not among the first written, its source words are started then."""
+async def test_early_clips_start_on_each_element_written_in_full() -> None:
+    """The last element of a partial may be half written until the filler moves on to the
+    body; at most EARLY_READS clips start early."""
     from types import SimpleNamespace
 
     from tujie_agent.contracts import SpecPartialEvent
     from tujie_agent.pipeline.context import RequestContext
-    from tujie_agent.pipeline.steps.narrate import NarrateStep
+    from tujie_agent.pipeline.steps.narrate import EARLY_READS, NarrateStep
 
     tts = FakeTts()
     step = NarrateStep(None, None, tts, None, 0.0)  # type: ignore[arg-type]
@@ -463,18 +463,23 @@ async def test_early_clips_follow_the_body_once_it_begins() -> None:
     watch = step.observe(ctx)
     assert watch is not None
 
-    def element(i: int, quote: str) -> dict[str, Any]:
-        return {"id": f"e{i}", "kind": "source", "label": "x", "anchor": {"quote": quote}}
+    def element(i: int, quote: str, kind: str = "source") -> dict[str, Any]:
+        return {"id": f"e{i}", "kind": kind, "label": "x", "anchor": {"quote": quote}}
 
-    elements = [element(1, "the logits"), element(2, "the outputs"), element(3, "softmax")]
+    elements = [element(1, "the logits"), element(2, "the outputs"), element(3, "x", "concept")]
+    elements += [element(i, f"quote {i}") for i in range(4, 8)]
 
-    def partial(spec: dict[str, Any]) -> SpecPartialEvent:
-        return SpecPartialEvent(event="spec_partial", request_id="r", spec=spec)
+    def partial(count: int) -> SpecPartialEvent:
+        return SpecPartialEvent(
+            event="spec_partial", request_id="r", spec={"elements": elements[:count]}
+        )
 
-    await watch(partial({"elements": elements[:2]}))  # e2 may still be being written
-    await watch(partial({"elements": elements}))
-    await watch(partial({"elements": elements, "body": {"steps": [{"id": "e3"}, {"id": "e1"}]}}))
+    await watch(partial(2))  # e2 may still be being written
     await asyncio.sleep(0)
-    assert [text for text, _ in tts.calls] == ["the logits", "the outputs", "softmax"]
-    await watch(partial({"elements": elements, "body": {"steps": [{"id": "e3"}, {"id": "e2"}]}}))
-    assert len(ctx.early_clips) == 3  # the body's first ones are started once only
+    assert [text for text, _ in tts.calls] == ["the logits"]
+    await watch(partial(3))
+    ctx.elements_written = True
+    await watch(partial(7))
+    await asyncio.sleep(0)
+    assert len(tts.calls) == EARLY_READS == 4  # e3 has no source words
+    assert [text for text, _ in tts.calls] == ["the logits", "the outputs", "quote 4", "quote 5"]
