@@ -7,6 +7,7 @@
 // The renderers stay untouched: their colours come from theme/tokens, so this scoped sheet
 // matches those values (SVG presentation attributes) or overrides inline styles (HTML).
 import { tokens } from "../theme/tokens";
+import { CARD_CHROME } from "./card";
 import { LOGO_GRADIENT } from "./Logo";
 
 export type BoardTheme = "card" | "lightboard";
@@ -113,7 +114,7 @@ export function boardCss(theme: BoardTheme): string {
   return `
 .tjb { --ink:${p.ink}; --ink-soft:${p.inkSoft}; --pen:${p.pen}; --pen2:${p.pen2}; --added:${p.added};
   --wire:${p.wire}; --node-fill:${p.nodeFill}; --rule:${p.rule}; --current:${p.current}; --glow:${p.glow};
-  --hand:${HAND_FONT}; --sans:${SANS_FONT}; --grad:${GRADIENT};
+  --hand:${HAND_FONT}; --sans:${SANS_FONT}; --grad:${GRADIENT}; --settle:cubic-bezier(0.22, 0.8, 0.24, 1);
   position:absolute; inset:0; color:var(--ink); font-family:var(--sans); -webkit-font-smoothing:antialiased;
   user-select:none; overflow:hidden; pointer-events:none; }
 .tjb * { box-sizing:border-box; }
@@ -155,7 +156,7 @@ export function boardCss(theme: BoardTheme): string {
 /* ---- the card ---- */
 .tjb-card { position:absolute; background:${p.card}; border-radius:16px; color:var(--ink); overflow:hidden;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.07), 0 26px 60px -18px rgba(0, 0, 0, 0.7), 0 8px 22px -12px rgba(0, 0, 0, 0.55);
-  transition: left 220ms ease, top 220ms ease, width 220ms ease, height 220ms ease; animation: tjb-card 240ms ease-out both; }
+  transition: left 380ms var(--settle), top 380ms var(--settle), width 380ms var(--settle), height 380ms var(--settle); animation: tjb-card 240ms ease-out both; }
 @keyframes tjb-card { from { opacity:0; transform: translateY(6px) scale(0.985); } to { opacity:1; transform:none; } }
 .tjb-head { position:absolute; left:0; right:0; top:0; padding:16px 20px 0; display:flex; align-items:flex-start; gap:10px; }
 .tjb-head svg { flex:none; margin-top:1px; }
@@ -175,6 +176,10 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-chip { background:var(--chip-bg); color:var(--chip-ink); border-radius:6px; padding:1px 7px; margin:0 1px;
   box-decoration-break:clone; -webkit-box-decoration-break:clone; transition: box-shadow 260ms ease; }
 .tjb-chip.now { box-shadow: 0 0 0 1.5px var(--chip-mark), 0 0 12px -2px var(--chip-mark); }
+/* The chip being said glows with each spoken word: only this glow's opacity changes per frame. */
+.tjb-chip { position:relative; }
+.tjb-chip::after { content:""; position:absolute; inset:-3px -2px; border-radius:8px; pointer-events:none;
+  box-shadow: 0 0 0 1.5px var(--chip-mark), 0 0 16px 2px var(--chip-mark); opacity:var(--beat, 0); }
 .tjb-foot { position:absolute; left:20px; right:20px; bottom:10px; min-height:24px; display:flex; align-items:baseline; gap:8px;
   font-family:var(--hand); font-size:17px; white-space:nowrap; overflow:hidden; }
 .tjb-foot .q { font: italic 14px var(--sans); color:var(--ink-soft); overflow:hidden; text-overflow:ellipsis; }
@@ -298,6 +303,44 @@ ${S} [data-element-id][data-tjb-current="1"]:not(g):not(svg) * { color:var(--chi
 ${S} [data-element-id][data-tjb-current="1"] { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--chip-mark) 55%, transparent)); }
 ${S} [data-element-id][data-tjb-hover="1"] { filter: drop-shadow(0 0 5px var(--pen)); }
 .tjb-figure { position:absolute; inset:0; pointer-events:none; }
+
+/* ---- motion (renderer/motion): the overlay over the drawing, the lesson, the card's sheen ---- */
+.tjm-box { position:absolute; inset:0; pointer-events:none; z-index:2; }
+.tjm { position:absolute; inset:0; overflow:visible; }
+.tjm-halo { filter: drop-shadow(0 0 5px rgba(124, 92, 255, 0.8)) drop-shadow(0 0 13px rgba(59, 158, 255, 0.35)); }
+.tjm-comet-glow { filter: blur(3px); }
+.tjm-comet { filter: drop-shadow(0 0 4px rgba(224, 64, 200, 0.85)); }
+.tjm-head { filter: drop-shadow(0 0 4px #ffffff) drop-shadow(0 0 9px rgba(224, 64, 200, 0.95)); }
+.tjm-dot { filter: drop-shadow(0 0 6px rgba(224, 64, 200, 0.9)); }
+.tjm-trace path { filter: drop-shadow(0 0 4px rgba(124, 92, 255, 0.8)); }
+.tjm-text { font-family:var(--hand); }
+.tjm-callout rect, .tjm-compare rect { filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.5)); }
+.tjm-ghost rect { filter: drop-shadow(0 0 8px rgba(124, 92, 255, 0.7)); }
+/* A formula's symbol while its meaning is explained. */
+.tjm-lit { color:var(--chip-mark) !important; text-shadow: 0 0 10px var(--chip-mark); transform-origin: 50% 70%; transition: color 220ms ease; }
+
+/* The lesson: big under the title first, then a compact line above the drawing. */
+.tjb-intro { position:absolute; left:20px; right:20px; top:${CARD_CHROME.head - 6}px; z-index:5; pointer-events:none; transform-origin:0 0; }
+.tjb-intro .hook { margin:0; font: 22px/1.34 var(--hand); color:#ffffff; }
+.tjb-intro .analogy { margin:10px 0 0; font: 16px/1.45 var(--hand); color:var(--ink-soft); }
+.tjb-intro .under, .tjb-lesson .under { height:3px; border-radius:2px; background:var(--grad); transform-origin:left; transform:scaleX(0); }
+.tjb-intro .under { width:min(70%, 240px); margin-top:8px; }
+.tjb-lesson { width:0; min-width:100%; margin:0 0 12px; font: 14px/1.4 var(--hand); color:#ffffff; }
+.tjb-lesson .under { width:64px; height:2px; margin-top:4px; }
+.tjb-intro .w, .tjb-lesson .w { display:inline-block; white-space:pre; }
+
+/* While the voice speaks: a slow gradient sheen round the card's edge (one rotating layer). */
+.tjb-sheen { position:absolute; inset:0; border-radius:16px; padding:1.5px; pointer-events:none; z-index:7; overflow:hidden; opacity:0;
+  transition: opacity 600ms ease;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.tjb-sheen i { position:absolute; left:50%; top:50%; width:260%; aspect-ratio:1; margin:-130% 0 0 -130%;
+  background: conic-gradient(from 0deg, transparent 0 52%, ${LOGO_GRADIENT[0]} 66%, ${LOGO_GRADIENT[1]} 78%, ${LOGO_GRADIENT[2]} 88%, transparent 98%);
+  animation: tjb-spin 4.2s linear infinite; }
+.tjb-card[data-speaking="1"] .tjb-sheen { opacity:0.75; }
+@keyframes tjb-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tjb-sheen i { animation:none; } .tjb-card { transition:none; } }
 .tjb-figure g[data-element-id] { pointer-events:auto; }
+/* On a real figure the part being explained keeps showing through: a tint, not the chip itself. */
+.tjb .tjb-figure [data-element-id][data-tjb-current="1"] rect:not([data-paper]) { fill:color-mix(in srgb, var(--chip-mark) 12%, transparent) !important; }
 `;
 }

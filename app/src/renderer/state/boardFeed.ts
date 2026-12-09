@@ -28,6 +28,7 @@ export function boardContentOf(state: PanelState, options: FeedOptions): BoardCo
     source: state.source,
     grounding: state.grounding,
     script: state.script,
+    lesson: state.lesson ?? null,
     narration: state.narration.map(({ elementId, durationMs, part, marks }) => ({ elementId, durationMs, part, marks })),
     voiced: options.voiced,
     hoveredId: options.hoveredId,

@@ -19,7 +19,8 @@ import { glassSceneAt, revealAt, revealKey, sceneKey, type Playhead, type Reveal
 import { groundingFor, initialPanelState, reducePanel } from "./state/panelState";
 import type { BoardClock, BoardIntent } from "@shared/board";
 import { boardClockOf, boardContentOf, clockChanged, isVoiced } from "./state/boardFeed";
-import { playheadMs, scheduleBoard, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./board/timeline";
+import { steadyEnd } from "./motion/beats";
+import { playheadMs, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./board/timeline";
 
 const features = appConfig.features;
 /** How long the finished drawing stays on the page after the voice ends. */
@@ -272,7 +273,7 @@ export function App() {
       if (!spec) return null;
       if (steadyRef.current?.spec !== spec) {
         const s = stateRef.current;
-        const end = scheduleBoard({ spec, script: s.script, narration: [], voiced: false }).end;
+        const end = steadyEnd(spec, s.script, s.lesson);
         steadyRef.current = { spec, clock: startSteady(at), end };
       }
       const { clock, end } = steadyRef.current;

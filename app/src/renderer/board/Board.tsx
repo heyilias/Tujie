@@ -21,13 +21,18 @@ import {
   type BoardIntent,
   type Dock,
 } from "@shared/board";
-import type { FigureBody, Spec } from "@shared/contracts";
+import type { FigureBody, FormulaBody, Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import type { Box } from "@shared/ipc/channels";
 import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
 import { figureParts, planFigure } from "../renderers/figurePlan";
+import { beatClock, planMotion, type MotionPlan } from "../motion/beats";
+import { MotionLayer } from "../motion/layer";
+import { lessonAt, lessonTokens } from "../motion/lesson";
+import { LessonIntro, LessonLine, applyLesson, settleVector, type SettleVector } from "../motion/LessonView";
+import { frameAt } from "../motion/motionAt";
 import { BOARD_END_MS } from "../state/boardFeed";
 import { marksAt } from "../state/conductor";
 import { CARD_CHROME, TEXT_SCALE, cardWant, drawingRoom, grow, takeawayParts, type Size } from "./card";
@@ -64,12 +69,15 @@ interface Cursor {
   /** Elements already drawn: their source lines stay underlined. */
   seen: string[];
   status: PillStatus;
+  /** The script line being said (its index), when the voice is on one. */
+  segment: number | null;
 }
 
-const EMPTY: Cursor = { current: null, words: [], seen: [], status: "reading" };
+const EMPTY: Cursor = { current: null, words: [], seen: [], status: "reading", segment: null };
 
 const sameCursor = (a: Cursor, b: Cursor) =>
   a.current === b.current &&
+  a.segment === b.segment &&
   a.status === b.status &&
   a.seen.join() === b.seen.join() &&
   a.words.length === b.words.length &&
@@ -114,6 +122,34 @@ export function Board(props: BoardProps) {
   const chips = useMemo(() => new Map<string, Chip>((spec?.elements ?? []).map((e, i) => [e.id, chipOf(i)])), [spec]);
   const chipsRef = useRef(chips);
   chipsRef.current = chips;
+  // Each spoken line's motion, and the lesson before the first, on the same clock.
+  // The narrator sends null for no lesson; a hook that is not text is no lesson either.
+  const lesson = typeof content?.lesson?.hook === "string" && content.lesson.hook.trim() ? content.lesson : null;
+  const motion = useMemo<MotionPlan | null>(
+    () =>
+      plan
+        ? planMotion({
+            script: content?.script ?? [],
+            narration: content?.narration ?? [],
+            steady: plan.steady,
+            voiced: content?.voiced ?? false,
+            lesson,
+            known: new Set(spec?.elements.map((e) => e.id) ?? []),
+          })
+        : null,
+    [plan, spec, content?.script, content?.narration, content?.voiced, lesson],
+  );
+  const beatRef = useRef(-1);
+  const motionRef = useRef(motion);
+  motionRef.current = motion;
+  // A formula's variables are found in the typeset formula by their symbols.
+  const symbols = useMemo(
+    () =>
+      spec?.type === "formula"
+        ? new Map((spec.body as FormulaBody).variables.map((v) => [v.element_id, v.symbol] as [string, string]))
+        : undefined,
+    [spec],
+  );
 
   // ---- the clock → the cursor (what is being said) and the pen (what is drawn) ----
   const [cursor, setCursor] = useState<Cursor>(EMPTY);
@@ -125,6 +161,14 @@ export function Board(props: BoardProps) {
   const drawRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLElement>(null);
   const layerRef = useRef<DrawLayer | null>(null);
+  const motionBoxRef = useRef<HTMLDivElement>(null);
+  const motionSvgRef = useRef<SVGSVGElement>(null);
+  const motionLayerRef = useRef<MotionLayer | null>(null);
+  const introRef = useRef<HTMLDivElement>(null);
+  const lineRef = useRef<HTMLDivElement>(null);
+  const settleRef = useRef<{ key: string; vector: SettleVector | null } | null>(null);
+  const reducedRef = useRef(reducedMotion);
+  reducedRef.current = reducedMotion;
   const timeRef = useRef(props.time);
   timeRef.current = props.time;
   const contentRef = useRef(content);
@@ -144,7 +188,77 @@ export function Board(props: BoardProps) {
     const clip = head ? c.narration[head.clip] : undefined;
     if (head && clip?.part === "read") words = marksAt({ script: c.script }, { ...clip, url: "" }, head.ms).map((m) => m.box);
     const seen = c.spec.elements.filter((e) => e.id !== current && progressOf(p, e.id, false, t) >= 0.98).map((e) => e.id);
-    return { current, words, seen, status };
+    // The line being said: its beat's window holds the moment (two lines may share an element).
+    const m = motionRef.current;
+    const clock = m ? beatClock(m, t, c.voiced) : null;
+    const beat = clock?.beats.find((b) => clock.ms >= b.start && clock.ms < b.end);
+    return { current, words, seen, status, segment: beat ? beat.index : null };
+  };
+
+  /**
+   * A card that scrolls brings what the line is about into view as the line starts: sideways at
+   * once (callouts are placed in what is in view), up and down smoothly.
+   */
+  const bringIntoView = (els: Element[]) => {
+    const body = cardRef.current?.querySelector<HTMLElement>(".tjb-body");
+    if (!body || els.length === 0) return;
+    let rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0);
+    if (rects.length === 0) return;
+    const view = body.getBoundingClientRect();
+    // Too far apart to show together: show where the motion lands (the last target).
+    if (Math.max(...rects.map((r) => r.bottom)) - Math.min(...rects.map((r) => r.top)) > view.height - 20) rects = [rects[rects.length - 1]!];
+    // Down the card with some air; sideways only as far as is out of view.
+    const shift = (lo: number, hi: number, vlo: number, vhi: number, pad: number) => {
+      let d = 0;
+      if (hi + pad > vhi) d = hi + pad - vhi;
+      if (lo - pad - d < vlo) d = lo - pad - vlo;
+      return Math.abs(d) > 1 ? d : 0;
+    };
+    const dx = body.scrollWidth > body.clientWidth + 2 ? shift(Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right)), view.left, view.right, 0) : 0;
+    const dy = body.scrollHeight > body.clientHeight + 2 ? shift(Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom)), view.top, view.bottom, 28) : 0;
+    if (dx) body.scrollBy({ left: dx, behavior: "auto" });
+    if (dy) body.scrollBy({ top: dy, behavior: reducedRef.current ? "auto" : "smooth" });
+  };
+
+  /** The lesson's frame, on the steady pen's clock: it is shown as the drawing arrives, not said. */
+  const playLesson = (m: MotionPlan | null, t: BoardTimes, reduced: boolean) => {
+    const intro = m?.intro;
+    if (!intro) return;
+    const ms = t.draw;
+    const lessonIntro = intro;
+    const hookCount = lessonTokens(intro.hook).length;
+    const analogyCount = intro.analogy ? lessonTokens(intro.analogy).length : 0;
+    const f = lessonAt(lessonIntro, ms, hookCount, analogyCount, reduced);
+    const key = `${intro.hook}|${intro.end}`;
+    if (f.settle > 0 && f.big > 0 && settleRef.current?.key !== key && introRef.current && lineRef.current) {
+      settleRef.current = { key, vector: settleVector(introRef.current, lineRef.current) };
+    }
+    if (f.settle <= 0 && settleRef.current?.key === key) settleRef.current = null;
+    const vector = settleRef.current?.key === key ? settleRef.current.vector : null;
+    applyLesson(f, { intro: introRef.current, line: lineRef.current, drawing: drawRef.current }, vector, reduced);
+  };
+
+  /** The chip of the element being said glows with each spoken word (its word marks). */
+  const beatChips = (t: BoardTimes) => {
+    const card = cardRef.current;
+    const c = contentRef.current;
+    if (!card || !c) return;
+    let beat = 0;
+    if (c.voiced && t.voice !== null && t.voice < BOARD_END_MS - 1 && playingRef.current) {
+      const head = clipAt(c.narration, t.voice);
+      const clip = head ? c.narration[head.clip] : undefined;
+      if (head && clip) {
+        let last: number | null = null;
+        for (const mark of clip.marks) if (mark.ms <= head.ms) last = mark.ms;
+        // Without word marks, a slow breath while the voice speaks.
+        beat = last !== null ? Math.exp(-(head.ms - last) / 170) : 0.45 + 0.3 * Math.sin(t.voice / 260);
+      }
+    }
+    const value = beat.toFixed(2);
+    card.querySelectorAll<HTMLElement>(".tjb-chip").forEach((chip) => {
+      const v = chip.classList.contains("now") ? value : "0";
+      if (chip.style.getPropertyValue("--beat") !== v) chip.style.setProperty("--beat", v);
+    });
   };
 
   /** Every element's host in the card gets its chip's colours (custom properties). */
@@ -169,18 +283,30 @@ export function Board(props: BoardProps) {
     layerRef.current = layer;
     paintChips(root);
     layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
+    const box = motionBoxRef.current;
+    const svg = motionSvgRef.current;
+    const fx = box && svg ? new MotionLayer(root, box, svg, { symbols, fontSize: spec?.type === "figure" ? 16 : 14 }) : null;
+    motionLayerRef.current = fx;
+    const resized = fx ? new ResizeObserver(() => fx.measure()) : null;
+    if (box) resized?.observe(box);
     // A step view changing step mounts new elements, a figure tour moves its notes when the card
     // is resized: find the strokes (and their lengths) again before they paint. (Not `style`:
     // that is what the pen itself writes.)
     const observer = new MutationObserver(() => {
       layer.refresh();
       paintChips(root);
+      fx?.measure();
       layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
     });
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["x", "y", "width", "height", "d"] });
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      resized?.disconnect();
+      fx?.destroy();
+      if (motionLayerRef.current === fx) motionLayerRef.current = null;
+    };
     // A new layer per drawing (spec); the plan changes as narration streams in (below).
-  }, [spec, reducedMotion]);
+  }, [spec, reducedMotion, symbols]);
   useLayoutEffect(() => {
     if (plan) layerRef.current?.setPlan(plan, reducedMotion);
   }, [plan, reducedMotion]);
@@ -194,7 +320,21 @@ export function Board(props: BoardProps) {
         cursorRef.current = next;
         setCursor(next);
       }
-      layerRef.current?.apply(t, next.current, hoveredRef.current);
+      // The motion of the line being said, then the pen (which dims what the motion is not about).
+      const c = contentRef.current;
+      const m = motionRef.current;
+      const reduced = reducedRef.current;
+      const clock = m && c ? beatClock(m, t, c.voiced) : null;
+      const fx = clock ? frameAt(clock.beats, clock.ms, reduced) : null;
+      const layerFx = motionLayerRef.current;
+      if (fx && fx.beat !== beatRef.current) {
+        beatRef.current = fx.beat;
+        bringIntoView(layerFx?.inView(fx) ?? []);
+      } else if (!fx) beatRef.current = -1;
+      layerFx?.apply(fx);
+      layerRef.current?.apply(t, next.current, hoveredRef.current, layerFx?.dimmer(fx) ?? null);
+      playLesson(m, t, reduced);
+      beatChips(t);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -347,7 +487,8 @@ export function Board(props: BoardProps) {
     return rect ? [rect] : [];
   });
 
-  const currentSegment = content?.script.find((s) => s.element_id === cursor.current);
+  const lineSaid = cursor.segment !== null ? content?.script[cursor.segment] : undefined;
+  const currentSegment = lineSaid?.element_id === cursor.current ? lineSaid : content?.script.find((s) => s.element_id === cursor.current);
   const note = currentSegment?.note || (cursor.current ? spec?.elements.find((e) => e.id === cursor.current)?.label : null);
   const noteChip = cursor.current ? chips.get(cursor.current) : undefined;
   const showBar = toolbarVisible(bar, now, !props.playing && spec !== null) || bar.askOpen;
@@ -392,6 +533,11 @@ export function Board(props: BoardProps) {
           <FigureTour spec={spec} content={content} init={init} area={clipToPane(grown(selectionPane, 8), size, 4, 0) ?? selectionPane} hovered={hovered} onHover={hover} />
         </div>
       ) : null}
+      {figure && spec && content && selectionPane ? (
+        <div ref={motionBoxRef} className="tjm-box tjm-figure" key={`m:${drawingKey}`} aria-hidden>
+          <svg ref={motionSvgRef} className="tjm" width="100%" height="100%" />
+        </div>
+      ) : null}
 
       {wire ? (
         <svg className="tjb-wire" width={size.width} height={size.height} key={`${content?.requestId}:${dock.side}`} aria-hidden>
@@ -414,6 +560,7 @@ export function Board(props: BoardProps) {
         className="tjb-card"
         data-hit
         data-side={dock.side}
+        data-speaking={cursor.status === "speaking" ? "1" : undefined}
         style={place(card)}
         aria-label={title ?? "TuJie"}
         onMouseEnter={() => dispatchBar({ type: "enter", now: Date.now() })}
@@ -424,6 +571,9 @@ export function Board(props: BoardProps) {
         }}
         onMouseLeave={() => dispatchBar({ type: "leave" })}
       >
+        <div className="tjb-sheen" aria-hidden>
+          <i />
+        </div>
         <header className="tjb-head">
           <Logo size={22} />
           <div className="tjb-headtext">
@@ -441,14 +591,23 @@ export function Board(props: BoardProps) {
           {content?.demo ? <span className="tjb-badge">{t(language, "boardDemo")}</span> : null}
         </header>
 
+        {lesson && spec && !figure ? <LessonIntro key={`i:${drawingKey}:${lesson.hook}`} lesson={lesson} introRef={introRef} /> : null}
+
         <main className="tjb-body" style={{ top: bodyTop, bottom: bodyBottom }}>
           {/* Shown at TEXT_SCALE, never smaller (zoom, so the card scrolls if it must). */}
           <div className="tjb-fit" style={{ zoom: TEXT_SCALE }}>
-            <div ref={measureRef} style={svgType && spec ? { display: "grid", width: "max-content" } : { display: "grid", width: "max-content", maxWidth: room.width }}>
+            <div
+              ref={measureRef}
+              style={svgType && spec ? { display: "grid", width: "max-content", position: "relative" } : { display: "grid", width: "max-content", maxWidth: room.width, position: "relative" }}
+            >
+              {lesson && spec && !figure ? <LessonLine key={`l:${drawingKey}:${lesson.hook}`} lesson={lesson} lineRef={lineRef} /> : null}
               {spec && content && !figure ? (
                 <>
                   <div ref={drawRef} className="tjb-draw" data-type={spec.type} key={drawingKey}>
                     <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} room={room} />
+                  </div>
+                  <div ref={motionBoxRef} className="tjm-box" key={`m:${drawingKey}`} aria-hidden>
+                    <svg ref={motionSvgRef} className="tjm" width="100%" height="100%" />
                   </div>
                   {takeaway.length > 0 ? (
                     <p className="tjb-take" key={`t:${drawingKey}`}>
@@ -484,7 +643,7 @@ export function Board(props: BoardProps) {
           {note ? (
             <>
               <span className="arrow">→</span>
-              <span key={cursor.current} className="say write">
+              <span key={`${cursor.current}:${cursor.segment ?? ""}`} className="say write">
                 {note}
               </span>
             </>
