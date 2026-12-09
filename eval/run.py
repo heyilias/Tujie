@@ -6,6 +6,8 @@ a report (eval/reports/<timestamp>-<label>.md and .json).
     python eval/run.py --compare eval/reports/A.json eval/reports/B.json
     python eval/run.py --rescore eval/reports/A.json        # re-score recorded events
     python eval/run.py --write-agent-config --port 8799     # eval/agent.eval.yaml
+    python eval/run.py --label v3 --judge                   # + LLM judge of explanation quality
+    python eval/run.py --rescore eval/reports/A.json --judge
 
 Use the agent venv's Python (agent/.venv/Scripts/python). The token is TUJIE_TOKEN from the
 environment or the repo-root .env. See eval/README.md.
@@ -28,6 +30,7 @@ from typing import Any
 from tujie_eval.agent_config import DEFAULT_PORT, write_eval_config
 from tujie_eval.client import Run, health, read_token, run_all
 from tujie_eval.dataset import DATASET_DIR, EVAL_DIR, load_dataset
+from tujie_eval.judge import judge_runs, opendev_complete, summarize_verdicts
 from tujie_eval.metrics import score_item
 from tujie_eval.report import build_report, compare, to_markdown
 
@@ -55,6 +58,14 @@ def _write(report: dict[str, Any], out_dir: Path, stem: str) -> tuple[Path, Path
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=1), encoding="utf-8")
     md_path.write_text(to_markdown(report), encoding="utf-8")
     return json_path, md_path
+
+
+def add_judge(report: dict[str, Any]) -> None:
+    """Scores every explained item with the LLM judge (one model call each), into the report."""
+    runs = report["runs"]
+    print(f"judging {len(runs)} explanations...", flush=True)
+    verdicts = asyncio.run(judge_runs(runs, opendev_complete()))
+    report["judge"] = summarize_verdicts(verdicts, runs)
 
 
 def _progress(labels_by_id: dict[str, Any], total: int) -> Any:
@@ -135,19 +146,28 @@ def run(args: argparse.Namespace) -> int:
         "eval_commit": _git_commit(),
     }
     report = build_report(labels, runs, meta)
+    if args.judge:
+        add_judge(report)
     stem = started.strftime("%Y%m%d-%H%M%S") + "-" + re.sub(r"[^\w.-]+", "_", args.label)
     json_path, md_path = _write(report, args.out, stem)
     print()
     print(to_markdown(report).split("## By content kind")[0].rstrip())
+    if args.judge:
+        print("## Explanation quality" + to_markdown(report).split("## Explanation quality")[1])
     print(f"\nreport: {md_path}\n        {json_path}")
     return 0
 
 
-def rescore(path: Path, dataset: Path, out_dir: Path) -> int:
+def rescore(path: Path, dataset: Path, out_dir: Path, judge: bool = False) -> int:
     old = json.loads(path.read_text(encoding="utf-8"))
     labels = load_dataset(dataset)
     report = build_report(labels, old["runs"], {**old["meta"], "rescored_from": path.name})
-    json_path, md_path = _write(report, out_dir, path.stem + "-rescored")
+    if judge:
+        add_judge(report)
+    elif old.get("judge"):
+        report["judge"] = old["judge"]
+    suffix = "-judged" if judge else "-rescored"
+    json_path, md_path = _write(report, out_dir, path.stem + suffix)
     print(f"report: {md_path}\n        {json_path}")
     return 0
 
@@ -174,6 +194,11 @@ def main() -> int:
     parser.add_argument("--out", type=Path, default=REPORTS_DIR, help="report folder")
     parser.add_argument("--compare", nargs=2, type=Path, metavar=("A.json", "B.json"))
     parser.add_argument("--rescore", type=Path, metavar="RUN.json")
+    parser.add_argument(
+        "--judge",
+        action="store_true",
+        help="also score explanation quality with an LLM judge (one model call per item)",
+    )
     parser.add_argument("--write-agent-config", action="store_true")
     parser.add_argument("--port", type=int, default=DEFAULT_PORT, help="for --write-agent-config")
     args = parser.parse_args()
@@ -193,7 +218,7 @@ def main() -> int:
         print(f"written to {out}")
         return 0
     if args.rescore:
-        return rescore(args.rescore, args.dataset, args.out)
+        return rescore(args.rescore, args.dataset, args.out, judge=args.judge)
     if args.concurrency < 1:
         parser.error("--concurrency must be at least 1")
     return run(args)
