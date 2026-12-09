@@ -7,6 +7,7 @@ import { fitInside, type BoardClock, type BoardContent, type BoardInit, type Boa
 import type { Rect } from "@shared/geometry";
 import { Channels } from "@shared/ipc/channels";
 import { holdEscape } from "./escapeKey";
+import { alive, safeSend } from "./safeSend";
 import { createBoardWindow } from "./windows";
 
 export interface BoardHooks {
@@ -39,18 +40,19 @@ export class Board {
 
   /**
    * Out of sight without hiding: Windows animates every show of a window (a zoom and fade of
-   * ~300 ms), so the board is never hidden and shown. It stays shown, parked: 1 x 1 px at the
-   * corner of the primary display, fully transparent, click-through, drawing nothing. Opening it
-   * is then a resize and an opacity change, which Windows does not animate.
+   * ~300 ms), and growing a transparent window to full screen costs a re-raster, so the board is
+   * never hidden, shown or resized to open. It stays shown, parked over the display it was last
+   * on: fully transparent, click-through, drawing nothing. Opening it on the same display is an
+   * opacity change, which Windows does not animate.
    */
   private park(): void {
     const win = this.win;
     if (!win || win.isDestroyed()) return;
-    if (this.ready) win.webContents.send(Channels.boardInit, null);
+    if (this.ready) safeSend(win, Channels.boardInit, null);
     this.setInteractive(false);
     win.setOpacity(0);
-    const { x, y } = screen.getPrimaryDisplay().bounds;
-    win.setBounds({ x, y, width: 1, height: 1 });
+    const display = this.init ? screen.getDisplayMatching(this.init.bounds) : screen.getPrimaryDisplay();
+    if (!sameBounds(win.getBounds(), display.bounds)) win.setBounds(display.bounds);
     if (!win.isVisible()) win.showInactive();
     win.setAlwaysOnTop(true, "screen-saver");
   }
@@ -60,7 +62,7 @@ export class Board {
   }
 
   webContents(): Electron.WebContents | null {
-    return this.win && !this.win.isDestroyed() ? this.win.webContents : null;
+    return alive(this.win) ? this.win.webContents : null;
   }
 
   bounds(): Rectangle | null {
@@ -71,12 +73,12 @@ export class Board {
     const win = this.window();
     this.init = init;
     this.content = null;
-    win.setBounds(init.bounds);
+    if (!sameBounds(win.getBounds(), init.bounds)) win.setBounds(init.bounds);
     this.setInteractive(false);
     const send = () => {
       if (!this.init || win.isDestroyed()) return;
-      win.webContents.send(Channels.boardInit, this.init);
-      if (this.content) win.webContents.send(Channels.boardContent, this.content);
+      safeSend(win, Channels.boardInit, this.init);
+      if (this.content) safeSend(win, Channels.boardContent, this.content);
       // Shown without focus (the user's app keeps the keyboard until they touch the board), and
       // without the open animation: it is usually shown already, parked at opacity 0.
       if (!win.isVisible()) win.showInactive();
@@ -141,16 +143,16 @@ export class Board {
     const bounds = fitInside(want, screen.getDisplayMatching(win.getBounds()).workArea);
     win.setBounds(bounds);
     this.init = { ...this.init, bounds };
-    win.webContents.send(Channels.boardBounds, bounds);
+    safeSend(win, Channels.boardBounds, bounds);
   }
 
   sendContent(content: BoardContent): void {
     this.content = content;
-    if (this.open && this.ready) this.webContents()?.send(Channels.boardContent, content);
+    if (this.open && this.ready) safeSend(this.win, Channels.boardContent, content);
   }
 
   sendClock(clock: BoardClock): void {
-    if (this.open && this.ready) this.webContents()?.send(Channels.boardClock, clock);
+    if (this.open && this.ready) safeSend(this.win, Channels.boardClock, clock);
   }
 
   isBoard(sender: Electron.WebContents): boolean {
@@ -180,7 +182,7 @@ export class Board {
       if (!this.open || !this.init) return;
       const bounds = win.getBounds();
       this.init = { ...this.init, bounds };
-      win.webContents.send(Channels.boardBounds, bounds);
+      safeSend(win, Channels.boardBounds, bounds);
     });
     win.on("closed", () => {
       this.win = null;

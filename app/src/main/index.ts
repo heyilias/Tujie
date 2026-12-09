@@ -20,6 +20,7 @@ import { listDemos, loadDemo } from "./demo";
 import { closeDemoPage, showDemoPage } from "./demoPage";
 import { shiftRun } from "@shared/demoRun";
 import { ExplainFlow, hotkeyLabel } from "./explainFlow";
+import { safeSend } from "./safeSend";
 import { prepareSelfTest, runSelfTest, selfTestOptions } from "./selfTest";
 import { exportGlossary } from "./glossaryExport";
 import { Highlighter } from "./highlighter";
@@ -64,10 +65,10 @@ void app.whenReady().then(() => {
   const panel = createPanelWindow(appConfig.panel);
   const highlighter = new Highlighter({
     avoid: () => (panel.isVisible() ? [panel.getBounds()] : []),
-    onEscape: () => panel.webContents.send(Channels.glassCleared),
+    onEscape: () => safeSend(panel, Channels.glassCleared),
   });
   const board = new Board({
-    onState: (open) => panel.webContents.send(Channels.boardState, { open }),
+    onState: (open) => safeSend(panel, Channels.boardState, { open }),
     onClose: () => closeBoard(),
   });
   board.prepare();
@@ -76,7 +77,7 @@ void app.whenReady().then(() => {
   /** The board closes: the voice stops (the panel is told), a demo's page goes with it. */
   const closeBoard = () => {
     if (!board.isOpen()) return;
-    panel.webContents.send(Channels.boardIntent, { kind: "close" } satisfies BoardIntent);
+    safeSend(panel, Channels.boardIntent, { kind: "close" } satisfies BoardIntent);
     board.hide();
     highlighter.clear();
     closeDemoPage();
@@ -142,7 +143,7 @@ void app.whenReady().then(() => {
     if (intent.kind === "close") return closeBoard();
     if (intent.kind === "panel") return togglePanel();
     if (intent.kind === "fit") return intent.bounds && typeof intent.bounds === "object" ? board.fit(intent.bounds) : undefined;
-    panel.webContents.send(Channels.boardIntent, intent);
+    safeSend(panel, Channels.boardIntent, intent);
   });
 
   // Demo mode: replay a recorded drawing with no agent, on the board. A recording (a whole live
@@ -191,7 +192,7 @@ void app.whenReady().then(() => {
     }
     const send = () => {
       board.show(init);
-      panel.webContents.send(Channels.demoReplay, replay);
+      safeSend(panel, Channels.demoReplay, replay);
     };
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", send);
     else send();
@@ -220,7 +221,7 @@ void app.whenReady().then(() => {
   );
 
   settings.onChange((current) => {
-    panel.webContents.send(Channels.settingsChanged, current);
+    safeSend(panel, Channels.settingsChanged, current);
     tray.refresh();
   });
 
@@ -233,7 +234,7 @@ void app.whenReady().then(() => {
       if (!appConfig.features.voiceInput) return;
       // globalShortcut cannot see key release, so push-to-talk is a toggle: press to start, press to stop.
       if (!panel.isVisible()) panel.show();
-      panel.webContents.send(Channels.voiceToggle);
+      safeSend(panel, Channels.voiceToggle);
     },
   });
 

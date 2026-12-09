@@ -9,6 +9,7 @@ import { Channels, type OverlayRect, type SelectionCaptured } from "@shared/ipc/
 import type { Board } from "./board";
 import { captureDisplay, cropSelection } from "./capture";
 import { probeSelectedText } from "./clipboardProbe";
+import { safeSend } from "./safeSend";
 import type { Highlighter } from "./highlighter";
 import { displayMapOf, displayRectToPhysical } from "./screenCoords";
 import type { SettingsStore } from "./settings";
@@ -99,7 +100,7 @@ export class ExplainFlow {
     });
     const onScreen = { x: display.bounds.x + rect.x, y: display.bounds.y + rect.y, width: rect.width, height: rect.height };
     console.log("[board] placed", JSON.stringify({ selection: onScreen, bounds, scale: display.scaleFactor, afterMs: Date.now() - selectedAt }));
-    panel.webContents.send(Channels.selectionCaptured, selection);
+    safeSend(panel, Channels.selectionCaptured, selection);
     return selectedAt;
   }
 }

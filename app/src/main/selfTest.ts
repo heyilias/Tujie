@@ -59,11 +59,15 @@ export function selfTestOptions(env: NodeJS.ProcessEnv = process.env): SelfTestO
 export function prepareSelfTest(options: SelfTestOptions): void {
   mkdirSync(options.out, { recursive: true });
   app.setPath("userData", join(options.out, "profile"));
+  // A failure is logged, never shown as a modal dialog on the user's screen.
+  process.on("uncaughtException", (error) => console.error("[selftest] uncaught:", error));
+  process.on("unhandledRejection", (error) => console.error("[selftest] unhandled rejection:", error));
   if (options.scale) app.commandLine.appendSwitch("force-device-scale-factor", String(options.scale));
 }
 
 export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, state: () => unknown = () => null): Promise<void> {
   const log = (...args: unknown[]) => console.log("[selftest]", ...args);
+  let page: BrowserWindow | null = null;
   try {
     const display = screen.getPrimaryDisplay();
     const scale = display.scaleFactor;
@@ -73,7 +77,7 @@ export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, s
 
     // The page: the paper at 1:1 (one image pixel per screen pixel), like a PDF in a browser.
     const area = display.workArea;
-    const page = new BrowserWindow({
+    page = new BrowserWindow({
       ...area,
       show: false,
       title: `TuJie self-test · ${basename(options.image)}`,
@@ -89,8 +93,8 @@ export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, s
         `img.style.cssText = "display:block;margin:${MARGIN}px;width:${size.width / scale}px;height:${size.height / scale}px;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.2)";` +
         `document.body.appendChild(img); new Promise((resolve) => (img.onload = resolve));`,
     );
-    page.show();
-    page.focus();
+    // Shown without taking focus: the user keeps typing wherever they were.
+    page.showInactive();
     await wait(700);
 
     // The selection: the paper (or the asked part of it), relative to the display, in DIP.
@@ -119,8 +123,10 @@ export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, s
   } catch (error) {
     console.error("[selftest] failed:", error);
   } finally {
-    // Not app.quit(): the panel and the tray hold the app open by design; the run must end.
     log("done");
-    setTimeout(() => app.exit(0), 300);
+    if (page && !page.isDestroyed()) page.close();
+    app.quit();
+    // If something still holds the app open, the run ends anyway (quietly).
+    setTimeout(() => app.exit(0), 4000);
   }
 }

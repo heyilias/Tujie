@@ -26,6 +26,11 @@ function BoardApp() {
   useEffect(() => {
     const offs = [
       bridge.onInit((next) => {
+        if (next) {
+          // How long the board takes to show its first frame (the dev log, and the self-test).
+          const received = Date.now();
+          requestAnimationFrame(() => requestAnimationFrame(() => console.log(`[board] painted ${Date.now() - received} ms after init`)));
+        }
         clockRef.current = { ms: 0, playing: false, at: Date.now(), voice: null };
         shownRef.current = { draw: null, voice: null };
         setPlaying(false);
