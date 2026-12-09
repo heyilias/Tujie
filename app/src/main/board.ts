@@ -29,9 +29,30 @@ export class Board {
 
   constructor(private readonly hooks: BoardHooks) {}
 
-  /** Creates the (hidden) window ahead of time. */
+  /** Creates the window ahead of time, parked (see park()). */
   prepare(): void {
-    this.window();
+    const win = this.window();
+    win.webContents.once("did-finish-load", () => {
+      if (!this.open) this.park();
+    });
+  }
+
+  /**
+   * Out of sight without hiding: Windows animates every show of a window (a zoom and fade of
+   * ~300 ms), so the board is never hidden and shown. It stays shown, parked: 1 x 1 px at the
+   * corner of the primary display, fully transparent, click-through, drawing nothing. Opening it
+   * is then a resize and an opacity change, which Windows does not animate.
+   */
+  private park(): void {
+    const win = this.win;
+    if (!win || win.isDestroyed()) return;
+    if (this.ready) win.webContents.send(Channels.boardInit, null);
+    this.setInteractive(false);
+    win.setOpacity(0);
+    const { x, y } = screen.getPrimaryDisplay().bounds;
+    win.setBounds({ x, y, width: 1, height: 1 });
+    if (!win.isVisible()) win.showInactive();
+    win.setAlwaysOnTop(true, "screen-saver");
   }
 
   isOpen(): boolean {
@@ -56,8 +77,10 @@ export class Board {
       if (!this.init || win.isDestroyed()) return;
       win.webContents.send(Channels.boardInit, this.init);
       if (this.content) win.webContents.send(Channels.boardContent, this.content);
-      // Shown without focus: the user's app keeps the keyboard until they touch the board.
-      win.showInactive();
+      // Shown without focus (the user's app keeps the keyboard until they touch the board), and
+      // without the open animation: it is usually shown already, parked at opacity 0.
+      if (!win.isVisible()) win.showInactive();
+      win.setOpacity(1);
       win.setAlwaysOnTop(true, "screen-saver");
       // Windows with display scaling: bounds set on a hidden window that last sat on another
       // display are scaled by that display's factor, so the board can open the wrong size or
@@ -99,10 +122,10 @@ export class Board {
     else win.setIgnoreMouseEvents(true, { forward: true });
   }
 
-  /** Hides it (for a screenshot, or when closed); the window is kept for next time. */
+  /** Takes it away (for a screenshot, or when closed): parked, kept for next time. */
   hide(): void {
     holdEscape("board", null);
-    if (this.win && !this.win.isDestroyed()) this.win.hide();
+    this.park();
     if (this.open) {
       this.open = false;
       this.hooks.onState(false);

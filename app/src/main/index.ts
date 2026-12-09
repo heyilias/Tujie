@@ -245,7 +245,12 @@ void app.whenReady().then(() => {
   if (selfTest) {
     // A fresh profile has no language yet: English, and no first-launch panel.
     if (settings.get().language === null) settings.set({ language: "en" });
-    const start = () => void runSelfTest(selfTest, flow);
+    // What the renderers say goes to the run's log.
+    const echo = (name: string) => (_event: unknown, _level: number, message: string) => console.log(`[${name}]`, message);
+    panel.webContents.on("console-message", echo("panel"));
+    board.webContents()?.on("console-message", echo("board"));
+    const state = () => ({ boardOpen: board.isOpen(), board: board.bounds(), panelVisible: panel.isVisible() });
+    const start = () => void runSelfTest(selfTest, flow, state);
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", start);
     else start();
   } else if (settings.get().language === null) {

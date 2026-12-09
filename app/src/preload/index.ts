@@ -46,7 +46,7 @@ const panel: PanelBridge = {
 };
 
 const board: BoardBridge = {
-  onInit: (callback) => subscribe<BoardInit>(Channels.boardInit, callback),
+  onInit: (callback) => subscribe<BoardInit | null>(Channels.boardInit, callback),
   onBounds: (callback) => subscribe<Rect>(Channels.boardBounds, callback),
   onContent: (callback) => subscribe<BoardContent>(Channels.boardContent, callback),
   onClock: (callback) => subscribe<BoardClock>(Channels.boardClock, callback),

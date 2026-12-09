@@ -147,7 +147,8 @@ export interface PanelBridge {
 
 /** `window.tujieBoard` in the glass board. */
 export interface BoardBridge {
-  onInit(callback: (init: BoardInit) => void): () => void;
+  /** A new explanation, or null: the board was put away (draw nothing). */
+  onInit(callback: (init: BoardInit | null) => void): () => void;
   onBounds(callback: (bounds: Rect) => void): () => void;
   onContent(callback: (content: BoardContent) => void): () => void;
   onClock(callback: (clock: BoardClock) => void): () => void;

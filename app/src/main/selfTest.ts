@@ -35,6 +35,7 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, Math.m
 function numbers(value: string | undefined): number[] {
   return (value ?? "")
     .split(",")
+    .filter((n) => n.trim() !== "")
     .map((n) => Number(n.trim()))
     .filter((n) => Number.isFinite(n));
 }
@@ -61,7 +62,7 @@ export function prepareSelfTest(options: SelfTestOptions): void {
   if (options.scale) app.commandLine.appendSwitch("force-device-scale-factor", String(options.scale));
 }
 
-export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow): Promise<void> {
+export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, state: () => unknown = () => null): Promise<void> {
   const log = (...args: unknown[]) => console.log("[selftest]", ...args);
   try {
     const display = screen.getPrimaryDisplay();
@@ -113,11 +114,13 @@ export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow): 
       const tag = String(t).replace(".", "_");
       const file = join(options.out, `selftest-x${scale}-${tag}s.png`);
       writeFileSync(file, shot.toPNG());
-      log("saved", file, `(${((Date.now() - opened) / 1000).toFixed(2)} s after the selection)`);
+      log("saved", file, `(${((Date.now() - opened) / 1000).toFixed(2)} s after the selection)`, JSON.stringify(state()));
     }
   } catch (error) {
     console.error("[selftest] failed:", error);
   } finally {
-    app.quit();
+    // Not app.quit(): the panel and the tray hold the app open by design; the run must end.
+    log("done");
+    setTimeout(() => app.exit(0), 300);
   }
 }
