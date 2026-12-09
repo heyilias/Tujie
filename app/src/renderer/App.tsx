@@ -18,7 +18,7 @@ import { DEMO_CLIP, recordedEvents } from "@shared/demoRun";
 import { glassSceneAt, revealAt, revealKey, sceneKey, type Playhead, type Reveal } from "./state/conductor";
 import { groundingFor, initialPanelState, reducePanel } from "./state/panelState";
 import type { BoardClock, BoardIntent } from "@shared/board";
-import { BOARD_END_MS, boardContentOf, clockChanged, isVoiced } from "./state/boardFeed";
+import { boardClockOf, boardContentOf, clockChanged, isVoiced } from "./state/boardFeed";
 import { playheadMs, scheduleBoard, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./board/timeline";
 
 const features = appConfig.features;
@@ -214,18 +214,22 @@ export function App() {
       // being conducted (no voice, wiped, or the narration has ended).
       let shown: Reveal | null = null;
       const voiced = isVoiced(s, voiceOn);
-      let clock: BoardClock = { ms: 0, playing: false, at: Date.now() };
+      // The board's pen runs on the steady clock from the moment the drawing arrives, voice or
+      // not: live, the first audio comes 10+ s after the drawing, and the glass must not sit
+      // empty waiting for it. The voice's playhead rides along once audio plays.
+      const steady = steadyNow(s.spec);
+      let voice: { ms: number; playing: boolean } | null = null;
+      let ended = false;
       if (glassWipedFor !== null && glassWipedFor === s.requestId) scene = null;
       else if (!voiced) {
         scene = glassSceneAt(s, null);
-        clock = steadyClock(s.spec);
       } else {
         const now = queue?.now() ?? null;
         if (now) {
           lastHeadRef.current = now;
           endedAtRef.current = null;
         }
-        const ended =
+        ended =
           !now &&
           !queue?.isBusy() &&
           s.status === "done" &&
@@ -235,14 +239,14 @@ export function App() {
           endedAtRef.current ??= Date.now();
           const stillShown = Date.now() - endedAtRef.current < GLASS_LINGER_MS;
           scene = stillShown ? glassSceneAt(s, null) : null;
-          clock = { ms: BOARD_END_MS, playing: false, at: Date.now() };
         } else {
           const head = lastHeadRef.current ?? { clip: -1, ms: 0 };
           scene = glassSceneAt(s, head);
           shown = revealAt(s, head);
-          clock = { ms: playheadMs(s.narration, head), playing: now !== null && !queue?.isPaused(), at: Date.now() };
+          if (lastHeadRef.current) voice = { ms: playheadMs(s.narration, head), playing: now !== null && !queue?.isPaused() };
         }
       }
+      const clock = boardClockOf({ now: Date.now(), steady, voiced, voice, ended });
       if (boardOpenRef.current) {
         scene = null;
         if (clockChanged(lastClockRef.current, clock)) {
@@ -262,18 +266,17 @@ export function App() {
       if (scene) window.tujie.showGlass(scene);
       else window.tujie.clearGlass();
     }, 50);
-    /** The steady clock for this spec (it restarts when a new drawing arrives). */
-    function steadyClock(spec: typeof stateRef.current.spec): BoardClock {
+    /** The steady pen for this spec (it restarts when a new drawing arrives). */
+    function steadyNow(spec: typeof stateRef.current.spec): { ms: number; end: number; paused: boolean } | null {
       const at = Date.now();
-      if (!spec) return { ms: 0, playing: false, at };
+      if (!spec) return null;
       if (steadyRef.current?.spec !== spec) {
         const s = stateRef.current;
         const end = scheduleBoard({ spec, script: s.script, narration: [], voiced: false }).end;
         steadyRef.current = { spec, clock: startSteady(at), end };
       }
       const { clock, end } = steadyRef.current;
-      const ms = steadyMs(clock, at);
-      return { ms: Math.min(ms, end), playing: clock.pausedAt === null && ms < end, at };
+      return { ms: steadyMs(clock, at), end, paused: clock.pausedAt !== null };
     }
     return () => clearInterval(timer);
   }, [voiceOn, glassWipedFor]);
@@ -307,6 +310,9 @@ export function App() {
     const queue = audio();
     if (queue.isPaused()) queue.resume();
     else queue.pause();
+    // The pen pauses with the voice (it runs on its own clock, ahead of the audio).
+    const steady = steadyRef.current;
+    if (steady && (steady.clock.pausedAt !== null) !== queue.isPaused()) steady.clock = toggleSteady(steady.clock, Date.now());
     setPaused(queue.isPaused());
   }, [audio, voiceOn]);
 
@@ -326,8 +332,9 @@ export function App() {
 
   /** The board's replay: the voice from the start, or (no voice) the steady pen from the start. */
   const replayBoard = useCallback(() => {
-    if (isVoiced(stateRef.current, voiceOn)) return replay();
+    // The pen starts over with the voice (or alone, without one).
     if (steadyRef.current) steadyRef.current.clock = startSteady(Date.now());
+    if (isVoiced(stateRef.current, voiceOn)) return replay();
     setPaused(false);
   }, [replay, voiceOn]);
 

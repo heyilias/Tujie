@@ -6,7 +6,7 @@
 // - text (SVG or HTML): a left-to-right clip, so the words are written on;
 // - with reduced motion: opacity only (a fade, at the same moments).
 // Borrowed: Manim's Create/Write (outline first, then fill), Excalidraw's hand-drawn line caps.
-import { easeStroke, fadeAt, progressAt, strokeProgress, strokeWindows, type BoardSchedule } from "./timeline";
+import { easeStroke, progressOf, strokeProgress, strokeWindows, type BoardPlan, type BoardTimes } from "./timeline";
 
 const GEOMETRY = new Set(["rect", "line", "path", "circle", "ellipse", "polyline", "polygon"]);
 
@@ -168,15 +168,15 @@ export class DrawLayer {
 
   constructor(
     private readonly root: Element,
-    private schedule: BoardSchedule,
+    private plan: BoardPlan,
     private reduced: boolean,
   ) {
     this.refresh();
   }
 
-  setSchedule(schedule: BoardSchedule, reduced: boolean): void {
+  setPlan(plan: BoardPlan, reduced: boolean): void {
     const changed = reduced !== this.reduced;
-    this.schedule = schedule;
+    this.plan = plan;
     this.reduced = reduced;
     if (changed) this.reset();
   }
@@ -197,12 +197,10 @@ export class DrawLayer {
     }
   }
 
-  apply(ms: number, current: string | null, hovered: string | null): void {
-    const { items, edges } = this.schedule;
-    const edgeByKey = new Map(edges.map((e) => [e.key, e]));
+  /** Draws every group as far as `t` says (the steady pen, or the voice if it is ahead). */
+  apply(t: BoardTimes, current: string | null, hovered: string | null): void {
     for (const group of this.groups) {
-      const item = group.edge ? edgeByKey.get(group.id) : items.get(group.id);
-      const p = this.reduced ? fadeAt(item, ms) : progressAt(item, ms);
+      const p = progressOf(this.plan, group.id, group.edge, t, this.reduced);
       for (const stroke of group.strokes) applyStroke(stroke, this.reduced ? p : strokeProgress(p, stroke.window), this.reduced);
       if (!group.edge) {
         setFlag(group.host, "data-tjb-current", group.id === current && p > 0);

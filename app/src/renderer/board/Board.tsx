@@ -24,14 +24,14 @@ import { marksAt } from "../state/conductor";
 import { DrawLayer } from "./draw";
 import { STAGE_SIDE, boardLayout, fitHeight, type BoardLayout } from "./layout";
 import { boardCss, type BoardTheme } from "./theme";
-import { clipAt, currentAt, scheduleBoard, type BoardSchedule } from "./timeline";
+import { clipAt, currentOf, planBoard, type BoardPlan, type BoardTimes } from "./timeline";
 import { KEY_HINT, initialToolbar, keyAction, reduceToolbar, toolbarButtons, toolbarVisible, type BoardAction } from "./toolbar";
 
 export interface BoardProps {
   init: BoardInit;
   content: BoardContent | null;
-  /** The board's time now (ms), read every frame. */
-  time: () => number;
+  /** The board's times now (the steady pen's, and the voice's once it plays), read every frame. */
+  time: () => BoardTimes;
   playing: boolean;
   theme: BoardTheme;
   reducedMotion: boolean;
@@ -60,13 +60,15 @@ export function Board(props: BoardProps) {
   const size = { width: init.bounds.width, height: init.bounds.height };
   const selection = init.selection ?? (content?.source?.screen_rect as Box | undefined) ?? null;
 
-  const schedule = useMemo<BoardSchedule | null>(
+  const plan = useMemo<BoardPlan | null>(
     () =>
       spec
-        ? scheduleBoard({ spec, script: content?.script ?? [], narration: content?.narration ?? [], voiced: content?.voiced ?? false })
+        ? planBoard({ spec, script: content?.script ?? [], narration: content?.narration ?? [], voiced: content?.voiced ?? false })
         : null,
     [spec, content?.script, content?.narration, content?.voiced],
   );
+  const planRef = useRef(plan);
+  planRef.current = plan;
 
   // ---- the clock → the cursor (what is being said) and the pen (what is drawn) ----
   const [cursor, setCursor] = useState<Cursor>({ current: null, words: [] });
@@ -82,12 +84,14 @@ export function Board(props: BoardProps) {
   const contentRef = useRef(content);
   contentRef.current = content;
 
-  const cursorAt = (ms: number): Cursor => {
+  const cursorAt = (t: BoardTimes): Cursor => {
     const c = contentRef.current;
-    if (!c || !schedule) return { current: null, words: [] };
-    const current = currentAt(schedule, c.narration, c.voiced, ms);
+    const p = planRef.current;
+    if (!c || !p) return { current: null, words: [] };
+    const current = currentOf(p, c.narration, t);
     let words: Box[] = [];
-    const head = c.voiced ? clipAt(c.narration, ms) : null;
+    // Word marks follow the voice only.
+    const head = c.voiced && t.voice !== null ? clipAt(c.narration, t.voice) : null;
     const clip = head ? c.narration[head.clip] : undefined;
     if (head && clip?.part === "read") words = marksAt({ script: c.script }, { ...clip, url: "" }, head.ms).map((m) => m.box);
     return { current, words };
@@ -96,14 +100,13 @@ export function Board(props: BoardProps) {
   // The pen is laid on before the first paint, so nothing flashes fully drawn.
   useLayoutEffect(() => {
     const root = drawRef.current;
-    if (!root || !schedule) {
+    if (!root || !planRef.current) {
       layerRef.current = null;
       return;
     }
-    const layer = new DrawLayer(root, schedule, reducedMotion);
+    const layer = new DrawLayer(root, planRef.current, reducedMotion);
     layerRef.current = layer;
-    const ms = timeRef.current();
-    layer.apply(ms, cursorRef.current.current, hoveredRef.current);
+    layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
     // A step view changing step mounts new elements, a figure tour moves its notes when the board
     // is resized: find the strokes (and their lengths) again before they paint. (Not `style`:
     // that is what the pen itself writes.)
@@ -113,25 +116,28 @@ export function Board(props: BoardProps) {
     });
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["x", "y", "width", "height", "d"] });
     return () => observer.disconnect();
-  }, [schedule, reducedMotion]);
+    // A new layer per drawing (spec); the plan changes as narration streams in (below).
+  }, [spec, reducedMotion]);
+  useLayoutEffect(() => {
+    if (plan) layerRef.current?.setPlan(plan, reducedMotion);
+  }, [plan, reducedMotion]);
 
   useEffect(() => {
     let frame = 0;
     const loop = () => {
-      const ms = timeRef.current();
-      const next = cursorAt(ms);
+      const t = timeRef.current();
+      const next = cursorAt(t);
       if (!sameCursor(next, cursorRef.current)) {
         cursorRef.current = next;
         setCursor(next);
       }
-      layerRef.current?.apply(ms, next.current, hoveredRef.current);
+      layerRef.current?.apply(t, next.current, hoveredRef.current);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(frame);
-    // cursorAt reads refs and the schedule only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [schedule]);
+    // cursorAt reads refs only.
+  }, []);
 
   // ---- fit the drawing to the stage, and the board to the drawing ----
   const selectionPane = selection ? physicalToPane(selection, init.display, init.bounds) : null;
@@ -260,6 +266,10 @@ export function Board(props: BoardProps) {
       ? (content.source.regions.find((r) => r.id === (spec.body as FigureBody).region)?.box as Box | undefined)
       : undefined;
   const figureRect = figureRegion && sharp ? clipToPane(physicalToPane(figureRegion, init.display, init.bounds), size, 2, 0) : null;
+  // Until the drawing comes, the selection shows through the glass being read: the moment the
+  // box is drawn, the user sees TuJie at work on exactly that region.
+  const reading = !spec && content?.status !== "error";
+  const readingRect = reading && selectionPane ? clipToPane(selectionPane, size, 4, 0) : null;
 
   const currentSegment = content?.script.find((s) => s.element_id === cursor.current);
   const note = currentSegment?.note || (cursor.current ? spec?.elements.find((e) => e.id === cursor.current)?.label : null);
@@ -280,6 +290,7 @@ export function Board(props: BoardProps) {
       <div className="tjb-pane">
         <Backdrop init={init} />
         <div className="tjb-glow" aria-hidden>
+          {sharp && sharpRect && readingRect ? <SourceLine rect={readingRect} image={sharpRect} url={sharp.url} className="reading" /> : null}
           {sharp && sharpRect && figureRect ? <SourceLine rect={figureRect} image={sharpRect} url={sharp.url} className="fig" /> : null}
           {sharp && sharpRect
             ? sources.map((s) => (
@@ -297,9 +308,9 @@ export function Board(props: BoardProps) {
 
         <div className="tjb-head-drag" />
         <header className="tjb-head" style={{ paddingTop: layout.headTop }}>
-          {spec ? (
-            <h1 key={`${content?.requestId}:${spec.title}`} className="tjb-title write">
-              {spec.title}
+          {spec || content?.partialTitle ? (
+            <h1 key={`${content?.requestId}:${spec?.title ?? content?.partialTitle}`} className="tjb-title write">
+              {spec?.title ?? content?.partialTitle}
             </h1>
           ) : null}
           {content?.demo ? <span className="tjb-badge">{t(language, "boardDemo")}</span> : null}
@@ -476,6 +487,7 @@ function SourceLine({ rect, image, url, className }: { rect: Rect; image: Rect; 
   );
 }
 
+/** Before the drawing: a pen loop while TuJie reads, then each element written on as it streams in. */
 function Waiting({ language, labels, drawing }: { language: "zh" | "en"; labels: string[]; drawing: boolean }) {
   return (
     <div className="tjb-wait" aria-busy>
@@ -484,13 +496,13 @@ function Waiting({ language, labels, drawing }: { language: "zh" | "en"; labels:
       </svg>
       <span>{drawing ? t(language, "boardDrawing") : t(language, "boardReading")}</span>
       {labels.length > 0 ? (
-        <div className="tjb-chips">
+        <ol className="tjb-draft">
           {labels.map((label, i) => (
-            <span key={`${i}:${label}`} className="tjb-chip">
+            <li key={`${i}:${label}`} className="write">
               {label}
-            </span>
+            </li>
           ))}
-        </div>
+        </ol>
       ) : null}
     </div>
   );

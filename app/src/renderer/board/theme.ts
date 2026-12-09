@@ -172,9 +172,20 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-wait svg path { fill:none; stroke:var(--pen); stroke-width:2.6; stroke-linecap:round; stroke-dasharray:240 240;
   animation: tjb-loop 1.6s ease-in-out infinite; filter:${p.stroke}; }
 @keyframes tjb-loop { 0% { stroke-dashoffset:240; } 55% { stroke-dashoffset:0; } 100% { stroke-dashoffset:-240; } }
-.tjb-chips { display:flex; flex-wrap:wrap; gap:6px; justify-content:center; max-width:90%; }
-.tjb-chip { font-family:var(--hand); font-size:14px; color:var(--ink); border:1.5px solid var(--pen); border-radius:999px;
-  padding:1px 10px; animation: tjb-in 300ms ease both; }
+/* The elements as they stream in: written on, one under another, before the drawing. */
+.tjb-draft { list-style:none; margin:2px 0 0; padding:0; display:grid; gap:3px; justify-items:start; width:min(90%, 440px);
+  font-family:var(--hand); font-size:17px; line-height:1.25; color:var(--ink); }
+.tjb-draft li::before { content:""; display:inline-block; width:10px; height:2px; margin:0 8px 0 0; vertical-align:middle;
+  border-radius:1px; background:var(--pen); }
+.tjb-draft li.write { animation: tjb-write 650ms steps(22, end) both; }
+/* The selection being read: it shows through the glass, outlined, with a scan passing over it. */
+.tjb-src.reading { opacity:${dark ? 0.42 : 0.6}; border-radius:6px; overflow:hidden;
+  transition: opacity 80ms ease; animation: tjb-pulse 1.6s ease-in-out infinite; }
+.tjb-src.reading::after { background:transparent; }
+.tjb-src.reading::before { content:""; position:absolute; left:0; right:0; height:34%; top:-34%;
+  background:linear-gradient(180deg, transparent, var(--glow), transparent); animation: tjb-scan 1.9s linear infinite; }
+@keyframes tjb-scan { from { top:-34%; } to { top:100%; } }
+@keyframes tjb-pulse { 0%, 100% { box-shadow: 0 0 0 1.5px var(--pen), 0 0 0 0 var(--glow); } 50% { box-shadow: 0 0 0 1.5px var(--pen), 0 0 22px 2px var(--glow); } }
 .tjb-error { font-family:var(--hand); font-size:17px; color:var(--ink); max-width:80%; text-align:center; line-height:1.5; }
 
 /* Toolbar: floats on the top edge, appears on hover (Raycast/Linear: quiet until wanted). */
