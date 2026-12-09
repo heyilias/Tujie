@@ -38,8 +38,10 @@ default_language: en
 
 # Which prompt files run: prompts/<name>.<version>.md (v1 files are kept for the eval).
 prompts:
-  version: v2
-  pinned: { formula_reader: v1 } # no v2: it only transcribes LaTeX
+  version: v3
+  # Not changed in v3: the router, the chooser and the no-script narrator; formula_reader has
+  # no v2 (it only transcribes LaTeX).
+  pinned: { formula_reader: v1, router: v2, choose_type: v2, narrator: v2 }
 
 grounding:
   fuzzy_threshold: 90
