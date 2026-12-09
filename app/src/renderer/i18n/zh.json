@@ -61,7 +61,16 @@
   "boardReplay": "重播",
   "boardAsk": "追问",
   "boardPanel": "详情面板",
-  "boardTheme": "切换玻璃",
+  "boardTheme": "切换卡片样式",
   "boardClose": "关闭",
-  "boardDemo": "演示 · 录制"
+  "boardDemo": "演示 · 录制",
+  "pillHint": "按 {hotkey} 解释屏幕上的任何内容",
+  "pillReading": "正在阅读你的选区…",
+  "pillDrawing": "正在画出来…",
+  "pillPaused": "已暂停",
+  "pillMic": "追问",
+  "pillSpeaker": "暂停或重播语音",
+  "pillLanguage": "语言",
+  "pillAuto": "自动",
+  "pillError": "出了点问题"
 }

@@ -1,16 +1,16 @@
-// Dev-only review page for the glass board: http://127.0.0.1:5173/board-preview.html (npm run dev).
+// Dev-only review page for the board: http://127.0.0.1:5173/board-preview.html (npm run dev).
 // It renders the real <Board> in a plain browser, with no Electron at all: a simulated screen
-// (a document page) stands in for the desktop, the board lies over a selection on it, and the
-// fixtures and the recorded run (contracts/fixtures) stand in for the agent. Pick a drawing and a
-// glass, then play or scrub. The recording can play its real voice, conducted like the app.
-// Two of the eval's paper crops (eval/dataset) are pages too: a figure tour over a real chart,
-// and copied text lit line by line. The board's "fit" requests resize it here as main would.
+// (a document page) stands in for the desktop and the board lies over all of it, as it does over
+// the display: the selection outlined in place, the card docked beside it, the pill at the
+// bottom. The fixtures and the recorded run (contracts/fixtures) stand in for the agent. Pick a
+// drawing and a card style, then play or scrub. The recording can play its real voice,
+// conducted like the app. Two of the eval's paper crops (eval/dataset) are pages too: a figure
+// tour over a real chart, and copied text lit line by line.
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
-import { centreBoard, fitInside, placeBoard, physicalToDip, type BoardContent, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
+import { physicalToDip, type BoardContent, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
 import type { GroundingResult, Source, Spec, StreamEvent } from "@shared/contracts";
-import type { Rect } from "@shared/geometry";
 import { recordedEvents, shiftRun } from "@shared/demoRun";
 import type { Box } from "@shared/ipc/channels";
 import { AudioQueue, HtmlAudioPlayer } from "../services/AudioQueue";
@@ -20,7 +20,7 @@ import { initialPanelState, reducePanel, type PanelState } from "../state/panelS
 import { Board } from "./Board";
 import { EVAL_SCENES, evalScene, type EvalName } from "./previewEval";
 import { cropPage, fixturePage, groundOnLines, loadImage } from "./previewPages";
-import type { BoardTheme } from "./theme";
+import { otherTheme, type BoardTheme } from "./theme";
 import { monotonic, playheadMs, scheduleBoard, seekSteady, startSteady, steadyMs, toggleSteady, type BoardTimes, type SteadyClock } from "./timeline";
 
 // ---- fixtures (read by Vite from the repo; nothing here ships in the app) ----
@@ -58,6 +58,16 @@ interface Scene {
   voiced: boolean;
 }
 
+/**
+ * The board covers the simulated screen, as it covers the display in the app; the work area
+ * leaves a taskbar's height at the bottom.
+ */
+const STAGE = {
+  bounds: { x: 0, y: 0, width: SCREEN.width, height: SCREEN.height },
+  workArea: { x: 0, y: 0, width: SCREEN.width, height: SCREEN.height - 36 },
+  hotkey: "Ctrl+Shift+E",
+};
+
 /** Fixture boxes were made for a 1× screen; the simulated one is 1.5×. */
 const scaleBox = (box: Box): Box => box.map((n) => Math.round(n * SCALE)) as Box;
 
@@ -87,9 +97,9 @@ function evalSceneOf(name: EvalName, image: HTMLImageElement): Scene {
     title: `eval · ${scene.spec.title}`,
     state,
     init: {
-      bounds: placeBoard(physicalToDip(selection, display), { x: 0, y: 0, ...SCREEN }),
+      ...STAGE,
       display,
-      backdrop: { blur: page, sharp: page, paper: "#fbfaf7" },
+      backdrop: { blur: null, sharp: page, paper: "transparent" },
       selection,
       demo: true,
     },
@@ -116,15 +126,14 @@ function fixtureScene(specName: string): Scene {
   // The page records where it set each line, as an OCR would find them: quotes light up by line.
   const page = fixturePage(raw, SCREEN, SCALE);
   const state = reduce(withGrounding(demoEvents({ name: specName, spec, source }), (g) => groundOnLines(spec, g, page.lines)));
-  const selection = physicalToDip(source.screen_rect as Box, display);
   return {
     name: specName,
     title: `${spec.type} · ${spec.title}`,
     state,
     init: {
-      bounds: placeBoard(selection, { x: 0, y: 0, ...SCREEN }),
+      ...STAGE,
       display,
-      backdrop: { blur: page, sharp: page, paper: "#fbfaf7" },
+      backdrop: { blur: null, sharp: page, paper: "transparent" },
       selection: source.screen_rect as Box,
       demo: true,
     },
@@ -145,7 +154,6 @@ function recordingScene(name: string): Scene {
   const audioEvents = events.map((e) => (e.event === "audio" ? { ...e, url: `clip:${n++}` } : e));
   const state = reduce(audioEvents);
   const box: Box = [origin.x, origin.y, origin.x + run.width, origin.y + run.height];
-  const selection = physicalToDip(state.source!.screen_rect as Box, display);
   const clips = Object.entries(clipFiles)
     .filter(([path]) => path.includes(`/${name}/`))
     .sort(([a], [b]) => Number(a.match(/clip(\d+)/)![1]) - Number(b.match(/clip(\d+)/)![1]))
@@ -156,9 +164,9 @@ function recordingScene(name: string): Scene {
     title: `recording · ${state.spec?.title ?? name}`,
     state,
     init: {
-      bounds: placeBoard(selection, { x: 0, y: 0, ...SCREEN }),
+      ...STAGE,
       display,
-      backdrop: { blur: { url: pageUrl, box }, sharp: { url: pageUrl, box }, paper: "#ffffff" },
+      backdrop: { blur: null, sharp: { url: pageUrl, box }, paper: "transparent" },
       selection: state.source!.screen_rect as Box,
       demo: true,
     },
@@ -170,13 +178,12 @@ function recordingScene(name: string): Scene {
 }
 
 const CHOICES = [...recordingNames.map((n) => `recording:${n}`), ...EVAL_SCENES.map((n) => `eval:${n}`), ...Object.keys(pairs)];
-const SCREEN_RECT = { x: 0, y: 0, ...SCREEN };
 /** A live run's moments (ms after the selection): reading, the elements streaming, the drawing. */
 const LIVE = { partialAt: 1200, labelEvery: 450, finalAt: 4200 };
 
 function Preview() {
   const [choice, setChoice] = useState(CHOICES[0] ?? "");
-  const [theme, setTheme] = useState<BoardTheme>(() => (window.matchMedia("(prefers-color-scheme: dark)").matches ? "lightboard" : "glass"));
+  const [theme, setTheme] = useState<BoardTheme>("card");
   const [reduced, setReduced] = useState(false);
   const [centred, setCentred] = useState(false);
   const [withVoice, setWithVoice] = useState(true);
@@ -198,13 +205,8 @@ function Preview() {
     }
     return fixtureScene(choice);
   }, [choice, crops]);
-  // Where the board is: placed for the scene, then wherever its "fit" requests move it.
-  const placement = `${scene.name}:${centred}`;
-  const [fit, setFit] = useState<{ placement: string; bounds: Rect } | null>(null);
-  const init = useMemo(() => {
-    const placed = centred ? centreBoard(SCREEN_RECT) : scene.init.bounds;
-    return { ...scene.init, bounds: fit?.placement === placement ? fit.bounds : placed };
-  }, [scene, centred, fit, placement]);
+  // "Centred" is a fixture demo's layout: no selection, the card in the middle of the screen.
+  const init = useMemo(() => (centred ? { ...scene.init, selection: null } : scene.init), [scene, centred]);
   const voiced = scene.voiced && withVoice;
   const content = useMemo(
     () => boardContentOf(scene.state, { uiLanguage: "en", voiced, hoveredId: null, demo: true }),
@@ -345,7 +347,6 @@ function Preview() {
     setLog((lines) => [`${new Date().toLocaleTimeString()} ${JSON.stringify(intent)}`, ...lines].slice(0, 8));
     if (intent.kind === "toggle-pause") play();
     if (intent.kind === "replay") replay();
-    if (intent.kind === "fit") setFit({ placement, bounds: fitInside(intent.bounds, SCREEN_RECT) });
     if (intent.kind === "close") {
       stopVoice();
       setLive(null);
@@ -358,7 +359,7 @@ function Preview() {
   return (
     <div style={{ display: "grid", gap: 14, padding: 16, font: "13px Segoe UI, system-ui, sans-serif", color: "#1f2328" }}>
       <aside style={{ display: "flex", flexWrap: "wrap", gap: "10px 18px", alignItems: "end", maxWidth: SCREEN.width }}>
-        <strong style={{ fontSize: 15, width: "100%" }}>TuJie glass board · preview</strong>
+        <strong style={{ fontSize: 15, width: "100%" }}>TuJie board · preview</strong>
         <label style={{ display: "grid", gap: 4 }}>
           Drawing
           <select value={choice} onChange={(e) => setChoice(e.target.value)} data-testid="spec">
@@ -372,8 +373,8 @@ function Preview() {
         <label style={{ display: "grid", gap: 4 }}>
           Glass
           <select value={theme} onChange={(e) => setTheme(e.target.value as BoardTheme)} data-testid="theme">
-            <option value="glass">glass (light frosted)</option>
-            <option value="lightboard">lightboard (dark, glowing)</option>
+            <option value="card">card (the poster's)</option>
+            <option value="lightboard">lightboard (glowing ink)</option>
           </select>
         </label>
         <label>
@@ -454,7 +455,7 @@ function Preview() {
               theme={theme}
               reducedMotion={reduced}
               onIntent={onIntent}
-              onTheme={() => setTheme((t) => (t === "glass" ? "lightboard" : "glass"))}
+              onTheme={() => setTheme((t) => otherTheme(t))}
             />
           </div>
         ) : null}
