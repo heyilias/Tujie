@@ -11,10 +11,11 @@ const alias = {
   "@renderer": here("./src/renderer"),
 };
 
-// The dev server may also read the repo's fixtures (the board preview page replays them) and
+// The dev server may also read the repo's fixtures and the eval's paper crops (the board preview
+// page replays them over those pages) and
 // node_modules wherever it really lives (a worktree may link it from the main checkout).
 const nodeModules = here("./node_modules");
-const devFiles = [here("."), here("../contracts/fixtures"), ...(existsSync(nodeModules) ? [realpathSync(nodeModules)] : [])];
+const devFiles = [here("."), here("../contracts/fixtures"), here("../eval/dataset"), ...(existsSync(nodeModules) ? [realpathSync(nodeModules)] : [])];
 
 export default defineConfig({
   main: { plugins: [externalizeDepsPlugin()], resolve: { alias } },
