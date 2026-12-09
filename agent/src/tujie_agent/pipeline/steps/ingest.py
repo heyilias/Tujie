@@ -4,6 +4,7 @@ import asyncio
 import base64
 import binascii
 import hashlib
+import re
 
 from tujie_agent.contracts import Region, RegionKind, Source
 from tujie_agent.pipeline.context import RequestContext
@@ -56,6 +57,50 @@ def looks_like_figure(lines: list[OcrLine], crop: BoxT) -> bool:
     covered = sum(_area(line.box) for line in lines) / area
     per_line = sum(len(line.text.strip()) for line in lines) / len(lines)
     return covered < FIGURE_TEXT_COVERAGE and per_line < FIGURE_MAX_LINE_CHARS
+
+
+EQUATION_NUMBER = re.compile(r"^\(\s*\d{1,3}[a-z]?\s*\)$")
+WHERE = re.compile(r"^where\b")
+MATH_CHARS = frozenset("=+−—–-×·•/^_∑Σ√∫∂∇‖|αβγδεζηθκλμνξπρστφχψωΓΔΘΛΞΠΦΨΩ")
+EQUATION_LINE_CHARS = 45
+"""An equation line, as OCR reads it, is short: its pieces lose the spacing and symbols."""
+EQUATION_NUMBER_AT = 0.6
+"""An equation number sits in the right part of the crop, past this share of its width."""
+EQUATION_BAND = 0.2
+"""A crop whose text starts this far down has something above it OCR could not read."""
+
+
+def _equation_number(line: OcrLine, lines: list[OcrLine], crop: BoxT) -> bool:
+    """'(3)' at the right edge, alone on its row or beside the equation: a table's '(%)' or
+    '(ms)' header sits among other cells."""
+    if not EQUATION_NUMBER.match(line.text.strip()):
+        return False
+    width = crop[2] - crop[0]
+    if width <= 0 or line.box[0] - crop[0] < EQUATION_NUMBER_AT * width:
+        return False
+    row = [x for x in lines if x.box[1] < line.box[3] and line.box[1] < x.box[3]]
+    return len(row) <= 2
+
+
+def looks_like_displayed_equation(lines: list[OcrLine], crop: BoxT) -> bool:
+    """A displayed equation as Windows OCR leaves it: an equation number alone on a line
+    ('(3)'), or the paper's 'where ...' explanation under short, symbol-laden lines (or under an
+    empty band at the top of the crop, where OCR read nothing of the equation). OCR mangles the
+    equation itself, so its characters alone are no evidence."""
+    texts = [line.text.strip() for line in sorted(lines, key=lambda x: x.box[1])]
+    if any(_equation_number(line, lines, crop) for line in lines):
+        return True
+    where = next((i for i, text in enumerate(texts) if WHERE.match(text)), None)
+    if where is None:
+        return False
+    above = texts[:where]
+    if not above:
+        height = crop[3] - crop[1]
+        top = min(line.box[1] for line in lines) - crop[1]
+        return height > 0 and top > EQUATION_BAND * height
+    return all(len(text) <= EQUATION_LINE_CHARS for text in above) and any(
+        ch in MATH_CHARS for text in above for ch in text
+    )
 
 
 PNG_SIGNATURE = bytes([0x89]) + b"PNG" + bytes([13, 10, 26, 10])
@@ -214,8 +259,11 @@ class IngestStep:
         if not blocks:
             # No layout model: one region, its kind guessed from the text (code, table, ...);
             # a crop with only a few short labels on it is a figure.
-            if looks_like_figure(lines, png_size(image) or full) and not _has_structure(lines):
+            crop = png_size(image) or full
+            if looks_like_figure(lines, crop) and not _has_structure(lines):
                 kind: RegionKind = "figure"
+            elif looks_like_displayed_equation([x.shifted(-dx, -dy) for x in lines], crop):
+                kind = "formula"  # the whole crop: the equation and its "where" lines
             else:
                 kind = _classify_lines(lines)
             blocks = [LayoutBlock(kind=kind, box=full)]

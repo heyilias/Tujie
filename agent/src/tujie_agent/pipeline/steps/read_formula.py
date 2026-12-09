@@ -25,18 +25,34 @@ def clean_latex(reply: str) -> str:
 
 class ReadFormulaStep:
     """Only for formula regions that the clipboard and OCR could not read cleanly: the vision
-    model reads the crop into LaTeX, which then becomes the region's text."""
+    model reads the crop into LaTeX, which then becomes the region's text.
+
+    With `filler_sees_crop` there is no such call: the filler gets the selection's picture and
+    reads the equation from it itself, in the call that writes the spec (one call fewer, and
+    the OCR text, with the paper's "where ..." lines, stays the grounding truth)."""
 
     name = "read_formula"
 
-    def __init__(self, gateway: ModelGateway, prompts: PromptLibrary, max_chars: int) -> None:
+    def __init__(
+        self,
+        gateway: ModelGateway,
+        prompts: PromptLibrary,
+        max_chars: int,
+        *,
+        filler_sees_crop: bool = False,
+    ) -> None:
         self._gateway = gateway
         self._prompts = prompts
         self._max_chars = max_chars
+        self._filler_sees_crop = filler_sees_crop
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         source = ctx.source
         if source is None or not ctx.crops:
+            return
+        if self._filler_sees_crop and ctx.request.crop_png_base64:
+            ctx.crops.clear()
+            ctx.notes.append("formula read by the filler from the crop (no vision call)")
             return
         changed = False
         for region in source.regions:

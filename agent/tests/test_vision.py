@@ -393,7 +393,7 @@ async def test_the_filler_prompt_uses_v2_and_figure_examples(claude_settings: Se
     # One worked example, compact (one line, no spaces, no null fields), as the filler writes.
     assert "Worked example (`figure`)" in system and '"box":[90,70,610,340]' in system
     example = system.split("Worked example (`figure`)")[1]
-    assert "\":null" not in example and "\"kind\":\"source\"" in example
+    assert '":null' not in example and '"kind":"source"' in example
 
 
 def test_box_anchors_are_explained_only_in_quote_free_parts() -> None:
