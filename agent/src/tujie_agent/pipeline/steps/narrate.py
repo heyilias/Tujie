@@ -34,8 +34,9 @@ from tujie_agent.ports.voice import SpeechClip, SpokenWord, TtsEngine
 MAX_SEGMENT_CHARS = 200
 TTS_CONCURRENCY = 3
 EARLY_READS = 2
-"""Source words of the first elements spoken while the filler still writes: the first clip is
-ready when the drawing is, even with a voice that takes seconds to answer."""
+"""Source words spoken while the filler still writes, for the first elements written and again
+for the first the body presents: the first clip is ready when the drawing is, even with a
+voice that takes seconds to answer."""
 
 
 def clip_key(text: str, language: str) -> tuple[str, str]:
@@ -93,11 +94,17 @@ def word_marks(clip: Segment, spoken: tuple[SpokenWord, ...]) -> list[WordMark]:
 def body_order(spec: Spec) -> list[str]:
     """Element ids in the order the drawing presents them (steps, events, points...), then any
     element the body does not mention."""
+    seen = mentioned_ids(spec.body, {e.id for e in spec.elements})
+    return seen + [e.id for e in spec.elements if e.id not in seen]
+
+
+def mentioned_ids(body: object, ids: set[str]) -> list[str]:
+    """The ids of `ids` that a (possibly partial) body names, in order."""
     seen: list[str] = []
 
     def visit(value: object) -> None:
         if isinstance(value, str):
-            if value not in seen and any(e.id == value for e in spec.elements):
+            if value in ids and value not in seen:
                 seen.append(value)
         elif isinstance(value, list):
             for item in value:
@@ -106,8 +113,17 @@ def body_order(spec: Spec) -> list[str]:
             for item in value.values():
                 visit(item)
 
-    visit(spec.body)
-    return seen + [e.id for e in spec.elements if e.id not in seen]
+    visit(body)
+    return seen
+
+
+def _quote(element: dict[str, object]) -> str | None:
+    """A source element's quote, when it is short enough to be one clip."""
+    anchor = element.get("anchor")
+    quote = anchor.get("quote") if isinstance(anchor, dict) else None
+    if element.get("kind") != "source" or not isinstance(quote, str) or not quote.strip():
+        return None
+    return quote if len(quote) <= MAX_SEGMENT_CHARS else None
 
 
 def _ready(segment: Segment) -> Callable[[], Awaitable[Segment | None]]:
@@ -205,34 +221,38 @@ class NarrateStep:
         self._tts_price = tts_cny_per_10k_chars
 
     def observe(self, ctx: RequestContext) -> Subscriber | None:
-        """Watches the filler's partial specs and starts speaking the quotes of the first
-        EARLY_READS source elements at once (their `read` clips), before `spec_final`."""
+        """Watches the filler's partial specs and starts speaking source words (`read` clips)
+        before `spec_final`: those of the first EARLY_READS source elements as soon as they are
+        written, then, once the body begins, those of the first EARLY_READS it presents (the
+        narration follows the body, which the filler writes after the elements)."""
         tts = self._tts
         if tts is None:
             return None
         started: set[str] = set()
+        by_body = [False]
 
         async def watch(event: StreamEvent) -> None:
-            if not isinstance(event, SpecPartialEvent) or ctx.source is None:
-                return
-            if len(started) >= EARLY_READS:
+            if not isinstance(event, SpecPartialEvent) or ctx.source is None or by_body[0]:
                 return
             elements = event.spec.get("elements")
             if not isinstance(elements, list):
                 return
+            body = event.spec.get("body")
             # The last element may still be being written, unless the body has begun.
-            complete = elements if "body" in event.spec else elements[:-1]
+            complete = [e for e in (elements if body else elements[:-1]) if isinstance(e, dict)]
+            by_id = {str(e.get("id")): e for e in complete}
+            if body:
+                first = [i for i in mentioned_ids(body, set(by_id)) if _quote(by_id[i])]
+                if not first:
+                    return  # the body names no element yet
+                by_body[0] = True
+            else:
+                first = [i for i in by_id if _quote(by_id[i])]
             fallback: Language = ctx.route.language if ctx.route else ctx.default_language
             language = detect_language(ctx.source.text, fallback)
-            for element in complete[:EARLY_READS]:
-                if not isinstance(element, dict) or element.get("kind") != "source":
-                    continue
-                anchor = element.get("anchor")
-                quote = anchor.get("quote") if isinstance(anchor, dict) else None
-                element_id = str(element.get("id", ""))
-                if not isinstance(quote, str) or not quote.strip() or element_id in started:
-                    continue
-                if len(quote) > MAX_SEGMENT_CHARS:
+            for element_id in first[:EARLY_READS]:
+                quote = _quote(by_id[element_id])
+                if element_id in started or quote is None:
                     continue
                 started.add(element_id)
                 key = clip_key(quote, language)

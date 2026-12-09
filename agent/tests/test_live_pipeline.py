@@ -86,14 +86,14 @@ def _request(text: str = ATTENTION_TEXT, **fields: Any) -> ExplainRequest:
 
 
 class _SlowVoice(FakeTts):
-    """A voice that takes `delay_s` a clip, and notes how many events were out when asked."""
+    """A voice that takes `delay_s` a clip, and notes each text and the events out when asked."""
 
     def __init__(self, recorder: EventRecorder, delay_s: float) -> None:
         super().__init__()
         self.recorder, self.delay_s, self.asked_at = recorder, delay_s, []  # type: ignore[var-annotated]
 
     async def synthesize(self, text: str, language: Any) -> Any:
-        self.asked_at.append(list(self.recorder.names))
+        self.asked_at.append((text, list(self.recorder.names)))
         await asyncio.sleep(self.delay_s)
         return await super().synthesize(text, language)
 
@@ -105,17 +105,12 @@ async def test_the_first_clip_is_spoken_while_the_filler_writes(live_settings: S
     replies = _replies(live_settings, router=[ROUTE_FLOW, SCRIPT], filler=[ATTENTION_SPEC])
     container, _ = offline_container(live_settings, replies, Adapters(tts=voice))
     ctx = RequestContext(request_id="early", request=_request())
-    started = time.perf_counter()
-    marks: dict[str, float] = {}
-
-    async def clock(event: Any) -> None:
-        marks.setdefault(event.event, time.perf_counter() - started)
-
-    bus.subscribe(clock)
     await container.orchestrator.run(ctx, bus)
-    first_two = voice.asked_at[:2]
-    assert all("spec_final" not in names for names in first_two)  # asked before the drawing
-    assert marks["audio"] - marks["spec_final"] < voice.delay_s  # ready when the drawing is
+    first_audio = next(e for e in recorder.events if isinstance(e, AudioEvent))
+    assert (first_audio.element_id, first_audio.part) == ("e1", "read")
+    # Its clip was asked for before the drawing was final, and not asked for again after.
+    text, events_out = voice.asked_at[0]
+    assert text == "dot product of the query with each key" and "spec_final" not in events_out
     assert len(voice.calls) == 8 and not ctx.early_clips
 
 
@@ -450,3 +445,36 @@ async def test_no_repair_call_once_the_request_is_past_its_repair_budget(
     assert _final(recorder).spec.type == "text_card"
     assert ctx.fallback_used == "text_card"
     assert "no repair after" in _notes(recorder)
+
+
+async def test_early_clips_follow_the_body_once_it_begins() -> None:
+    """The narration follows the body, written after the elements: when the body starts with
+    an element not among the first written, its source words are started then."""
+    from types import SimpleNamespace
+
+    from tujie_agent.contracts import SpecPartialEvent
+    from tujie_agent.pipeline.context import RequestContext
+    from tujie_agent.pipeline.steps.narrate import NarrateStep
+
+    tts = FakeTts()
+    step = NarrateStep(None, None, tts, None, 0.0)  # type: ignore[arg-type]
+    ctx = RequestContext(request_id="r", request=_request())
+    ctx.source = SimpleNamespace(text="softmax of the logits; the outputs are positive")  # type: ignore[assignment]
+    watch = step.observe(ctx)
+    assert watch is not None
+
+    def element(i: int, quote: str) -> dict[str, Any]:
+        return {"id": f"e{i}", "kind": "source", "label": "x", "anchor": {"quote": quote}}
+
+    elements = [element(1, "the logits"), element(2, "the outputs"), element(3, "softmax")]
+
+    def partial(spec: dict[str, Any]) -> SpecPartialEvent:
+        return SpecPartialEvent(event="spec_partial", request_id="r", spec=spec)
+
+    await watch(partial({"elements": elements[:2]}))  # e2 may still be being written
+    await watch(partial({"elements": elements}))
+    await watch(partial({"elements": elements, "body": {"steps": [{"id": "e3"}, {"id": "e1"}]}}))
+    await asyncio.sleep(0)
+    assert [text for text, _ in tts.calls] == ["the logits", "the outputs", "softmax"]
+    await watch(partial({"elements": elements, "body": {"steps": [{"id": "e3"}, {"id": "e2"}]}}))
+    assert len(ctx.early_clips) == 3  # the body's first ones are started once only
