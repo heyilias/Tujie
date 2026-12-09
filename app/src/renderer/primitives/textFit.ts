@@ -95,7 +95,7 @@ export function boxFor(
 ): BoxSize {
   const fits = (width: number) => labels.every(({ label }) => wrapText(label, fontSize, width - LABEL_PAD * 2).length <= 2);
   let width = minWidth;
-  while (width < maxWidth && !fits(width)) width += 10;
+  while (width < maxWidth && !fits(width)) width = Math.min(maxWidth, width + 10);
   let lines = 1;
   for (const { label } of labels) lines = Math.max(lines, fitLabel(label, fontSize, width - LABEL_PAD * 2, 3, MIN_LABEL).lines.length);
   const term = labels.some((l) => l.term) ? termSize + 4 : 0;

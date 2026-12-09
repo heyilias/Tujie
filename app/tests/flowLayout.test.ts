@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { boxFor } from "@renderer/primitives/textFit";
 import { flowLayout } from "@renderer/renderers/flowLayout";
 
 const steps = ["a", "b", "c", "d", "e"];
@@ -21,6 +22,12 @@ describe("a flow's layout", () => {
     expect(p("d").x).toBe(p("c").x);
     expect(p("d").y).toBeGreaterThan(p("c").y);
     expect(p("e").x).toBeLessThan(p("d").x);
+  });
+
+  it("never widens a box past its cap (so three still fit a row)", () => {
+    const long = [{ label: "Output gradient becomes weight and input gradients" }];
+    expect(boxFor(long, 13, 11, 120, 56, 135).width).toBe(135);
+    expect(flowLayout(steps, boxFor(long, 13, 11, 120, 56, 135), { width: 517, height: 400 }).perRow).toBe(3);
   });
 
   it("goes down a column in a narrow room", () => {
