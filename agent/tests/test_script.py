@@ -85,6 +85,10 @@ def test_the_model_reply_is_parsed_and_unknown_or_empty_segments_are_dropped() -
     assert lesson is not None and lesson.hook == "Words look at each other."
     assert lesson.analogy is None  # no honest analogy: none is shown
     assert written["e1"].motion == {"action": "show"}
+    # The segments written inside an unclosed lesson are still found.
+    nested = json.dumps({"lesson": {"hook": "H.", "segments": [{"element_id": "e1", "say": "S."}]}})
+    lesson, written = parse_script(nested, {"e1"})
+    assert lesson is not None and lesson.hook == "H." and written["e1"].say == "S."
 
 
 async def test_the_script_event_reads_the_source_then_says_and_notes(

@@ -10,7 +10,7 @@ You get JSON with:
 - `elements`, in the order they are presented: `id`, `label` (the name drawn in the box), `kind`, `read` (the source words read aloud just before your sentence; empty for `added` elements and figure parts);
 - `edges`: `[from, to]` pairs of element ids joined by an arrow in the drawing (may be empty).
 
-Return one JSON object and nothing else, with `lesson` **first**:
+Return one JSON object and nothing else, with `lesson` **first** and closed before `segments` (both are top-level keys):
 
 ```
 {"lesson":{"hook":"...","analogy":"..."},"segments":[{"element_id":"e1","say":"...","note":"...","motion":{"action":"show","targets":["e1"]}}, ...]}

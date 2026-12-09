@@ -280,8 +280,15 @@ class Written:
     motion: object = None
 
 
-def _segments(partial: dict[str, Any] | None) -> list[Any]:
-    raw = partial.get("segments") if partial else None
+def _segments(reply: dict[str, Any] | None) -> list[Any]:
+    """The reply's segments: at the top level, or inside the lesson when the model forgot to
+    close it first (seen: `{"lesson":{"hook":...,"analogy":...,"segments":[...]}}`)."""
+    if not reply:
+        return []
+    raw = reply.get("segments")
+    lesson = reply.get("lesson")
+    if not isinstance(raw, list) and isinstance(lesson, dict):
+        raw = lesson.get("segments")
     return raw if isinstance(raw, list) else []
 
 
@@ -306,6 +313,4 @@ def parse_script(text: str, known: set[str]) -> tuple[Lesson | None, dict[str, W
         reply = extract_object(text)
     except (ValueError, json.JSONDecodeError):
         return None, {}
-    raw = reply.get("segments", [])
-    items = raw if isinstance(raw, list) else []
-    return clean_lesson(reply.get("lesson")), dict(_valid(items, known))
+    return clean_lesson(reply.get("lesson")), dict(_valid(_segments(reply), known))
