@@ -138,9 +138,6 @@ class ProviderSettings(_Strict):
     api: Literal["openai", "anthropic"] = "openai"
     """Wire format: `openai` (POST <base>/chat/completions) or `anthropic` (POST <base>/messages,
     with prompt caching; OpenDev serves both, the native one answers faster)."""
-    env_proxy: bool = True
-    """Use HTTP(S)_PROXY from the environment. Set false for a provider that is reachable
-    directly when the local proxy buffers streamed replies (it did OpenDev's, by ~6 s)."""
 
     @model_validator(mode="after")
     def _has_url(self) -> ProviderSettings:

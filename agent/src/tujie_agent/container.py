@@ -101,7 +101,6 @@ class ProviderConnections:
             self._clients[provider] = httpx.AsyncClient(
                 transport=self._transport,
                 limits=httpx.Limits(keepalive_expiry=KEEPALIVE_S),
-                trust_env=self._settings.providers[provider].env_proxy,
             )
         return self._clients[provider]
 

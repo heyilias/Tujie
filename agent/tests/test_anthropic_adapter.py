@@ -134,13 +134,3 @@ def test_a_provider_with_api_anthropic_gets_the_messages_adapter(
     filler = live_settings.model_sets["claude"]["filler"][0]
     assert filler.provider == "opendev"
     assert isinstance(build(filler), AnthropicMessagesClient)
-
-
-def test_a_provider_can_skip_the_environment_proxy(
-    live_settings: Settings, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setenv("HTTPS_PROXY", "http://127.0.0.1:9")
-    connections = ProviderConnections(live_settings)
-    assert live_settings.providers["opendev"].env_proxy is False
-    assert connections.client("opendev").trust_env is False
-    assert connections.client("zhipu").trust_env is True

@@ -66,13 +66,14 @@ stream_timeouts_s:
   filler: 25
   narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
 
-# A stream that sends no text for this long moves on to the next model of the chain: a proxy
-# that buffers the whole reply (first token = last, 5-12 s on OpenDev) must not hold the role.
-# Measured on claude-sonnet-4-6 over /messages, connected directly: first token 1.4-2.4 s with
-# the crop, then ~55 tokens/s. Through a buffering local proxy the first token took 7.9 s.
+# A stream that sends no text for this long moves on to the next model of the chain.
+# Measured on claude-sonnet-4-6 over OpenDev's /messages with the crop (Dec 2026): when it
+# streams, the first token comes in 1.4-2.4 s and the rest at ~55 tokens/s; at other times
+# OpenDev holds the reply back, first token 7.9-8.2 s and the rest in one burst ~7 s later.
+# An 8 s limit cut those good replies, and the next link (opus, buffered) is slower still.
 first_token_timeouts_s:
-  filler: 8 # the filler's prompt is the longest (rules + the crop); repair streams too
-  narrator: 10 # its stream waits for nothing else: a slow first token beats labels
+  filler: 14 # the filler's prompt is the longest (rules + the crop); repair streams too
+  narrator: 14 # a held-back script still beats labels; the voice starts with the source
 
 ocr:
   # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).
@@ -111,9 +112,6 @@ providers:
     # anthropic: POST <base>/messages, Claude's native API. On OpenDev it answers the first token
     # in ~1.9 s (3.9 s over /chat/completions, measured) and takes prompt caching.
     api: anthropic
-    # Connect directly: a local HTTP(S)_PROXY held OpenDev's streamed reply back until its end
-    # (first token 7.9 s and every delta at the end via the proxy; 1.4 s and smooth direct).
-    env_proxy: false
   zhipu: # GLM (BigModel), OpenAI-compatible
     base_url: https://open.bigmodel.cn/api/paas/v4
     base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env
