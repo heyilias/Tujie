@@ -73,7 +73,8 @@ export interface BoardContent {
   status: BoardStatus;
   uiLanguage: UiLanguage;
   spec: Spec | null;
-  /** Element labels streamed so far, before the spec is final. */
+  /** The title and element labels streamed so far, before the spec is final: written on at once. */
+  partialTitle: string | null;
   partialLabels: string[];
   source: Source | null;
   grounding: GroundingResult[];
@@ -91,13 +92,16 @@ export interface BoardContent {
 }
 
 /**
- * panel → board, ~20 times a second: the one clock. `ms` is the board's time (the narration's
- * playhead across all clips, or the steady pace's), true at wall time `at` (Date.now()).
+ * panel → board, ~20 times a second: the clock, true at wall time `at` (Date.now()). `ms` is the
+ * steady pen's time, running from the moment the drawing arrives (it never waits for audio);
+ * `voice` is the narration's playhead across all clips once audio plays, else null. The board
+ * draws each element as far as the faster of the two says, and highlights what the voice is on.
  */
 export interface BoardClock {
   ms: number;
   playing: boolean;
   at: number;
+  voice: { ms: number; playing: boolean } | null;
 }
 
 /** board → main (and on to the panel): what the user asked for. */

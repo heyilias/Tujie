@@ -96,9 +96,12 @@ describe("the panel → board feed", () => {
   });
 
   it("sends a clock while it runs, and a stopped one only when it changed", () => {
-    const stopped = { ms: BOARD_END_MS, playing: false, at: 1 };
+    const stopped = { ms: BOARD_END_MS, playing: false, at: 1, voice: null };
     expect(clockChanged(null, stopped)).toBe(true);
     expect(clockChanged(stopped, { ...stopped, at: 2 })).toBe(false);
-    expect(clockChanged(stopped, { ms: 5, playing: true, at: 3 })).toBe(true);
+    expect(clockChanged(stopped, { ms: 5, playing: true, at: 3, voice: null })).toBe(true);
+    // The voice starting (or moving) is a change too.
+    expect(clockChanged(stopped, { ...stopped, voice: { ms: 0, playing: false } })).toBe(true);
+    expect(clockChanged(stopped, { ...stopped, voice: { ms: 10, playing: true } })).toBe(true);
   });
 });

@@ -15,6 +15,9 @@ export interface BoardHooks {
   onClose: () => void;
 }
 
+const sameBounds = (a: Rect, b: Rect) =>
+  Math.abs(a.x - b.x) <= 1 && Math.abs(a.y - b.y) <= 1 && Math.abs(a.width - b.width) <= 1 && Math.abs(a.height - b.height) <= 1;
+
 export class Board {
   private win: BrowserWindow | null = null;
   private open = false;
@@ -54,7 +57,26 @@ export class Board {
       // Shown without focus: the user's app keeps the keyboard until they touch the board.
       win.showInactive();
       win.setAlwaysOnTop(true, "floating");
+      // Windows with display scaling: bounds set on a hidden window that last sat on another
+      // display are scaled by that display's factor, so the board can open the wrong size or
+      // off the selection. Set them again once it is shown, on the display it is now on.
+      const wanted = this.init.bounds;
+      if (!sameBounds(win.getBounds(), wanted)) win.setBounds(wanted);
+      if (!sameBounds(win.getBounds(), wanted)) win.setBounds(wanted);
+      const shown = win.getBounds();
+      console.log(
+        "[board] open",
+        JSON.stringify({
+          bounds: shown,
+          wanted: sameBounds(shown, wanted) ? undefined : wanted,
+          selection: this.init.selection,
+          scale: screen.getDisplayMatching(shown).scaleFactor,
+          visible: win.isVisible(),
+          afterMs: Date.now() - asked,
+        }),
+      );
     };
+    const asked = Date.now();
     if (this.ready) send();
     else win.webContents.once("did-finish-load", send);
     if (!this.open) {

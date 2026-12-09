@@ -247,9 +247,81 @@ export function easeStroke(p: number): number {
 export const MAX_EXTRAPOLATION_MS = 400;
 
 /** The board's time now, from the last clock report. */
-export function clockNow(clock: BoardClock, now: number): number {
+export function clockNow(clock: Pick<BoardClock, "ms" | "playing" | "at">, now: number): number {
   if (!clock.playing) return clock.ms;
   return clock.ms + Math.max(0, Math.min(now - clock.at, MAX_EXTRAPOLATION_MS));
+}
+
+/** The voice's playhead now (board ms), or null while there is no voice to follow yet. */
+export function voiceNow(clock: BoardClock, now: number): number | null {
+  if (!clock.voice) return null;
+  return clockNow({ ...clock.voice, at: clock.at }, now);
+}
+
+/** A drop bigger than this is a replay or a seek; anything smaller is clock jitter. */
+export const RESET_MS = 1500;
+
+/**
+ * Board time that never steps back: an extrapolated frame may run a little ahead of the next
+ * report (the voice stalled, a message came late), and the pen must not un-draw for it. A big
+ * drop is a replay and is taken as is.
+ */
+export function monotonic(previous: number | null, next: number | null): number | null {
+  if (next === null || previous === null) return next;
+  return next < previous - RESET_MS ? next : Math.max(previous, next);
+}
+
+// ---- the drawing's two clocks ------------------------------------------------------------------
+
+/**
+ * The board's two times. `draw` is the steady pen, running from the moment the drawing arrives;
+ * `voice` is the narration's playhead once audio plays (null before, and without a voice).
+ * The drawing never waits for the voice: each element is as far drawn as the faster of the two
+ * says, so what is drawn stays drawn, and the voice only moves the highlight and the word marks.
+ */
+export interface BoardTimes {
+  draw: number;
+  voice: number | null;
+}
+
+export interface BoardPlan {
+  /** The steady pen's schedule (always). */
+  steady: BoardSchedule;
+  /** The voice's schedule, once there is narration. */
+  voice: BoardSchedule | null;
+  /** Elements and connector keys the voice schedule may draw (the ones it has clips for). */
+  voiced: Set<string>;
+}
+
+export function planBoard(input: ScheduleInput, pace: Pace = PACE): BoardPlan {
+  const steady = scheduleBoard({ ...input, voiced: false }, pace);
+  if (!input.voiced || input.narration.length === 0) return { steady, voice: null, voiced: new Set() };
+  const voice = scheduleBoard(input, pace);
+  const spoken = new Set(input.narration.map((clip) => clip.elementId));
+  const voiced = new Set(spoken);
+  for (const edge of voice.edges) {
+    if (!spoken.has(edge.from) || !spoken.has(edge.to)) continue;
+    voiced.add(edge.key);
+    if (edge.labelId) voiced.add(edge.labelId);
+  }
+  return { steady, voice, voiced };
+}
+
+/** How far one element (or connector, `edge`) is drawn at `t`: the faster of the two clocks. */
+export function progressOf(plan: BoardPlan, id: string, edge: boolean, t: BoardTimes, reduced = false, pace: Pace = PACE): number {
+  const at = (schedule: BoardSchedule, ms: number) => {
+    const item = edge ? schedule.edges.find((e) => e.key === id) : schedule.items.get(id);
+    return reduced ? fadeAt(item, ms, pace) : progressAt(item, ms);
+  };
+  const steady = at(plan.steady, t.draw);
+  if (!plan.voice || t.voice === null || !plan.voiced.has(id)) return steady;
+  return Math.max(steady, at(plan.voice, t.voice));
+}
+
+/** The element being explained at `t`: the one the voice is on, else the one the pen is on. */
+export function currentOf(plan: BoardPlan, narration: Pick<BoardClip, "elementId" | "durationMs">[], t: BoardTimes): string | null {
+  if (plan.voice && t.voice !== null) return currentAt(plan.voice, narration, true, t.voice);
+  return currentAt(plan.steady, [], false, t.draw);
 }
 
 /**

@@ -8,20 +8,20 @@
 import { StrictMode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
-import { centreBoard, fitInside, placeBoard, physicalToDip, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
+import { centreBoard, fitInside, placeBoard, physicalToDip, type BoardContent, type BoardInit, type BoardIntent, type DisplayMap } from "@shared/board";
 import type { GroundingResult, Source, Spec, StreamEvent } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import { recordedEvents, shiftRun } from "@shared/demoRun";
 import type { Box } from "@shared/ipc/channels";
 import { AudioQueue, HtmlAudioPlayer } from "../services/AudioQueue";
-import { boardContentOf } from "../state/boardFeed";
+import { BOARD_END_MS, boardContentOf } from "../state/boardFeed";
 import { demoEvents } from "../state/demo";
 import { initialPanelState, reducePanel, type PanelState } from "../state/panelState";
 import { Board } from "./Board";
 import { EVAL_SCENES, evalScene, type EvalName } from "./previewEval";
 import { cropPage, fixturePage, groundOnLines, loadImage } from "./previewPages";
 import type { BoardTheme } from "./theme";
-import { playheadMs, scheduleBoard, seekSteady, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./timeline";
+import { monotonic, playheadMs, scheduleBoard, seekSteady, startSteady, steadyMs, toggleSteady, type BoardTimes, type SteadyClock } from "./timeline";
 
 // ---- fixtures (read by Vite from the repo; nothing here ships in the app) ----
 const specs = import.meta.glob<Spec>("../../../../contracts/fixtures/specs/*.json", { eager: true, import: "default" });
@@ -171,6 +171,8 @@ function recordingScene(name: string): Scene {
 
 const CHOICES = [...recordingNames.map((n) => `recording:${n}`), ...EVAL_SCENES.map((n) => `eval:${n}`), ...Object.keys(pairs)];
 const SCREEN_RECT = { x: 0, y: 0, ...SCREEN };
+/** A live run's moments (ms after the selection): reading, the elements streaming, the drawing. */
+const LIVE = { partialAt: 1200, labelEvery: 450, finalAt: 4200 };
 
 function Preview() {
   const [choice, setChoice] = useState(CHOICES[0] ?? "");
@@ -208,15 +210,37 @@ function Preview() {
     () => boardContentOf(scene.state, { uiLanguage: "en", voiced, hoveredId: null, demo: true }),
     [scene, voiced],
   );
+  // The steady pen's length (it never waits for the voice, so this is the scrub range).
   const end = useMemo(
-    () => (scene.state.spec ? scheduleBoard({ spec: scene.state.spec, script: scene.state.script, narration: content.narration, voiced }).end : 0),
-    [scene, content.narration, voiced],
+    () => (scene.state.spec ? scheduleBoard({ spec: scene.state.spec, script: scene.state.script, narration: [], voiced: false }).end : 0),
+    [scene],
   );
 
-  // The clock: the voice's playhead (like the app's conductor), or a stopwatch you can scrub.
+  // A live run, replayed with its real timing: the board opens reading the selection, the
+  // elements stream in, the drawing arrives, and the voice comes LATE_VOICE_MS after it (live,
+  // TTS puts the first audio 10+ s behind the drawing). The pen must not wait for it.
+  const [live, setLive] = useState<{ start: number } | null>(null);
+  const [lateVoice, setLateVoice] = useState(6000);
+  const liveAt = live ? Date.now() - live.start : null;
+  const phase = liveAt === null ? "done" : liveAt < LIVE.partialAt ? "reading" : liveAt < LIVE.finalAt ? "partial" : liveAt < LIVE.finalAt + lateVoice ? "drawing" : "voice";
+  const shownContent = useMemo((): BoardContent => {
+    if (phase === "done" || phase === "voice") return content;
+    const labels = (scene.state.spec?.elements ?? []).map((e) => e.label);
+    if (phase === "reading") return { ...content, status: "waiting", spec: null, partialTitle: null, partialLabels: [], narration: [], script: [] };
+    if (phase === "partial") {
+      const shown = Math.floor(((liveAt ?? 0) - LIVE.partialAt) / LIVE.labelEvery) + 1;
+      return { ...content, status: "routed", spec: null, partialTitle: scene.state.spec?.title ?? null, partialLabels: labels.slice(0, shown), narration: [] };
+    }
+    // The drawing is here; the narration (and its clips) are not yet.
+    return { ...content, narration: [] };
+  }, [phase, content, scene, liveAt]);
+
+  // The clock, as the app composes it: the steady pen (always), and the voice's playhead once
+  // audio plays. What the board shows never steps back.
   const steadyRef = useRef<SteadyClock>(seekSteady(0, Date.now(), true));
   const queueRef = useRef<AudioQueue | null>(null);
   const lastHeadRef = useRef<{ clip: number; ms: number } | null>(null);
+  const shownRef = useRef<{ draw: number | null; voice: number | null }>({ draw: null, voice: null });
   const [audioOn, setAudioOn] = useState(false);
   const [, setTick] = useState(0);
 
@@ -225,51 +249,97 @@ function Preview() {
     lastHeadRef.current = null;
     setAudioOn(false);
   }, []);
-  const time = useCallback(() => {
+  const time = useCallback((): BoardTimes => {
+    const now = Date.now();
+    let draw = steadyMs(steadyRef.current, now);
+    let voice: number | null = null;
     if (audioOn && queueRef.current) {
-      const now = queueRef.current.now();
-      if (now) lastHeadRef.current = now;
-      if (!now && !queueRef.current.isBusy() && lastHeadRef.current) return end + 1;
-      return playheadMs(content.narration, lastHeadRef.current);
+      const head = queueRef.current.now();
+      if (head) lastHeadRef.current = head;
+      if (!head && !queueRef.current.isBusy() && lastHeadRef.current) {
+        voice = BOARD_END_MS;
+        draw = Math.max(draw, end);
+      } else if (lastHeadRef.current) voice = playheadMs(content.narration, lastHeadRef.current);
     }
-    return steadyMs(steadyRef.current, Date.now());
+    const shown = shownRef.current;
+    shown.draw = monotonic(shown.draw, draw);
+    shown.voice = monotonic(shown.voice, voice);
+    return { draw: shown.draw ?? 0, voice: shown.voice };
   }, [audioOn, content.narration, end]);
+
+  const startVoice = useCallback(() => {
+    queueRef.current ??= new AudioQueue(new HtmlAudioPlayer(), () => undefined);
+    const queue = queueRef.current;
+    queue.clear();
+    lastHeadRef.current = null;
+    scene.state.narration.forEach((clip) => queue.enqueue({ elementId: clip.elementId, url: scene.clips[Number(clip.url.slice(5))] ?? "" }));
+    setAudioOn(true);
+  }, [scene]);
 
   useEffect(() => {
     stopVoice();
+    setLive(null);
     steadyRef.current = startSteady(Date.now());
+    shownRef.current = { draw: null, voice: null };
     setOpen(true);
   }, [scene, voiced, stopVoice]);
   useEffect(() => {
     const timer = setInterval(() => setTick((n) => n + 1), 100);
     return () => clearInterval(timer);
   }, []);
+  // The live run's moments: the pen starts with the drawing, the voice comes late.
+  const phaseRef = useRef(phase);
+  useEffect(() => {
+    const was = phaseRef.current;
+    phaseRef.current = phase;
+    if (was === phase || !live) return;
+    if (phase === "drawing") {
+      steadyRef.current = startSteady(Date.now());
+      shownRef.current = { draw: null, voice: null };
+    }
+    if (phase === "voice") {
+      if (voiced) startVoice();
+      setLive(null);
+    }
+  }, [phase, live, voiced, startVoice]);
 
-  const playing = audioOn ? !queueRef.current?.isPaused() && time() <= end : steadyRef.current.pausedAt === null && time() < end;
+  const t = time();
+  const voicePlaying = audioOn && !!queueRef.current?.isBusy() && !queueRef.current.isPaused();
+  const playing = (steadyRef.current.pausedAt === null && t.draw < end) || voicePlaying;
 
   const play = () => {
+    const now = Date.now();
     if (voiced) {
-      queueRef.current ??= new AudioQueue(new HtmlAudioPlayer(), () => undefined);
       const queue = queueRef.current;
-      if (audioOn && queue.isBusy()) {
+      if (audioOn && queue?.isBusy()) {
+        // Pause or resume the voice, and the pen with it.
         if (queue.isPaused()) queue.resume();
         else queue.pause();
+        if ((steadyRef.current.pausedAt !== null) !== queue.isPaused()) steadyRef.current = toggleSteady(steadyRef.current, now);
       } else {
-        queue.clear();
-        lastHeadRef.current = null;
-        scene.state.narration.forEach((clip) => queue.enqueue({ elementId: clip.elementId, url: scene.clips[Number(clip.url.slice(5))] ?? "" }));
-        setAudioOn(true);
+        steadyRef.current = startSteady(now);
+        shownRef.current = { draw: null, voice: null };
+        startVoice();
       }
       return;
     }
-    const now = Date.now();
     if (steadyMs(steadyRef.current, now) >= end) steadyRef.current = startSteady(now);
     else steadyRef.current = toggleSteady(steadyRef.current, now);
   };
   const replay = () => {
     stopVoice();
+    setLive(null);
+    shownRef.current = { draw: null, voice: null };
     if (voiced) return setTimeout(play, 0);
     steadyRef.current = startSteady(Date.now());
+  };
+  const runLive = () => {
+    stopVoice();
+    steadyRef.current = seekSteady(0, Date.now(), true);
+    shownRef.current = { draw: null, voice: null };
+    phaseRef.current = "reading";
+    setOpen(true);
+    setLive({ start: Date.now() });
   };
   const onIntent = (intent: BoardIntent) => {
     setLog((lines) => [`${new Date().toLocaleTimeString()} ${JSON.stringify(intent)}`, ...lines].slice(0, 8));
@@ -278,11 +348,12 @@ function Preview() {
     if (intent.kind === "fit") setFit({ placement, bounds: fitInside(intent.bounds, SCREEN_RECT) });
     if (intent.kind === "close") {
       stopVoice();
+      setLive(null);
       setOpen(false);
     }
   };
 
-  const ms = time();
+  const ms = t.draw;
   const screen = physicalToDip(scene.screenBox, display);
   return (
     <div style={{ display: "grid", gap: 14, padding: 16, font: "13px Segoe UI, system-ui, sans-serif", color: "#1f2328" }}>
@@ -323,12 +394,22 @@ function Preview() {
           <button type="button" onClick={replay}>
             From the start
           </button>
+          <button type="button" onClick={runLive} data-testid="live">
+            Simulate a live run
+          </button>
           {!open ? (
             <button type="button" onClick={() => setOpen(true)}>
               Reopen board
             </button>
           ) : null}
         </div>
+        <label style={{ display: "grid", gap: 4 }}>
+          Live: voice comes (ms after the drawing)
+          <input type="number" min={0} step={500} value={lateVoice} onChange={(e) => setLateVoice(Number(e.target.value))} style={{ width: 90 }} data-testid="late" />
+        </label>
+        <span data-testid="phase" style={{ fontFamily: "Consolas, monospace", fontSize: 12 }}>
+          {live ? `live: ${phase} · ${((liveAt ?? 0) / 1000).toFixed(1)} s` : ""} {t.voice !== null ? `voice ${(Math.min(t.voice, 99999) / 1000).toFixed(2)} s` : "no voice yet"}
+        </span>
         <label style={{ display: "grid", gap: 4 }}>
           Scrub · {(Math.min(ms, end) / 1000).toFixed(2)} s / {(end / 1000).toFixed(2)} s
           <input
@@ -341,6 +422,8 @@ function Preview() {
             data-testid="scrub"
             onChange={(e) => {
               stopVoice();
+              setLive(null);
+              shownRef.current = { draw: null, voice: null };
               steadyRef.current = seekSteady(Number(e.target.value), Date.now(), true);
               setTick((n) => n + 1);
             }}
@@ -365,7 +448,7 @@ function Preview() {
             <Board
               key={`${scene.name}:${voiced}`}
               init={init}
-              content={content}
+              content={shownContent}
               time={time}
               playing={playing}
               theme={theme}

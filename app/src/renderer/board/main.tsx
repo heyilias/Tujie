@@ -7,7 +7,7 @@ import "katex/dist/katex.min.css";
 import type { BoardClock, BoardContent, BoardInit } from "@shared/board";
 import { Board } from "./Board";
 import { THEME_KEY, defaultTheme, otherTheme, type BoardTheme } from "./theme";
-import { clockNow } from "./timeline";
+import { clockNow, monotonic, voiceNow, type BoardTimes } from "./timeline";
 import { useMediaQuery } from "./useMediaQuery";
 
 function BoardApp() {
@@ -15,7 +15,10 @@ function BoardApp() {
   const [init, setInit] = useState<BoardInit | null>(null);
   const [content, setContent] = useState<BoardContent | null>(null);
   const [playing, setPlaying] = useState(false);
-  const clockRef = useRef<BoardClock>({ ms: 0, playing: false, at: 0 });
+  const clockRef = useRef<BoardClock>({ ms: 0, playing: false, at: 0, voice: null });
+  // What the board last showed: the pen never steps back for clock jitter.
+  const shownRef = useRef<{ draw: number | null; voice: number | null }>({ draw: null, voice: null });
+  const drawingRef = useRef("");
   const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [stored, setStored] = useState<string | null>(() => localStorage.getItem(THEME_KEY));
@@ -24,22 +27,35 @@ function BoardApp() {
   useEffect(() => {
     const offs = [
       bridge.onInit((next) => {
-        clockRef.current = { ms: 0, playing: false, at: Date.now() };
+        clockRef.current = { ms: 0, playing: false, at: Date.now(), voice: null };
+        shownRef.current = { draw: null, voice: null };
         setPlaying(false);
         setContent(null);
         setInit(next);
       }),
       bridge.onBounds((bounds) => setInit((current) => (current ? { ...current, bounds } : current))),
-      bridge.onContent(setContent),
+      bridge.onContent((next) => {
+        // A new drawing starts its own time.
+        const key = `${next.requestId}:${next.spec?.title ?? ""}`;
+        if (key !== drawingRef.current) shownRef.current = { draw: null, voice: null };
+        drawingRef.current = key;
+        setContent(next);
+      }),
       bridge.onClock((clock) => {
         clockRef.current = clock;
-        setPlaying(clock.playing);
+        setPlaying(clock.playing || !!clock.voice?.playing);
       }),
     ];
     return () => offs.forEach((off) => off());
   }, [bridge]);
 
-  const time = useCallback(() => clockNow(clockRef.current, Date.now()), []);
+  const time = useCallback((): BoardTimes => {
+    const now = Date.now();
+    const shown = shownRef.current;
+    shown.draw = monotonic(shown.draw, clockNow(clockRef.current, now));
+    shown.voice = monotonic(shown.voice, voiceNow(clockRef.current, now));
+    return { draw: shown.draw ?? 0, voice: shown.voice };
+  }, []);
   const toggleTheme = () => {
     const next = otherTheme(theme);
     localStorage.setItem(THEME_KEY, next);
