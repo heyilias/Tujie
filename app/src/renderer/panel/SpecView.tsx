@@ -1,5 +1,6 @@
 import { Component, type ReactNode } from "react";
-import type { Source, Spec, VisualTypeName } from "@shared/contracts";
+import type { GroundingResult, Source, Spec, VisualTypeName } from "@shared/contracts";
+import type { Box } from "@shared/ipc/channels";
 import { renderers } from "../renderers/registry";
 import type { BodyByType, Renderer } from "../renderers/types";
 import { TextCard } from "../renderers/TextCard";
@@ -13,6 +14,9 @@ interface SpecViewProps {
   onHover: (elementId: string | null) => void;
   /** The narration's reveal: parts not reached yet held back, the current one marked. */
   reveal?: Reveal | null;
+  /** Where the elements are on screen, and the selection's picture (a figure tour uses both). */
+  grounding?: GroundingResult[];
+  picture?: { url: string; box: Box } | null;
 }
 
 /** The renderer for `spec.type`, guarded: the panel and the board both draw through this. */

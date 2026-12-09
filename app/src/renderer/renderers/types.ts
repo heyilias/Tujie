@@ -6,6 +6,7 @@ import type {
   FigureBody,
   FlowBody,
   FormulaBody,
+  GroundingResult,
   Source,
   Spec,
   StepperBody,
@@ -14,6 +15,7 @@ import type {
   TimelineBody,
   VisualTypeName,
 } from "@shared/contracts";
+import type { Box } from "@shared/ipc/channels";
 
 /**
  * Body type for each visual type.
@@ -45,6 +47,10 @@ export interface RendererProps<K extends VisualTypeName> {
   onHover: (elementId: string | null) => void;
   /** The element being narrated: step-by-step views (stepper, code trace) move to its step. */
   focusId?: string | null;
+  /** Where each element was found on the screen. The figure tour points at these boxes. */
+  grounding?: GroundingResult[];
+  /** The selection as the user saw it (the figure tour draws over it), when there is one. */
+  picture?: { url: string; box: Box } | null;
 }
 
 export type Renderer<K extends VisualTypeName> = ComponentType<RendererProps<K>>;
