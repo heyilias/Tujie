@@ -27,7 +27,10 @@ export interface Rect {
 
 interface Target {
   hosts: Element[];
+  /** Where it is: its first part (an element may stand in several places, as a table's cells). */
   rect: Rect;
+  /** Each place it stands in: touching hosts (a row's cells) are one part. */
+  parts: Rect[];
   /** A formula variable's symbol in the typeset formula. */
   symbol: { el: HTMLElement; rect: Rect } | null;
   mark: string;
@@ -96,6 +99,27 @@ const union = (rects: Rect[]): Rect => {
   return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
 };
 
+/** Rects that touch (within a few px) merged, in the order of their first member. */
+function clusters(rects: Rect[]): Rect[] {
+  const touch = (a: Rect, b: Rect) =>
+    a.x - 6 <= b.x + b.width && b.x - 6 <= a.x + a.width && a.y - 6 <= b.y + b.height && b.y - 6 <= a.y + a.height;
+  const out: Rect[] = [];
+  for (const r of rects) {
+    let merged = r;
+    for (let i = out.length - 1; i >= 0; i -= 1) {
+      if (touch(out[i]!, merged)) {
+        merged = union([out[i]!, merged]);
+        out.splice(i, 1);
+      }
+    }
+    out.push(merged);
+  }
+  // Keep the first host's part first.
+  const first = rects[0]!;
+  out.sort((a, b) => Number(touch(b, first)) - Number(touch(a, first)));
+  return out;
+}
+
 const grown = (r: Rect, by: number): Rect => ({ x: r.x - by, y: r.y - by, width: r.width + by * 2, height: r.height + by * 2 });
 
 const NUMBER = /-?\d[\d,]*(?:\.\d+)?/;
@@ -114,7 +138,8 @@ export class MotionLayer {
   private readonly id = `tjm${(uid += 1)}`;
   private targets = new Map<string, Target>();
   private edges = new Map<string, Track>();
-  private size = { width: 0, height: 0 };
+  /** The drawing itself (the overlay's px): callouts and slides stay inside it. */
+  private area: Rect = { x: 0, y: 0, width: 0, height: 0 };
   private beat = -1;
   /** Drawing elements this layer moved, so it can put them back. */
   private moved = new Set<HTMLElement | SVGElement>();
@@ -184,10 +209,11 @@ export class MotionLayer {
     };
     // A callout: its leader, then its chip.
     const callG = svgEl("g", { class: "tjm-callout", opacity: 0 }, svg);
+    const leader = svgEl("path", { fill: "none", "stroke-width": 1.8, "stroke-linecap": "round" }, callG);
     const chip = svgEl("g", {}, callG);
     this.callout = {
       g: callG,
-      leader: svgEl("path", { fill: "none", "stroke-width": 1.8, "stroke-linecap": "round" }, callG),
+      leader,
       chip,
       rect: svgEl("rect", { rx: 7, "stroke-width": 1.4 }, chip),
       text: svgEl("text", { class: "tjm-text", "dominant-baseline": "middle" }, chip),
@@ -211,13 +237,22 @@ export class MotionLayer {
   measure(): void {
     const boxRect = this.box.getBoundingClientRect();
     const zoom = boxRect.width / (this.box.offsetWidth || boxRect.width || 1) || 1;
-    this.size = { width: this.box.offsetWidth, height: this.box.offsetHeight };
+    const rootRect = this.root.getBoundingClientRect();
     const local = (r: DOMRect | { left: number; top: number; width: number; height: number }): Rect => ({
       x: (r.left - boxRect.left) / zoom,
       y: (r.top - boxRect.top) / zoom,
       width: r.width / zoom,
       height: r.height / zoom,
     });
+    this.area = rootRect.width > 0 ? local(rootRect) : { x: 0, y: 0, width: this.box.offsetWidth, height: this.box.offsetHeight };
+    // A card that scrolls sideways shows only part of a wide drawing: keep to what is in view.
+    const scroller = this.box.closest(".tjb-body");
+    if (scroller) {
+      const view = local(scroller.getBoundingClientRect());
+      const x1 = Math.max(this.area.x, view.x);
+      const x2 = Math.min(this.area.x + this.area.width, view.x + view.width);
+      if (x2 - x1 > 80) this.area = { ...this.area, x: x1, width: x2 - x1 };
+    }
     // Measured at rest: what this layer moved goes back first (the next frame moves it again).
     for (const el of this.moved) setStyle(el, "transform", null);
     for (const el of this.lit) setStyle(el, "transform", null);
@@ -243,7 +278,8 @@ export class MotionLayer {
       }
       this.targets.set(id, {
         hosts,
-        rect: union(rects),
+        rect: clusters(rects)[0]!,
+        parts: clusters(rects),
         symbol,
         mark: style.getPropertyValue("--chip-mark") || LOGO_GRADIENT[1],
         bg: style.getPropertyValue("--chip-bg") || "#2A4A7A",
@@ -358,7 +394,7 @@ export class MotionLayer {
       // The halo: around the symbol in a formula (and, fainter, its row), else the element.
       const rings: { rect: Rect; strength: number }[] = target.symbol
         ? [{ rect: target.symbol.rect, strength: 1 }, { rect: target.rect, strength: 0.45 }]
-        : [{ rect: target.rect, strength: 1 }];
+        : target.parts.map((rect) => ({ rect, strength: 1 }));
       for (const ring of rings) {
         const el = this.halos[halo];
         if (!el || fx.glow <= 0.01) continue;
@@ -514,9 +550,11 @@ export class MotionLayer {
     const key = `${call.target}:${call.label}`;
     if (c.key !== key) {
       c.key = key;
-      const W = Math.max(this.size.width, anchor.x + anchor.width);
-      const H = Math.max(this.size.height, anchor.y + anchor.height);
-      const chip = this.chipOf(call.label, Math.max(120, Math.min(W - 8, 300)));
+      const X0 = Math.min(this.area.x, anchor.x);
+      const Y0 = Math.min(this.area.y, anchor.y);
+      const W = Math.max(this.area.x + this.area.width, anchor.x + anchor.width);
+      const H = Math.max(this.area.y + this.area.height, anchor.y + anchor.height);
+      const chip = this.chipOf(call.label, Math.max(120, Math.min(W - X0 - 8, 300)));
       const gap = 26;
       const formula = !!target.symbol;
       const sides = formula ? (["below", "above", "right", "left"] as const) : (["right", "left", "below", "above"] as const);
@@ -528,10 +566,14 @@ export class MotionLayer {
         if (side === "below") return { x: cx - chip.width / 2, y: anchor.y + anchor.height + gap * 0.8, from: { x: cx, y: anchor.y + anchor.height + 3 }, dir: { x: 0, y: 1 } };
         return { x: cx - chip.width / 2, y: anchor.y - gap * 0.8 - chip.height, from: { x: cx, y: anchor.y - 3 }, dir: { x: 0, y: -1 } };
       };
-      const fits = (p: { x: number; y: number }) => p.x >= 2 && p.y >= 2 && p.x + chip.width <= W - 2 && p.y + chip.height <= H - 2;
+      // Above or below, the chip may shift sideways to stay in view; beside, it must fit as is.
+      const fits = (p: { x: number; y: number; dir: Pt }) =>
+        p.y >= Y0 + 2 &&
+        p.y + chip.height <= H - 2 &&
+        (p.dir.y !== 0 ? chip.width <= W - X0 - 4 : p.x >= X0 + 2 && p.x + chip.width <= W - 2);
       const chosen = sides.map(placeOf).find(fits) ?? placeOf(sides[0]);
-      const x = Math.max(2, Math.min(chosen.x, W - chip.width - 2));
-      const y = Math.max(2, Math.min(chosen.y, H - chip.height - 2));
+      const x = Math.max(X0 + 2, Math.min(chosen.x, W - chip.width - 2));
+      const y = Math.max(Y0 + 2, Math.min(chosen.y, H - chip.height - 2));
       // The leader runs from the element to the chip's nearest edge.
       const to = {
         x: Math.max(x, Math.min(chosen.from.x + chosen.dir.x * gap, x + chip.width)),
@@ -581,8 +623,9 @@ export class MotionLayer {
     if (c.key !== key) {
       c.key = key;
       const [left, right] = A.rect.x <= B.rect.x ? [A, B] : [B, A];
-      const W = this.size.width;
-      const chip = cmp.label ? this.chipOf(cmp.label, Math.max(100, W * 0.45)) : null;
+      const X0 = this.area.x;
+      const W = this.area.width;
+      const chip = cmp.label ? this.chipOf(cmp.label, Math.max(100, W - 8)) : null;
       let gap = chip ? chip.width + 24 : 22;
       let below = false;
       if (left.rect.width + right.rect.width + gap > W - 4) {
@@ -591,7 +634,7 @@ export class MotionLayer {
       }
       const total = left.rect.width + gap + right.rect.width;
       const centre = (left.rect.x + left.rect.width / 2 + right.rect.x + right.rect.width / 2) / 2;
-      const x0 = Math.max(2, Math.min(centre - total / 2, W - total - 2));
+      const x0 = Math.max(X0 + 2, Math.min(centre - total / 2, X0 + W - total - 2));
       const cy = (left.rect.y + left.rect.height / 2 + right.rect.y + right.rect.height / 2) / 2;
       const shift = new Map<string, Pt>();
       const leftId = left === A ? cmp.a : cmp.b;
@@ -749,7 +792,16 @@ export class MotionLayer {
    * note's arrow lands), else the element's longest curve (its knee), else a chart line in the
    * drawing that belongs to no element, else the element's own outline.
    */
-  private traceShape(id: string): { track: Track; point: Pt } | null {
+  /** What a frame is about, to be kept in view on a card that scrolls. */
+  inView(frame: MotionFrame): Element[] {
+    if (frame.trace) {
+      const found = this.traceShape(frame.trace.target);
+      if (found) return [found.el];
+    }
+    return [...frame.targets.keys()].flatMap((id) => this.targets.get(id)?.hosts ?? []);
+  }
+
+  private traceShape(id: string): { track: Track; point: Pt; el: Element } | null {
     const target = this.targets.get(id);
     if (!target) return null;
     const boxRect = this.box.getBoundingClientRect();
@@ -763,25 +815,25 @@ export class MotionLayer {
     if (part) {
       const arrow = paths[0] ? this.pointsOf(paths[0], boxRect, zoom) : [];
       const point = arrow.length > 0 ? arrow[arrow.length - 1]! : { x: part.r.x + part.r.width / 2, y: part.r.y + part.r.height / 2 };
-      return { track: trackOf(roundRectPoints(grown(part.r, 2), 7)), point };
+      return { track: trackOf(roundRectPoints(grown(part.r, 2), 7)), point, el: part.el };
     }
     const longest = (list: SVGGeometryElement[]) => {
-      let best: { pts: Pt[]; len: number } | null = null;
+      let best: { pts: Pt[]; len: number; el: Element } | null = null;
       for (const p of list) {
         const pts = this.pointsOf(p, boxRect, zoom, 64);
         const len = trackOf(pts).total;
-        if (len > 60 && (!best || len > best.len)) best = { pts, len };
+        if (len > 60 && (!best || len > best.len)) best = { pts, len, el: p };
       }
       return best;
     };
     const own = longest(paths);
-    if (own) return { track: trackOf(own.pts), point: kneeOf(own.pts) };
+    if (own) return { track: trackOf(own.pts), point: kneeOf(own.pts), el: own.el };
     const loose = longest(
       Array.from(this.root.querySelectorAll<SVGGeometryElement>("path[fill='none'], polyline")).filter((p) => !p.closest("[data-element-id], [data-edge-from], marker, defs")),
     );
-    if (loose) return { track: trackOf(loose.pts), point: kneeOf(loose.pts) };
+    if (loose) return { track: trackOf(loose.pts), point: kneeOf(loose.pts), el: loose.el };
     const r = grown(target.rect, 3);
-    return { track: trackOf(roundRectPoints(r, 8)), point: { x: r.x + r.width, y: r.y + r.height / 2 } };
+    return { track: trackOf(roundRectPoints(r, 8)), point: { x: r.x + r.width, y: r.y + r.height / 2 }, el: host };
   }
 
   private applyGhost(frame: MotionFrame | null): void {

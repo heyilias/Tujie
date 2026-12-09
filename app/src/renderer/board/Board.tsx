@@ -69,12 +69,15 @@ interface Cursor {
   /** Elements already drawn: their source lines stay underlined. */
   seen: string[];
   status: PillStatus;
+  /** The script line being said (its index), when the voice is on one. */
+  segment: number | null;
 }
 
-const EMPTY: Cursor = { current: null, words: [], seen: [], status: "reading" };
+const EMPTY: Cursor = { current: null, words: [], seen: [], status: "reading", segment: null };
 
 const sameCursor = (a: Cursor, b: Cursor) =>
   a.current === b.current &&
+  a.segment === b.segment &&
   a.status === b.status &&
   a.seen.join() === b.seen.join() &&
   a.words.length === b.words.length &&
@@ -128,6 +131,7 @@ export function Board(props: BoardProps) {
         : null,
     [plan, content?.script, content?.narration, content?.voiced, lesson],
   );
+  const beatRef = useRef(-1);
   const motionRef = useRef(motion);
   motionRef.current = motion;
   // A formula's variables are found in the typeset formula by their symbols.
@@ -176,7 +180,34 @@ export function Board(props: BoardProps) {
     const clip = head ? c.narration[head.clip] : undefined;
     if (head && clip?.part === "read") words = marksAt({ script: c.script }, { ...clip, url: "" }, head.ms).map((m) => m.box);
     const seen = c.spec.elements.filter((e) => e.id !== current && progressOf(p, e.id, false, t) >= 0.98).map((e) => e.id);
-    return { current, words, seen, status };
+    // The line being said: its beat's window holds the moment (two lines may share an element).
+    const m = motionRef.current;
+    const clock = m ? beatClock(m, t, c.voiced) : null;
+    const beat = clock?.beats.find((b) => clock.ms >= b.start && clock.ms < b.end);
+    return { current, words, seen, status, segment: beat ? beat.index : null };
+  };
+
+  /**
+   * A card that scrolls brings what the line is about into view as the line starts: sideways at
+   * once (callouts are placed in what is in view), up and down smoothly.
+   */
+  const bringIntoView = (els: Element[]) => {
+    const body = cardRef.current?.querySelector<HTMLElement>(".tjb-body");
+    if (!body || els.length === 0) return;
+    const rects = els.map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 || r.height > 0);
+    if (rects.length === 0) return;
+    const view = body.getBoundingClientRect();
+    // Down the card with some air; sideways only as far as is out of view.
+    const shift = (lo: number, hi: number, vlo: number, vhi: number, pad: number) => {
+      let d = 0;
+      if (hi + pad > vhi) d = hi + pad - vhi;
+      if (lo - pad - d < vlo) d = lo - pad - vlo;
+      return Math.abs(d) > 1 ? d : 0;
+    };
+    const dx = body.scrollWidth > body.clientWidth + 2 ? shift(Math.min(...rects.map((r) => r.left)), Math.max(...rects.map((r) => r.right)), view.left, view.right, 0) : 0;
+    const dy = body.scrollHeight > body.clientHeight + 2 ? shift(Math.min(...rects.map((r) => r.top)), Math.max(...rects.map((r) => r.bottom)), view.top, view.bottom, 28) : 0;
+    if (dx) body.scrollBy({ left: dx, behavior: "auto" });
+    if (dy) body.scrollBy({ top: dy, behavior: reducedRef.current ? "auto" : "smooth" });
   };
 
   /** The lesson's frame: on the voice's clock once it plays, else on the steady pen's. */
@@ -287,6 +318,10 @@ export function Board(props: BoardProps) {
       const clock = m && c ? beatClock(m, t, c.voiced) : null;
       const fx = clock ? frameAt(clock.beats, clock.ms, reduced) : null;
       const layerFx = motionLayerRef.current;
+      if (fx && fx.beat !== beatRef.current) {
+        beatRef.current = fx.beat;
+        bringIntoView(layerFx?.inView(fx) ?? []);
+      } else if (!fx) beatRef.current = -1;
       layerFx?.apply(fx);
       layerRef.current?.apply(t, next.current, hoveredRef.current, layerFx?.dimmer(fx) ?? null);
       playLesson(m, t, c?.voiced ?? false, reduced);
@@ -443,7 +478,8 @@ export function Board(props: BoardProps) {
     return rect ? [rect] : [];
   });
 
-  const currentSegment = content?.script.find((s) => s.element_id === cursor.current);
+  const lineSaid = cursor.segment !== null ? content?.script[cursor.segment] : undefined;
+  const currentSegment = lineSaid?.element_id === cursor.current ? lineSaid : content?.script.find((s) => s.element_id === cursor.current);
   const note = currentSegment?.note || (cursor.current ? spec?.elements.find((e) => e.id === cursor.current)?.label : null);
   const noteChip = cursor.current ? chips.get(cursor.current) : undefined;
   const showBar = toolbarVisible(bar, now, !props.playing && spec !== null) || bar.askOpen;
@@ -598,7 +634,7 @@ export function Board(props: BoardProps) {
           {note ? (
             <>
               <span className="arrow">→</span>
-              <span key={cursor.current} className="say write">
+              <span key={`${cursor.current}:${cursor.segment ?? ""}`} className="say write">
                 {note}
               </span>
             </>

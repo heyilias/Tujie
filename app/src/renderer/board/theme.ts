@@ -340,5 +340,7 @@ ${S} [data-element-id][data-tjb-hover="1"] { filter: drop-shadow(0 0 5px var(--p
 @keyframes tjb-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .tjb-sheen i { animation:none; } .tjb-card { transition:none; } }
 .tjb-figure g[data-element-id] { pointer-events:auto; }
+/* On a real figure the part being explained keeps showing through: a tint, not the chip itself. */
+.tjb .tjb-figure [data-element-id][data-tjb-current="1"] rect:not([data-paper]) { fill:color-mix(in srgb, var(--chip-mark) 12%, transparent) !important; }
 `;
 }

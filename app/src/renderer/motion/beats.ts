@@ -54,7 +54,9 @@ export function segmentRuns(
     let j = i;
     let sayStart: number | null = null;
     let sayEnd: number | null = null;
-    while (j < narration.length && narration[j]!.elementId === id) {
+    // One segment: its read clip(s), then its explanation; a second explanation of the same element
+    // (the next line is about it too) starts the next run.
+    while (j < narration.length && narration[j]!.elementId === id && sayEnd === null) {
       const clip = narration[j]!;
       if (clip.part !== "read") {
         sayStart ??= starts[j]!;
