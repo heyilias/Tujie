@@ -62,12 +62,13 @@ describe("keys", () => {
 });
 
 describe("the theme", () => {
-  it("follows Windows' light/dark mode unless the user chose", () => {
-    expect(defaultTheme(null, false)).toBe("glass");
-    expect(defaultTheme(null, true)).toBe("lightboard");
-    expect(defaultTheme("glass", true)).toBe("glass");
-    expect(defaultTheme("nonsense", true)).toBe("lightboard");
-    expect(otherTheme("glass")).toBe("lightboard");
+  it("is the poster's card unless the user chose the lightboard (the old frosted glass is gone)", () => {
+    expect(defaultTheme(null)).toBe("card");
+    expect(defaultTheme("glass")).toBe("card");
+    expect(defaultTheme("lightboard")).toBe("lightboard");
+    expect(defaultTheme("nonsense")).toBe("card");
+    expect(otherTheme("card")).toBe("lightboard");
+    expect(otherTheme("lightboard")).toBe("card");
   });
 });
 

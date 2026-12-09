@@ -123,9 +123,12 @@ export function createHighlighterWindow(display: Display): BrowserWindow {
 }
 
 /**
- * The glass board: transparent, frameless, always on top, over the selection. It is shown
- * without taking focus (showInactive) and only takes it when the user clicks it. Created once
- * and reused, so it opens the moment the selection is made.
+ * The board: a transparent, frameless layer over the whole display, holding the highlight on
+ * the selection, the explanation card beside it and the command pill. Clicks pass through to
+ * the user's app except over the card and the pill (the board says where: Board.setInteractive).
+ * Topmost at the "screen-saver" level, so a maximised or full-screen browser cannot cover it.
+ * Shown without focus (showInactive); it takes focus only when the user clicks it, and never
+ * closes on losing it. Created once and reused, so it opens the moment the selection is made.
  */
 export function createBoardWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -133,6 +136,8 @@ export function createBoardWindow(): BrowserWindow {
     height: 320,
     frame: false,
     transparent: true,
+    movable: false,
+    enableLargerThanScreen: true,
     backgroundColor: "#00000000",
     resizable: false,
     minimizable: false,
@@ -143,9 +148,10 @@ export function createBoardWindow(): BrowserWindow {
     hasShadow: false,
     show: false,
     title: "TuJie board",
-    webPreferences: secure("board"),
+    webPreferences: { ...secure("board"), backgroundThrottling: false },
   });
-  win.setAlwaysOnTop(true, "floating");
+  win.setAlwaysOnTop(true, "screen-saver");
+  win.setIgnoreMouseEvents(true, { forward: true });
   void loadPage(win, "board");
   return win;
 }

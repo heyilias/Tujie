@@ -1,6 +1,6 @@
-// The board window: a transparent, frameless window exactly over the selection. Main tells it
-// where it is and what is under it; the panel (the controller, hidden by default) streams the
-// answer and the clock to it through main; it sends the user's intents back.
+// The board window: a transparent, click-through layer over the selection's display. Main tells
+// it where it is and where the selection is; the panel (the controller, hidden by default)
+// streams the answer and the clock to it through main; it sends the user's intents back.
 import { StrictMode, useCallback, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "katex/dist/katex.min.css";
@@ -19,14 +19,18 @@ function BoardApp() {
   // What the board last showed: the pen never steps back for clock jitter.
   const shownRef = useRef<{ draw: number | null; voice: number | null }>({ draw: null, voice: null });
   const drawingRef = useRef("");
-  const systemDark = useMediaQuery("(prefers-color-scheme: dark)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const [stored, setStored] = useState<string | null>(() => localStorage.getItem(THEME_KEY));
-  const theme: BoardTheme = defaultTheme(stored, systemDark);
+  const theme: BoardTheme = defaultTheme(stored);
 
   useEffect(() => {
     const offs = [
       bridge.onInit((next) => {
+        if (next) {
+          // How long the board takes to show its first frame (the dev log, and the self-test).
+          const received = Date.now();
+          requestAnimationFrame(() => requestAnimationFrame(() => console.log(`[board] painted ${Date.now() - received} ms after init`)));
+        }
         clockRef.current = { ms: 0, playing: false, at: Date.now(), voice: null };
         shownRef.current = { draw: null, voice: null };
         setPlaying(false);
@@ -73,6 +77,7 @@ function BoardApp() {
       reducedMotion={reducedMotion}
       onIntent={bridge.intent}
       onTheme={toggleTheme}
+      onInteractive={bridge.setInteractive}
     />
   );
 }

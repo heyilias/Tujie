@@ -46,10 +46,18 @@ export interface BoardBackdrop {
   pageText?: string | null;
 }
 
-/** main → board, once per explanation: where the board is and what is under it. */
+/**
+ * main → board, once per explanation: where the board is and what is under it. The board is a
+ * click-through layer over the whole display: the highlight on the selection, the explanation
+ * card docked beside it, and the command pill at the bottom all live in it.
+ */
 export interface BoardInit {
-  /** The pane, in DIP (screen coordinates of Electron windows). */
+  /** The pane, in DIP (screen coordinates of Electron windows): the whole display. */
   bounds: Rect;
+  /** The display's work area (DIP): the card and the pill stay inside it. Defaults to `bounds`. */
+  workArea?: Rect;
+  /** The explain hotkey, as the pill shows it ("Ctrl+Shift+E"). */
+  hotkey?: string;
   display: DisplayMap;
   backdrop: BoardBackdrop;
   /** The user's selection, physical px (null for a fixture demo). */
@@ -112,6 +120,10 @@ export type BoardIntent =
   | { kind: "ask"; question: string }
   | { kind: "hover"; elementId: string | null }
   | { kind: "panel" }
+  /** The pill's mic: ask out loud (push-to-talk, in the panel). */
+  | { kind: "mic" }
+  /** The pill's language: "auto" follows the question; zh/en re-explain in that language. */
+  | { kind: "language"; language: "auto" | "zh" | "en" }
   /** The size its drawing needs (DIP; main keeps it on screen). */
   | { kind: "fit"; bounds: Rect }
   | { kind: "close" };
@@ -272,4 +284,130 @@ export function sourceBoxesFor(
   const element = spec?.elements.find((e) => e.id === elementId);
   const fromAnchor = boxAnchorToPhysical(element?.anchor, selection, cropScale);
   return fromAnchor ? [fromAnchor] : [];
+}
+
+// ---- the card beside the selection, and the pill ----------------------------------------------
+
+/** The explanation card's size: fitted to its drawing, within these (DIP). */
+export const CARD_MAX = { width: 640, height: 520 } as const;
+export const CARD_MIN = { width: 300, height: 170 } as const;
+/** Between the selection and the card. */
+export const CARD_GAP = 22;
+/** The card keeps this far from the work area's edges. */
+export const CARD_EDGE = 12;
+/** The command pill, at the bottom centre of the work area. */
+export const PILL_SIZE = { width: 600, height: 50 } as const;
+export const PILL_BOTTOM = 18;
+
+export type DockSide = "right" | "left" | "below" | "above" | "inside";
+
+export interface Dock {
+  rect: Rect;
+  side: DockSide;
+}
+
+const SIDES: Exclude<DockSide, "inside">[] = ["right", "left", "below", "above"];
+
+/**
+ * Where the card goes: beside the selection, never over it, inside `area`. The first side
+ * (right, left, below, above) where the whole card fits wins; else the side that shows the most
+ * of it (the card shrinks to that room). Only a selection that leaves no room on any side gets
+ * the card inside it, at its bottom right.
+ */
+export function dockCard(
+  selection: Rect,
+  want: { width: number; height: number },
+  area: Rect,
+  gap: number = CARD_GAP,
+  edge: number = CARD_EDGE,
+  min: { width: number; height: number } = CARD_MIN,
+): Dock {
+  const a = { x: area.x + edge, y: area.y + edge, r: area.x + area.width - edge, b: area.y + area.height - edge };
+  const s = { x: selection.x, y: selection.y, r: selection.x + selection.width, b: selection.y + selection.height };
+  const rooms: Record<(typeof SIDES)[number], Rect> = {
+    right: { x: s.r + gap, y: a.y, width: a.r - (s.r + gap), height: a.b - a.y },
+    left: { x: a.x, y: a.y, width: s.x - gap - a.x, height: a.b - a.y },
+    below: { x: a.x, y: s.b + gap, width: a.r - a.x, height: a.b - (s.b + gap) },
+    above: { x: a.x, y: a.y, width: a.r - a.x, height: s.y - gap - a.y },
+  };
+  const w = Math.min(want.width, a.r - a.x);
+  const h = Math.min(want.height, a.b - a.y);
+  let side: (typeof SIDES)[number] | undefined = SIDES.find((k) => rooms[k].width >= w && rooms[k].height >= h);
+  if (!side) {
+    let best = 0;
+    for (const k of SIDES) {
+      const room = rooms[k];
+      if (room.width < min.width || room.height < min.height) continue;
+      const shown = Math.min(w, room.width) * Math.min(h, room.height);
+      if (shown > best) {
+        best = shown;
+        side = k;
+      }
+    }
+  }
+  if (!side) {
+    const width = Math.max(1, Math.min(w, s.r - s.x - edge * 2, a.r - a.x));
+    const height = Math.max(1, Math.min(h, s.b - s.y - edge * 2, a.b - a.y));
+    const x = clamp(s.r - edge - width, a.x, a.r - width);
+    const y = clamp(s.b - edge - height, a.y, a.b - height);
+    return { side: "inside", rect: { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) } };
+  }
+  const room = rooms[side];
+  const width = Math.min(w, room.width);
+  const height = Math.min(h, room.height);
+  let x: number;
+  let y: number;
+  if (side === "right" || side === "left") {
+    x = side === "right" ? room.x : room.x + room.width - width;
+    y = clamp(s.y, room.y, room.y + room.height - height);
+  } else {
+    y = side === "below" ? room.y : room.y + room.height - height;
+    x = clamp(s.x, room.x, room.x + room.width - width);
+  }
+  return { side, rect: { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) } };
+}
+
+const r1 = (n: number) => Math.round(n * 10) / 10;
+
+/** The thin connector from the selection's edge to the card's (an SVG path), for a dock. */
+export function connectorPath(selection: Rect, dock: Dock): { d: string; from: [number, number]; to: [number, number] } | null {
+  const s = selection;
+  const c = dock.rect;
+  const mid = (lo: number, hi: number, at: number, pad: number) => clamp(at, lo + pad, hi - pad);
+  if (dock.side === "right" || dock.side === "left") {
+    const y1 = mid(s.y, s.y + s.height, c.y + Math.min(c.height / 2, 40), Math.min(10, s.height / 2));
+    const x1 = dock.side === "right" ? s.x + s.width : s.x;
+    const x2 = dock.side === "right" ? c.x : c.x + c.width;
+    const from: [number, number] = [x1, y1];
+    const to: [number, number] = [x2, mid(c.y, c.y + c.height, y1, Math.min(22, c.height / 2))];
+    const dx = (to[0] - from[0]) / 2;
+    return { from, to, d: `M${r1(from[0])} ${r1(from[1])} C${r1(from[0] + dx)} ${r1(from[1])} ${r1(to[0] - dx)} ${r1(to[1])} ${r1(to[0])} ${r1(to[1])}` };
+  }
+  if (dock.side === "below" || dock.side === "above") {
+    const x1 = mid(s.x, s.x + s.width, c.x + Math.min(c.width / 2, 60), Math.min(12, s.width / 2));
+    const y1 = dock.side === "below" ? s.y + s.height : s.y;
+    const y2 = dock.side === "below" ? c.y : c.y + c.height;
+    const from: [number, number] = [x1, y1];
+    const to: [number, number] = [mid(c.x, c.x + c.width, x1, Math.min(24, c.width / 2)), y2];
+    const dy = (to[1] - from[1]) / 2;
+    return { from, to, d: `M${r1(from[0])} ${r1(from[1])} C${r1(from[0])} ${r1(from[1] + dy)} ${r1(to[0])} ${r1(to[1] - dy)} ${r1(to[0])} ${r1(to[1])}` };
+  }
+  return null;
+}
+
+/** The pill's place: bottom centre of the work area. */
+export function pillRect(workArea: Rect, size: { width: number; height: number } = PILL_SIZE, bottom: number = PILL_BOTTOM): Rect {
+  const width = Math.min(size.width, workArea.width - 24);
+  return {
+    x: Math.round(workArea.x + (workArea.width - width) / 2),
+    y: Math.round(workArea.y + workArea.height - bottom - size.height),
+    width,
+    height: size.height,
+  };
+}
+
+/** The work area the card may use: the pill's band at the bottom is kept free. */
+export function cardArea(workArea: Rect, pill: Rect | null): Rect {
+  if (!pill) return workArea;
+  return { ...workArea, height: Math.max(0, pill.y - 10 - workArea.y) };
 }

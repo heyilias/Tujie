@@ -61,7 +61,16 @@
   "boardReplay": "Replay",
   "boardAsk": "Ask a follow-up",
   "boardPanel": "Details panel",
-  "boardTheme": "Switch glass",
+  "boardTheme": "Switch card style",
   "boardClose": "Close",
-  "boardDemo": "Demo · recorded"
+  "boardDemo": "Demo · recorded",
+  "pillHint": "{hotkey} to explain anything on screen",
+  "pillReading": "Reading your selection…",
+  "pillDrawing": "Drawing it out…",
+  "pillPaused": "Paused",
+  "pillMic": "Ask a follow-up",
+  "pillSpeaker": "Pause or replay the voice",
+  "pillLanguage": "Language",
+  "pillAuto": "Auto",
+  "pillError": "Something went wrong"
 }

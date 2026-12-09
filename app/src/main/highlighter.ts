@@ -1,5 +1,6 @@
 import type { BrowserWindow, Display, Rectangle } from "electron";
 import { holdEscape } from "./escapeKey";
+import { safeSend } from "./safeSend";
 import type { GlassScene, GlassSceneDraw } from "@shared/glass";
 import { Channels, type Box, type HighlightDraw, type OverlayRect } from "@shared/ipc/channels";
 import { physicalToDisplayRect } from "./screenCoords";
@@ -62,7 +63,7 @@ export class Highlighter {
     const anchor = this.scene?.selection ?? this.hover[0];
     if (!anchor) {
       if (this.win && !this.win.isDestroyed()) {
-        this.win.webContents.send(Channels.highlightDraw, { rects: [], scene: null } satisfies HighlightDraw);
+        safeSend(this.win, Channels.highlightDraw, { rects: [], scene: null } satisfies HighlightDraw);
         this.win.hide();
       }
       return;
@@ -77,7 +78,7 @@ export class Highlighter {
     const rects = this.hover.map(local).filter((r): r is OverlayRect => r !== null);
     const draw: HighlightDraw = { rects, scene: this.scene ? this.sceneDraw(this.scene, display, local) : null };
     const send = () => {
-      win.webContents.send(Channels.highlightDraw, draw);
+      if (!safeSend(win, Channels.highlightDraw, draw)) return;
       win.showInactive();
     };
     if (win.webContents.isLoading()) win.webContents.once("did-finish-load", send);

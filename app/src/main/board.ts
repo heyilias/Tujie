@@ -1,11 +1,13 @@
-// The glass board's window, seen from main: open it over a selection, forward the panel's
-// answer and clock to it, move it with the user, and close it. The window is created once and
-// reused, so the board appears the moment the box is drawn (well inside the Doherty threshold).
+// The board's window, seen from main: open it over the selection's display, forward the panel's
+// answer and clock to it, let clicks through except over its card and pill, and close it (only
+// on its close button or Esc: never on losing focus). The window is created once and reused, so
+// the board appears the moment the box is drawn (well inside the Doherty threshold).
 import { screen, type BrowserWindow, type Rectangle } from "electron";
 import { fitInside, type BoardClock, type BoardContent, type BoardInit, type BoardIntent } from "@shared/board";
 import type { Rect } from "@shared/geometry";
 import { Channels } from "@shared/ipc/channels";
 import { holdEscape } from "./escapeKey";
+import { alive, safeSend } from "./safeSend";
 import { createBoardWindow } from "./windows";
 
 export interface BoardHooks {
@@ -28,9 +30,31 @@ export class Board {
 
   constructor(private readonly hooks: BoardHooks) {}
 
-  /** Creates the (hidden) window ahead of time. */
+  /** Creates the window ahead of time, parked (see park()). */
   prepare(): void {
-    this.window();
+    const win = this.window();
+    win.webContents.once("did-finish-load", () => {
+      if (!this.open) this.park();
+    });
+  }
+
+  /**
+   * Out of sight without hiding: Windows animates every show of a window (a zoom and fade of
+   * ~300 ms), and growing a transparent window to full screen costs a re-raster, so the board is
+   * never hidden, shown or resized to open. It stays shown, parked over the display it was last
+   * on: fully transparent, click-through, drawing nothing. Opening it on the same display is an
+   * opacity change, which Windows does not animate.
+   */
+  private park(): void {
+    const win = this.win;
+    if (!win || win.isDestroyed()) return;
+    if (this.ready) safeSend(win, Channels.boardInit, null);
+    this.setInteractive(false);
+    win.setOpacity(0);
+    const display = this.init ? screen.getDisplayMatching(this.init.bounds) : screen.getPrimaryDisplay();
+    if (!sameBounds(win.getBounds(), display.bounds)) win.setBounds(display.bounds);
+    if (!win.isVisible()) win.showInactive();
+    win.setAlwaysOnTop(true, "screen-saver");
   }
 
   isOpen(): boolean {
@@ -38,7 +62,7 @@ export class Board {
   }
 
   webContents(): Electron.WebContents | null {
-    return this.win && !this.win.isDestroyed() ? this.win.webContents : null;
+    return alive(this.win) ? this.win.webContents : null;
   }
 
   bounds(): Rectangle | null {
@@ -49,14 +73,17 @@ export class Board {
     const win = this.window();
     this.init = init;
     this.content = null;
-    win.setBounds(init.bounds);
+    if (!sameBounds(win.getBounds(), init.bounds)) win.setBounds(init.bounds);
+    this.setInteractive(false);
     const send = () => {
       if (!this.init || win.isDestroyed()) return;
-      win.webContents.send(Channels.boardInit, this.init);
-      if (this.content) win.webContents.send(Channels.boardContent, this.content);
-      // Shown without focus: the user's app keeps the keyboard until they touch the board.
-      win.showInactive();
-      win.setAlwaysOnTop(true, "floating");
+      safeSend(win, Channels.boardInit, this.init);
+      if (this.content) safeSend(win, Channels.boardContent, this.content);
+      // Shown without focus (the user's app keeps the keyboard until they touch the board), and
+      // without the open animation: it is usually shown already, parked at opacity 0.
+      if (!win.isVisible()) win.showInactive();
+      win.setOpacity(1);
+      win.setAlwaysOnTop(true, "screen-saver");
       // Windows with display scaling: bounds set on a hidden window that last sat on another
       // display are scaled by that display's factor, so the board can open the wrong size or
       // off the selection. Set them again once it is shown, on the display it is now on.
@@ -86,10 +113,21 @@ export class Board {
     holdEscape("board", () => this.hooks.onClose());
   }
 
-  /** Hides it (for a screenshot, or when closed); the window is kept for next time. */
+  private interactive: boolean | null = null;
+
+  /** Clicks go to the board (over its card or pill) or through it to the app beneath. */
+  setInteractive(on: boolean): void {
+    const win = this.win;
+    if (!win || win.isDestroyed() || on === this.interactive) return;
+    this.interactive = on;
+    if (on) win.setIgnoreMouseEvents(false);
+    else win.setIgnoreMouseEvents(true, { forward: true });
+  }
+
+  /** Takes it away (for a screenshot, or when closed): parked, kept for next time. */
   hide(): void {
     holdEscape("board", null);
-    if (this.win && !this.win.isDestroyed()) this.win.hide();
+    this.park();
     if (this.open) {
       this.open = false;
       this.hooks.onState(false);
@@ -105,16 +143,16 @@ export class Board {
     const bounds = fitInside(want, screen.getDisplayMatching(win.getBounds()).workArea);
     win.setBounds(bounds);
     this.init = { ...this.init, bounds };
-    win.webContents.send(Channels.boardBounds, bounds);
+    safeSend(win, Channels.boardBounds, bounds);
   }
 
   sendContent(content: BoardContent): void {
     this.content = content;
-    if (this.open && this.ready) this.webContents()?.send(Channels.boardContent, content);
+    if (this.open && this.ready) safeSend(this.win, Channels.boardContent, content);
   }
 
   sendClock(clock: BoardClock): void {
-    if (this.open && this.ready) this.webContents()?.send(Channels.boardClock, clock);
+    if (this.open && this.ready) safeSend(this.win, Channels.boardClock, clock);
   }
 
   isBoard(sender: Electron.WebContents): boolean {
@@ -136,6 +174,7 @@ export class Board {
     if (this.win && !this.win.isDestroyed()) return this.win;
     const win = createBoardWindow();
     this.ready = false;
+    this.interactive = false; // created click-through
     win.webContents.once("did-finish-load", () => (this.ready = true));
     // Dragged by its edge: the frozen backdrop slides with it, so the glass stays true. (The
     // display map stays the one the screenshot was taken on: its pixels map through it.)
@@ -143,7 +182,7 @@ export class Board {
       if (!this.open || !this.init) return;
       const bounds = win.getBounds();
       this.init = { ...this.init, bounds };
-      win.webContents.send(Channels.boardBounds, bounds);
+      safeSend(win, Channels.boardBounds, bounds);
     });
     win.on("closed", () => {
       this.win = null;

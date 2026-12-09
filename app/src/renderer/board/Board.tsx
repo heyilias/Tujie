@@ -1,17 +1,25 @@
-// The glass board: the explanation, drawn in place over the selection.
+// The board: the explanation, where the user is looking. It lies over the whole display and lets
+// the page show through untouched: a glowing gradient outline on the selection (with a scan
+// while TuJie reads), the source lines marked in place as the voice reaches them, the
+// explanation card docked beside the selection (a poster-style card the drawing writes itself
+// onto), a thin connector between the two, and the command pill at the bottom of the screen.
 // A pure view: everything it shows comes in as props (the board window feeds it from main and
 // the panel; the browser preview feeds it from fixtures), and everything the user asks for
 // goes out through `onIntent`. The one clock is `time()`, read every animation frame.
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import {
-  BOARD_MARGIN,
+  cardArea,
+  centreBoard,
   clipToPane,
-  physicalToDip,
+  connectorPath,
+  dockCard,
   physicalToPane,
+  pillRect,
   sourceBoxesFor,
   type BoardContent,
   type BoardInit,
   type BoardIntent,
+  type Dock,
 } from "@shared/board";
 import type { FigureBody, Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
@@ -19,12 +27,15 @@ import type { Box } from "@shared/ipc/channels";
 import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
-import { figureParts, planFigure, unionRect } from "../renderers/figurePlan";
+import { figureParts, planFigure } from "../renderers/figurePlan";
+import { BOARD_END_MS } from "../state/boardFeed";
 import { marksAt } from "../state/conductor";
+import { CARD_CHROME, cardScale, cardWant, grow, type Size } from "./card";
 import { DrawLayer } from "./draw";
-import { STAGE_SIDE, boardLayout, fitHeight, type BoardLayout } from "./layout";
-import { boardCss, type BoardTheme } from "./theme";
-import { clipAt, currentOf, planBoard, type BoardPlan, type BoardTimes } from "./timeline";
+import { LOGO_GRADIENT, Logo } from "./Logo";
+import { Pill, type PillStatus } from "./Pill";
+import { boardCss, chipOf, chipVars, type BoardTheme, type Chip } from "./theme";
+import { clipAt, currentOf, planBoard, progressOf, type BoardPlan, type BoardTimes } from "./timeline";
 import { KEY_HINT, initialToolbar, keyAction, reduceToolbar, toolbarButtons, toolbarVisible, type BoardAction } from "./toolbar";
 
 export interface BoardProps {
@@ -37,21 +48,47 @@ export interface BoardProps {
   reducedMotion: boolean;
   onIntent: (intent: BoardIntent) => void;
   onTheme: () => void;
+  /** The pointer moved onto (true) or off (false) the card or the pill: clicks go to the board then. */
+  onInteractive?: (on: boolean) => void;
 }
 
-const MAX_SCALE = 1.6;
-const MIN_SCALE = 0.42;
 /** Types drawn as one SVG keep their own width; the others are laid out at a reading width. */
 const SVG_TYPES = new Set(["flow", "concept_map", "formula"]);
+/** The reading width of HTML drawings (bullets, tables, steps) inside the card. */
+const READING_WIDTH = 520;
+/** The outline sits this far outside the selection, so it never touches the selected text. */
+const RING_OUT = 5;
 
 interface Cursor {
   current: string | null;
   /** Word boxes lit by the voice (physical px); the last is being spoken. */
   words: Box[];
+  /** Elements already drawn: their source lines stay underlined. */
+  seen: string[];
+  status: PillStatus;
 }
 
+const EMPTY: Cursor = { current: null, words: [], seen: [], status: "reading" };
+
 const sameCursor = (a: Cursor, b: Cursor) =>
-  a.current === b.current && a.words.length === b.words.length && a.words.every((w, i) => w.join() === b.words[i]!.join());
+  a.current === b.current &&
+  a.status === b.status &&
+  a.seen.join() === b.seen.join() &&
+  a.words.length === b.words.length &&
+  a.words.every((w, i) => w.join() === b.words[i]!.join());
+
+/** What the pill says TuJie is doing, at `t`. */
+function statusAt(content: BoardContent | null, t: BoardTimes, playing: boolean): PillStatus {
+  if (!content) return "reading";
+  if (content.status === "error") return "error";
+  if (!content.spec) return content.status === "routed" || content.status === "drawing" || content.partialLabels.length > 0 ? "drawing" : "reading";
+  if (t.voice !== null) {
+    if (t.voice >= BOARD_END_MS - 1) return "done";
+    return playing ? "speaking" : "paused";
+  }
+  if (content.voiced && content.status !== "done") return "drawing";
+  return playing ? "drawing" : "done";
+}
 
 export function Board(props: BoardProps) {
   const { init, content, theme, reducedMotion, onIntent } = props;
@@ -59,6 +96,12 @@ export function Board(props: BoardProps) {
   const language = content?.uiLanguage ?? spec?.language ?? "en";
   const size = { width: init.bounds.width, height: init.bounds.height };
   const selection = init.selection ?? (content?.source?.screen_rect as Box | undefined) ?? null;
+  const selectionPane = selection ? physicalToPane(selection, init.display, init.bounds) : null;
+  const work: Rect = init.workArea
+    ? { x: init.workArea.x - init.bounds.x, y: init.workArea.y - init.bounds.y, width: init.workArea.width, height: init.workArea.height }
+    : { x: 0, y: 0, ...size };
+  const pill = pillRect(work);
+  const area = cardArea(work, pill);
 
   const plan = useMemo<BoardPlan | null>(
     () =>
@@ -69,9 +112,13 @@ export function Board(props: BoardProps) {
   );
   const planRef = useRef(plan);
   planRef.current = plan;
+  // Each element's chip: its key word in the card and its source lines on the page share it.
+  const chips = useMemo(() => new Map<string, Chip>((spec?.elements ?? []).map((e, i) => [e.id, chipOf(i)])), [spec]);
+  const chipsRef = useRef(chips);
+  chipsRef.current = chips;
 
   // ---- the clock → the cursor (what is being said) and the pen (what is drawn) ----
-  const [cursor, setCursor] = useState<Cursor>({ current: null, words: [] });
+  const [cursor, setCursor] = useState<Cursor>(EMPTY);
   const cursorRef = useRef(cursor);
   const [localHover, setLocalHover] = useState<string | null>(null);
   const hovered = localHover ?? content?.hoveredId ?? null;
@@ -83,18 +130,33 @@ export function Board(props: BoardProps) {
   timeRef.current = props.time;
   const contentRef = useRef(content);
   contentRef.current = content;
+  const playingRef = useRef(props.playing);
+  playingRef.current = props.playing;
 
   const cursorAt = (t: BoardTimes): Cursor => {
     const c = contentRef.current;
     const p = planRef.current;
-    if (!c || !p) return { current: null, words: [] };
+    const status = statusAt(c, t, playingRef.current);
+    if (!c || !p || !c.spec) return { ...EMPTY, status };
     const current = currentOf(p, c.narration, t);
     let words: Box[] = [];
     // Word marks follow the voice only.
     const head = c.voiced && t.voice !== null ? clipAt(c.narration, t.voice) : null;
     const clip = head ? c.narration[head.clip] : undefined;
     if (head && clip?.part === "read") words = marksAt({ script: c.script }, { ...clip, url: "" }, head.ms).map((m) => m.box);
-    return { current, words };
+    const seen = c.spec.elements.filter((e) => e.id !== current && progressOf(p, e.id, false, t) >= 0.98).map((e) => e.id);
+    return { current, words, seen, status };
+  };
+
+  /** Every element's host in the card gets its chip's colours (custom properties). */
+  const paintChips = (root: Element) => {
+    root.querySelectorAll<HTMLElement | SVGElement>("[data-element-id]").forEach((el) => {
+      const chip = chipsRef.current.get(el.getAttribute("data-element-id") ?? "");
+      if (!chip) return;
+      for (const [name, value] of Object.entries(chipVars(chip))) {
+        if (el.style.getPropertyValue(name) !== value) el.style.setProperty(name, value);
+      }
+    });
   };
 
   // The pen is laid on before the first paint, so nothing flashes fully drawn.
@@ -106,12 +168,14 @@ export function Board(props: BoardProps) {
     }
     const layer = new DrawLayer(root, planRef.current, reducedMotion);
     layerRef.current = layer;
+    paintChips(root);
     layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
-    // A step view changing step mounts new elements, a figure tour moves its notes when the board
+    // A step view changing step mounts new elements, a figure tour moves its notes when the card
     // is resized: find the strokes (and their lengths) again before they paint. (Not `style`:
     // that is what the pen itself writes.)
     const observer = new MutationObserver(() => {
       layer.refresh();
+      paintChips(root);
       layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
     });
     observer.observe(root, { childList: true, subtree: true, attributes: true, attributeFilter: ["x", "y", "width", "height", "d"] });
@@ -139,53 +203,57 @@ export function Board(props: BoardProps) {
     // cursorAt reads refs only.
   }, []);
 
-  // ---- fit the drawing to the stage, and the board to the drawing ----
-  const selectionPane = selection ? physicalToPane(selection, init.display, init.bounds) : null;
-  const layout = boardLayout(size, selectionPane);
-  const stage = { width: size.width - STAGE_SIDE * 2, height: size.height - layout.stageTop - layout.stageBottom };
-  const [scale, setScale] = useState(1);
+  // ---- clicks: through to the page, except on the card and the pill ----
+  const onInteractive = useRef(props.onInteractive);
+  onInteractive.current = props.onInteractive;
+  useEffect(() => {
+    let last: boolean | null = null;
+    const set = (on: boolean) => {
+      if (on === last) return;
+      last = on;
+      onInteractive.current?.(on);
+    };
+    const move = (event: MouseEvent) => set(!!(event.target as Element | null)?.closest?.("[data-hit]"));
+    const leave = () => set(false);
+    window.addEventListener("mousemove", move);
+    document.addEventListener("mouseleave", leave);
+    return () => {
+      window.removeEventListener("mousemove", move);
+      document.removeEventListener("mouseleave", leave);
+    };
+  }, []);
+
+  // ---- the card: its drawing's size, where it docks, the scale it is shown at ----
   const figure = spec?.type === "figure";
   const svgType = spec ? SVG_TYPES.has(spec.type) : false;
-  const readingWidth = Math.round(Math.max(320, Math.min(stage.width, 600)));
-  const drawingKey = content && spec ? `${content.requestId}:${spec.type}:${spec.title}` : "";
-  // The board's size follows its drawing: once per drawing, then only growing (a step view's
-  // steps differ in height; it must not bounce). Read through a ref by the observers below.
-  const fitted = useRef<{ key: string; height: number } | null>(null);
-  const fitInput = useRef({ size, selectionPane, bounds: init.bounds, key: drawingKey, onIntent });
-  fitInput.current = { size, selectionPane, bounds: init.bounds, key: drawingKey, onIntent };
+  const drawingKey = content && spec ? `${content.requestId}:${spec.type}:${spec.title}` : `wait:${content?.requestId ?? ""}`;
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [natural, setNatural] = useState<{ key: string; size: Size } | null>(null);
   useLayoutEffect(() => {
-    const root = drawRef.current;
-    if (!root || figure) return;
-    const fit = () => {
-      const width = root.scrollWidth || 1;
-      const height = root.scrollHeight || 1;
-      const next = Math.max(MIN_SCALE, Math.min(MAX_SCALE, stage.width / width, stage.height / height));
-      setScale((s) => (Math.abs(s - next) > 0.01 ? next : s));
-      const input = fitInput.current;
-      const want = fitHeight(input.size, input.selectionPane, { width, height });
-      const last = fitted.current?.key === input.key ? fitted.current : null;
-      if (want === null || (last && want <= last.height + 6)) return;
-      fitted.current = { key: input.key, height: want };
-      if (Math.abs(want - input.size.height) > 6) input.onIntent({ kind: "fit", bounds: { ...input.bounds, height: want } });
+    const el = measureRef.current;
+    if (!el) return;
+    const measure = () => {
+      const next = { width: Math.ceil(el.offsetWidth), height: Math.ceil(el.offsetHeight) };
+      if (next.width <= 0 || next.height <= 0) return;
+      setNatural((was) => {
+        const kept = was?.key === drawingKey ? was.size : null;
+        const size = grow(kept, next);
+        return kept && size.width === kept.width && size.height === kept.height ? was : { key: drawingKey, size };
+      });
     };
-    fit();
-    const observer = new ResizeObserver(fit);
-    observer.observe(root);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
     return () => observer.disconnect();
-  }, [spec, figure, stage.width, stage.height]);
-
-  // A figure tour is drawn over the real figure: the board grows around it, for the notes.
-  useEffect(() => {
-    if (!figure || !spec || !content || fitted.current?.key === drawingKey) return;
-    fitted.current = { key: drawingKey, height: 0 };
-    const want = figureBounds(spec, content, init);
-    const now = init.bounds;
-    if (want && [want.x - now.x, want.y - now.y, want.width - now.width, want.height - now.height].some((d) => Math.abs(d) > 4)) {
-      onIntent({ kind: "fit", bounds: want });
-    }
-    // Once per drawing: after that the board is the user's to move.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [figure, drawingKey]);
+  }, [drawingKey, figure]);
+  const naturalSize = natural?.key === drawingKey ? natural.size : null;
+  const want = cardWant(naturalSize);
+  const dock: Dock = selectionPane
+    ? dockCard(selectionPane, want, area)
+    : { side: "inside", rect: centreBoard(area, want) };
+  const card = dock.rect;
+  const scale = cardScale(card, naturalSize);
+  const wire = selectionPane ? connectorPath(selectionPane, dock) : null;
 
   // ---- toolbar and keyboard ----
   const [bar, dispatchBar] = useReducer(reduceToolbar, initialToolbar);
@@ -196,7 +264,7 @@ export function Board(props: BoardProps) {
     return () => clearInterval(timer);
   }, [bar.inside]);
   const [question, setQuestion] = useState("");
-  const busy = content ? content.status === "waiting" || content.status === "routed" || content.status === "drawing" && !spec : false;
+  const busy = content ? content.status === "waiting" || content.status === "routed" || (content.status === "drawing" && !spec) : false;
   const buttons = toolbarButtons({ hasSpec: spec !== null, busy, canFollowUp: content?.canFollowUp ?? false });
   const enabled = (action: BoardAction) => buttons.find((b) => b.action === action)?.enabled ?? false;
 
@@ -211,7 +279,7 @@ export function Board(props: BoardProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA");
+      const typing = !!target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT");
       if (typing && event.key === "Escape") {
         dispatchBar({ type: "ask-close" });
         return;
@@ -238,199 +306,221 @@ export function Board(props: BoardProps) {
     onIntent({ kind: "hover", elementId: id });
   };
 
-  // ---- source words glowing through the glass ----
-  const sharp = init.backdrop.sharp;
-  const sharpRect = sharp ? physicalToPane(sharp.box, init.display, init.bounds) : null;
-  const glowing = new Set([cursor.current, hovered].filter((id): id is string => !!id));
-  // Each element's source boxes (line boxes, a cell, a part of a figure), cut to the glass.
-  const sources =
-    spec && sharp
-      ? spec.elements.flatMap((element) =>
-          sourceBoxesFor(element.id, spec, content?.grounding ?? [], selection).flatMap((box, i) => {
-            const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size);
-            // On a figure the tour outlines its parts: only words (labels, the caption) glow.
+  // ---- in place: the outline, the scan, the source lines ----
+  const working = !spec && content?.status !== "error";
+  const ring = selectionPane ? clipToPane(grown(selectionPane, RING_OUT), size, 0, 0) : null;
+  const scanRect = working && selectionPane ? clipToPane(selectionPane, size, 0, 0) : null;
+  const marks =
+    spec && selection
+      ? spec.elements.flatMap((element) => {
+          const chip = chips.get(element.id);
+          const state = element.id === hovered || element.id === cursor.current ? "on" : cursor.seen.includes(element.id) ? "seen" : "";
+          return sourceBoxesFor(element.id, spec, content?.grounding ?? [], selection).flatMap((box, i) => {
+            const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size, 0);
+            // On a figure the tour outlines its parts: only words (labels, the caption) are marked.
             if (!rect || (figure && rect.height > 48)) return [];
-            return [{ key: `${element.id}:${i}`, id: element.id, rect }];
-          }),
-        )
+            return [{ key: `${element.id}:${i}`, rect, mark: chip?.mark ?? LOGO_GRADIENT[1], state, big: rect.height > 48 }];
+          });
+        })
       : [];
-  const words = sharp
-    ? cursor.words.flatMap((box) => {
-        const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size, 2, 0.5);
-        return rect ? [rect] : [];
-      })
-    : [];
-  // A figure shows through the glass sharp: the tour is drawn on the real thing.
-  const figureRegion =
-    figure && spec && content?.source
-      ? (content.source.regions.find((r) => r.id === (spec.body as FigureBody).region)?.box as Box | undefined)
-      : undefined;
-  const figureRect = figureRegion && sharp ? clipToPane(physicalToPane(figureRegion, init.display, init.bounds), size, 2, 0) : null;
-  // Until the drawing comes, the selection shows through the glass being read: the moment the
-  // box is drawn, the user sees TuJie at work on exactly that region.
-  const reading = !spec && content?.status !== "error";
-  const readingRect = reading && selectionPane ? clipToPane(selectionPane, size, 4, 0) : null;
+  const currentMark = (cursor.current && chips.get(cursor.current)?.mark) || LOGO_GRADIENT[0];
+  const words = cursor.words.flatMap((box) => {
+    const rect = clipToPane(physicalToPane(box, init.display, init.bounds), size, 0, 0.5);
+    return rect ? [rect] : [];
+  });
 
   const currentSegment = content?.script.find((s) => s.element_id === cursor.current);
   const note = currentSegment?.note || (cursor.current ? spec?.elements.find((e) => e.id === cursor.current)?.label : null);
+  const noteChip = cursor.current ? chips.get(cursor.current) : undefined;
   const showBar = toolbarVisible(bar, now, !props.playing && spec !== null) || bar.askOpen;
+  const title = spec?.title ?? content?.partialTitle ?? null;
+  const bodyTop = CARD_CHROME.head;
+  const bodyBottom = CARD_CHROME.foot;
 
   return (
-    <div
-      className={`tjb tjb-${theme}`}
-      onMouseEnter={() => dispatchBar({ type: "enter", now: Date.now() })}
-      onMouseMove={() => {
-        const at = Date.now();
-        setNow(at);
-        dispatchBar({ type: "move", now: at });
-      }}
-      onMouseLeave={() => dispatchBar({ type: "leave" })}
-    >
+    <div className="tjb" data-theme={theme}>
       <style>{boardCss(theme)}</style>
-      <div className="tjb-pane">
-        <Backdrop init={init} />
-        <div className="tjb-glow" aria-hidden>
-          {sharp && sharpRect && readingRect ? <SourceLine rect={readingRect} image={sharpRect} url={sharp.url} className="reading" /> : null}
-          {sharp && sharpRect && figureRect ? <SourceLine rect={figureRect} image={sharpRect} url={sharp.url} className="fig" /> : null}
-          {sharp && sharpRect
-            ? sources.map((s) => (
-                <SourceLine key={s.key} rect={s.rect} image={sharpRect} url={sharp.url} className={s.id === hovered ? "hover" : glowing.has(s.id) ? "on" : ""} />
-              ))
-            : null}
-          {words.map((rect, i) => (
-            <div
-              key={i}
-              className="tjb-word"
-              style={{ ...place(rect, 2), opacity: i === words.length - 1 ? 1 : 0.45 }}
-            />
-          ))}
-        </div>
+      <svg width="0" height="0" style={{ position: "absolute" }} aria-hidden>
+        <defs>
+          <linearGradient id="tjb-grad" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stopColor={LOGO_GRADIENT[0]} />
+            <stop offset="0.5" stopColor={LOGO_GRADIENT[1]} />
+            <stop offset="1" stopColor={LOGO_GRADIENT[2]} />
+          </linearGradient>
+        </defs>
+      </svg>
 
-        <div className="tjb-head-drag" />
-        <header className="tjb-head" style={{ paddingTop: layout.headTop }}>
-          {spec || content?.partialTitle ? (
-            <h1 key={`${content?.requestId}:${spec?.title ?? content?.partialTitle}`} className="tjb-title write">
-              {spec?.title ?? content?.partialTitle}
-            </h1>
-          ) : null}
+      {/* On the user's page: marks first (under), then the outline. Nothing here takes clicks. */}
+      {marks.map((m) => (
+        <div
+          key={m.key}
+          className={`tjb-mark ${m.state}${m.big ? " big" : ""}`}
+          style={{ ...place(m.rect, 1), "--m": m.mark } as CSSProperties}
+        />
+      ))}
+      {words.map((rect, i) => (
+        <div key={i} className="tjb-word" style={{ ...place(rect, 1), "--m": currentMark, opacity: i === words.length - 1 ? 1 : 0.5 } as CSSProperties} />
+      ))}
+      {scanRect ? <div className="tjb-scanbox" style={place(scanRect)} /> : null}
+      {ring ? (
+        <div className={`tjb-ringwrap${working ? " work" : ""}`} style={place(ring)} aria-hidden>
+          <div className="tjb-ring" />
+        </div>
+      ) : null}
+
+      {/* A figure tour is drawn on the real figure, in place. */}
+      {figure && spec && content && selectionPane ? (
+        <div ref={drawRef} className="tjb-draw tjb-figure" data-type="figure" key={drawingKey}>
+          <FigureTour spec={spec} content={content} init={init} area={clipToPane(grown(selectionPane, 8), size, 4, 0) ?? selectionPane} hovered={hovered} onHover={hover} />
+        </div>
+      ) : null}
+
+      {wire ? (
+        <svg className="tjb-wire" width={size.width} height={size.height} key={`${content?.requestId}:${dock.side}`} aria-hidden>
+          <defs>
+            <linearGradient id="tjb-wire-grad" gradientUnits="userSpaceOnUse" x1={wire.from[0]} y1={wire.from[1]} x2={wire.to[0]} y2={wire.to[1]}>
+              <stop offset="0" stopColor={LOGO_GRADIENT[0]} />
+              <stop offset="0.5" stopColor={LOGO_GRADIENT[1]} />
+              <stop offset="1" stopColor={LOGO_GRADIENT[2]} />
+            </linearGradient>
+          </defs>
+          <path d={wire.d} pathLength={1} stroke="url(#tjb-wire-grad)" />
+          <circle cx={wire.from[0]} cy={wire.from[1]} r={3.2} fill={LOGO_GRADIENT[0]} />
+          <circle cx={wire.to[0]} cy={wire.to[1]} r={3.2} fill={LOGO_GRADIENT[2]} />
+        </svg>
+      ) : null}
+
+      {/* The card. */}
+      <section
+        className="tjb-card"
+        data-hit
+        data-side={dock.side}
+        style={place(card)}
+        aria-label={title ?? "TuJie"}
+        onMouseEnter={() => dispatchBar({ type: "enter", now: Date.now() })}
+        onMouseMove={() => {
+          const at = Date.now();
+          setNow(at);
+          dispatchBar({ type: "move", now: at });
+        }}
+        onMouseLeave={() => dispatchBar({ type: "leave" })}
+      >
+        <header className="tjb-head">
+          <Logo size={22} />
+          <div className="tjb-headtext">
+            {title ? (
+              <h1 key={`${content?.requestId}:${title}`} className="tjb-title write">
+                {title}
+              </h1>
+            ) : (
+              <h1 className="tjb-title" style={{ color: "var(--ink-soft)", fontWeight: 600 }}>
+                TuJie
+              </h1>
+            )}
+            <div className="tjb-underline" key={`u:${content?.requestId}:${title ?? ""}`} />
+          </div>
           {content?.demo ? <span className="tjb-badge">{t(language, "boardDemo")}</span> : null}
         </header>
 
-        {figure && spec && content ? (
-          <div ref={drawRef} className="tjb-draw tjb-figure" data-type="figure" key={drawingKey}>
-            <FigureTour spec={spec} content={content} init={init} layout={layout} hovered={hovered} onHover={hover} />
-          </div>
-        ) : null}
-        <main className="tjb-stage" style={{ top: layout.stageTop, bottom: layout.stageBottom }}>
-          {figure ? null : spec && content ? (
-            <div className="tjb-fit" style={{ transform: `scale(${scale.toFixed(3)})` }}>
-              <div
-                ref={drawRef}
-                className="tjb-draw"
-                data-type={spec.type}
-                style={svgType ? { width: "max-content" } : { width: "max-content", maxWidth: readingWidth }}
-                key={`${content.requestId}:${spec.type}:${spec.title}`}
-              >
-                <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} />
-              </div>
+        <main className="tjb-body" style={{ top: bodyTop, bottom: bodyBottom }}>
+          <div className="tjb-fit" style={{ transform: `scale(${scale.toFixed(3)})` }}>
+            <div
+              ref={measureRef}
+              style={figure || !spec ? { width: "max-content", maxWidth: READING_WIDTH } : svgType ? { width: "max-content" } : { width: "max-content", maxWidth: READING_WIDTH }}
+            >
+              {spec && content && !figure ? (
+                <div ref={drawRef} className="tjb-draw" data-type={spec.type} key={drawingKey}>
+                  <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} />
+                </div>
+              ) : spec && figure ? (
+                <p className="tjb-draft" style={{ margin: 0 }}>
+                  {spec.summary}
+                </p>
+              ) : content?.status === "error" ? (
+                <p className="tjb-error" role="alert">
+                  {t(language, "error")}: {content.error}
+                </p>
+              ) : (
+                <Waiting language={language} labels={content?.partialLabels ?? []} drawing={content?.status === "routed" || content?.status === "drawing"} />
+              )}
             </div>
-          ) : content?.status === "error" ? (
-            <p className="tjb-error" role="alert">
-              {t(language, "error")}: {content.error}
-            </p>
-          ) : (
-            <Waiting language={language} labels={content?.partialLabels ?? []} drawing={content?.status === "routed" || content?.status === "drawing"} />
-          )}
+          </div>
         </main>
 
-        <footer className="tjb-note" style={{ bottom: layout.noteBottom }}>
+        <footer className="tjb-foot" style={noteChip ? (chipVars(noteChip) as CSSProperties) : undefined}>
           {note ? (
-            <span key={cursor.current} className="write" style={{ display: "inline-block" }}>
-              {note}
-            </span>
+            <>
+              <span className="arrow">→</span>
+              <span key={cursor.current} className="say write">
+                {note}
+              </span>
+            </>
           ) : content?.question && !spec ? (
             <span className="q">“{content.question}”</span>
-          ) : spec && !props.playing ? (
+          ) : spec && cursor.status === "done" ? (
             <span className="q">{spec.summary}</span>
           ) : null}
         </footer>
 
-        <nav className={`tjb-bar${showBar ? " show" : ""}`} aria-label="TuJie board">
-          {buttons.map(({ action, enabled: on }) =>
-            action === "panel" ? (
-              <span key="sep" style={{ display: "contents" }}>
-                <span className="tjb-sep" />
-                <ToolButton action={action} enabled={on} language={language} playing={props.playing} onClick={act} />
-              </span>
-            ) : (
+        <nav className={`tjb-bar${showBar ? " show" : ""}`} aria-label="TuJie card">
+          {buttons
+            .filter((b) => b.action !== "close" && b.action !== "panel")
+            .map(({ action, enabled: on }) => (
               <ToolButton key={action} action={action} enabled={on} language={language} playing={props.playing} onClick={act} />
-            ),
-          )}
+            ))}
         </nav>
 
         {bar.askOpen ? (
           <form
             className="tjb-ask"
+            style={{ left: 14, right: 14, bottom: 8, height: 44 }}
             onSubmit={(event) => {
               event.preventDefault();
               submitAsk();
             }}
           >
-            <input
-              autoFocus
-              value={question}
-              placeholder={t(language, "askPlaceholder")}
-              onChange={(event) => setQuestion(event.target.value)}
-            />
+            <input autoFocus value={question} placeholder={t(language, "askPlaceholder")} onChange={(event) => setQuestion(event.target.value)} />
             <button type="submit">{t(language, "ask")}</button>
           </form>
         ) : null}
+      </section>
 
-        <div className="tjb-edge t" />
-        <div className="tjb-edge b" />
-        <div className="tjb-edge l" />
-        <div className="tjb-edge r" />
-        <div className="tjb-rim" />
-      </div>
+      <Pill
+        rect={pill}
+        language={language}
+        hotkey={init.hotkey ?? "Ctrl+Shift+E"}
+        status={cursor.status}
+        canAsk={(content?.canFollowUp ?? false) && spec !== null}
+        onIntent={onIntent}
+      />
     </div>
   );
 }
 
-/** Room the board grows by around a figure: notes beside it, the title over it, the takeaway under it. */
-const FIGURE_ROOM = { side: 200, top: 58, below: 112 };
-const FIGURE_FONT = 16;
-
-/** The board a figure tour wants (DIP): the figure and room around it, still over the selection. */
-function figureBounds(spec: Spec, content: BoardContent, init: BoardInit): Rect | null {
-  const region = content.source?.regions.find((r) => r.id === (spec.body as FigureBody).region)?.box as Box | undefined;
-  if (!region) return null;
-  const f = physicalToDip(region, init.display);
-  const want = { x: f.x - FIGURE_ROOM.side, y: f.y - FIGURE_ROOM.top, width: f.width + FIGURE_ROOM.side * 2, height: f.height + FIGURE_ROOM.top + FIGURE_ROOM.below };
-  if (!init.selection) return want;
-  const s = physicalToDip(init.selection, init.display);
-  const m = BOARD_MARGIN;
-  return unionRect([want, { x: s.x - m, y: s.y - m, width: s.width + m * 2, height: s.height + m * 2 }]);
+function grown(rect: Rect, by: number): Rect {
+  return { x: rect.x - by, y: rect.y - by, width: rect.width + by * 2, height: rect.height + by * 2 };
 }
 
-/** A figure tour on the board: the callouts drawn over the real figure, where it is on screen. */
+const FIGURE_FONT = 16;
+
+/** A figure tour: the callouts drawn over the real figure, where it is on screen. */
 function FigureTour(props: {
   spec: Spec;
   content: BoardContent;
   init: BoardInit;
-  layout: BoardLayout;
+  /** Where the notes may go (pane px): the selection, a little grown. */
+  area: Rect;
   hovered: string | null;
   onHover: (id: string | null) => void;
 }) {
-  const { spec, content, init, layout } = props;
+  const { spec, content, init, area } = props;
   const { width, height } = init.bounds;
   const plan = useMemo(() => {
     const toPane = (box: Box) => physicalToPane(box, init.display, init.bounds);
     const { frame, parts, takeaway } = figureParts(spec, spec.body as FigureBody, content.source, content.grounding, toPane);
     if (!frame) return null;
-    const top = layout.headTop + 36;
-    const bounds = { x: 12, y: top, width: width - 24, height: height - top - 42 };
-    return planFigure({ frame: toPane(frame), bounds, parts, takeaway, fontSize: FIGURE_FONT, noteWidth: 190 });
-  }, [spec, content.source, content.grounding, init.display, init.bounds, layout.headTop, width, height]);
+    return planFigure({ frame: toPane(frame), bounds: area, parts, takeaway, fontSize: FIGURE_FONT, noteWidth: 190 });
+  }, [spec, content.source, content.grounding, init.display, init.bounds, area]);
   if (!plan) return null;
   return (
     <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} aria-label={spec.title}>
@@ -441,50 +531,6 @@ function FigureTour(props: {
 
 function place(rect: Rect, pad = 0): CSSProperties {
   return { left: rect.x - pad, top: rect.y - pad, width: rect.width + pad * 2, height: rect.height + pad * 2 };
-}
-
-/** What is under the glass: the frozen screen, blurred and tinted, with a whisper of grain. */
-function Backdrop({ init }: { init: BoardInit }) {
-  const { backdrop, display, bounds } = init;
-  // The blur layer overhangs the pane by 48 px so its edges stay dense.
-  const blurRect = backdrop.blur ? physicalToPane(backdrop.blur.box, display, bounds) : null;
-  return (
-    <div className="tjb-under" style={{ "--paper": backdrop.paper } as CSSProperties} aria-hidden>
-      <div className="tjb-blur">
-        {backdrop.blur && blurRect ? (
-          <img
-            alt=""
-            src={backdrop.blur.url}
-            draggable={false}
-            style={{ left: blurRect.x + 48, top: blurRect.y + 48, width: blurRect.width, height: blurRect.height }}
-          />
-        ) : null}
-        {backdrop.pageText ? (
-          <div className="tjb-pagetext" style={{ left: 48, top: 48, width: bounds.width, height: bounds.height }}>
-            {backdrop.pageText}
-          </div>
-        ) : null}
-      </div>
-      <div className="tjb-tint" />
-      <div className="tjb-grain" />
-    </div>
-  );
-}
-
-/** One source line, cut sharp from the screenshot and lit: it glows through the frosted glass. */
-function SourceLine({ rect, image, url, className }: { rect: Rect; image: Rect; url: string; className: string }) {
-  const pad = 3;
-  return (
-    <div
-      className={`tjb-src ${className}${rect.height > 48 ? " big" : ""}`}
-      style={{
-        ...place(rect, pad),
-        backgroundImage: `url("${url}")`,
-        backgroundSize: `${image.width}px ${image.height}px`,
-        backgroundPosition: `${image.x - rect.x + pad}px ${image.y - rect.y + pad}px`,
-      }}
-    />
-  );
 }
 
 /** Before the drawing: a pen loop while TuJie reads, then each element written on as it streams in. */
