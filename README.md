@@ -149,6 +149,17 @@ Without keys or network the agent still answers, with a text card of the selecti
 
 **Glossary notes:** the Glossary tab's *Export as Markdown* button saves the terms as a Markdown table.
 
+### Live demo: pre-cache the selections
+
+A live selection takes 10–20 s on OpenDev. Before a demo, run each crop you will select through the agent once, so that selecting it again is a cache hit and draws in under a second (the narration is still written live, but the voice starts with the source at once):
+
+```powershell
+cd agent; uv run python -m tujie_agent                                         # terminal 1
+cd agent; uv run python scripts/warm_demo_cache.py --verify demo\*.png         # terminal 2
+```
+
+The crops are PNGs of exactly what you will drag a box around (for example the eval's `eval/dataset/*.png`); `--language zh` warms the Chinese answers, and `--verify` sends each crop a second time to check that it hits. The cache lives in `storage.sqlite_path` (`~/.tujie/memory.sqlite`), so it survives a restart of the agent. Its key is the selection's OCR text (and, for a figure, the picture itself), the visual type, the language and the level: a box dragged a little wider can take in another word and miss.
+
 ### Running the agent in Docker
 
 To avoid Python version problems, run the agent in Docker (Docker Desktop with WSL 2). Only the Python agent goes in the container. The Electron app still runs on Windows and connects to `http://127.0.0.1:8765` as usual.

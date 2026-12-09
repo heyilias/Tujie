@@ -14,5 +14,6 @@ Rules:
 - `body.region`: the figure region's id. `body.figure_kind`: `line_chart`, `bar_chart`, `scatter`, `heatmap`, `diagram`, `image` or `other`.
 - `body.callouts` (1–7, the takeaway not included): `{"element_id", "role"}` in tour order; `role` is one of `axis`, `legend`, `series`, `panel`, `region`, `label`, `trend`, `other`.
 - Each callout element anchors to the figure: a `quote` of one of its labels (as it appears in `source.text`), or a `box` around the part (pixels of the attached image, inside the figure's `box_in_image`). Make boxes tight around the part you mean, at least about 10 pixels on each side.
+- OCR reads a chart sparsely: rotated axis titles, legend entries and small labels are often missing from `source.text` or misread. Quote a label only if those exact words are in `source.text`; for anything you can only see in the image, use a `box`.
 - Numbers you read off a plot are approximate: say "about 0.4", and only for values the figure makes clear. Exact values come only from labels in `source.text`.
 - Without an attached image, use quotes of the labels only, and keep to what the labels and the caption say.

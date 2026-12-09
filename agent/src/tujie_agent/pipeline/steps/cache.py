@@ -7,7 +7,7 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.ports.storage import CacheRepo
 
-CACHE_VERSION = "2"  # bump when prompts or the spec format change, so old answers are not reused
+CACHE_VERSION = "3"  # bump when prompts or the spec format change, so old answers are not reused
 
 
 def cache_key(ctx: RequestContext) -> str | None:

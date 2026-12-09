@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from typing import Any
 
 from tujie_agent.contracts import Spec
 from tujie_agent.gateway import ModelGateway
@@ -12,13 +13,75 @@ from tujie_agent.pipeline.steps.check import SpecChecker
 from tujie_agent.pipeline.steps.fill import FillStep
 from tujie_agent.ports.models import Message
 
+# In a body list, an entry whose one of these keys names a dropped element goes with it (an
+# edge from or to it, its callout, its compared item). Any other reference to it (an edge's
+# label, a takeaway, a formula's result, a map's centre) is cleared instead.
+OWNING_KEYS = ("element_id", "source", "target", "name_id")
+KEEP_AT_LEAST = 0.6
+"""Ungrounded elements are dropped without a repair call only if this share of them is left."""
+MIN_FIGURE_CALLOUTS = 2
+
+
+def _bridge_flow(edges: list[Any], ids: set[str]) -> list[Any]:
+    """A flow's edges with each dropped step bridged over (a -> dropped -> b becomes a -> b), so
+    the process still reads end to end."""
+    kept = [e for e in edges if isinstance(e, dict)]
+    for dropped in sorted(ids):
+        into = [e for e in kept if e.get("target") == dropped]
+        out = [e for e in kept if e.get("source") == dropped]
+        kept = [e for e in kept if dropped not in (e.get("source"), e.get("target"))]
+        kept += [
+            {"source": a["source"], "target": b["target"]}
+            for a in into
+            for b in out
+            if a["source"] != b["target"]
+        ]
+    return kept
+
+
+def _refers(item: Any, ids: set[str]) -> bool:
+    if isinstance(item, str):
+        return item in ids
+    return isinstance(item, dict) and any(item.get(key) in ids for key in OWNING_KEYS)
+
+
+def _prune(value: Any, ids: set[str]) -> Any:
+    if isinstance(value, str):
+        return None if value in ids else value
+    if isinstance(value, list):
+        return [_prune(item, ids) for item in value if not _refers(item, ids)]
+    if isinstance(value, dict):
+        return {key: _prune(item, ids) for key, item in value.items()}
+    return value
+
+
+def prune_body(body: dict[str, Any], ids: set[str]) -> dict[str, Any]:
+    """The body without any reference to the elements `ids`."""
+    if isinstance(body.get("steps"), list) and isinstance(body.get("edges"), list):
+        body = {**body, "edges": _bridge_flow(body["edges"], ids)}  # a flow
+    return {key: _prune(value, ids) for key, value in body.items()}
+
 
 def drop_elements(spec: Spec, ids: set[str]) -> Spec | None:
-    """The spec without those elements, or None if nothing would be left."""
+    """The spec without those elements and every reference to them, or None if nothing would
+    be left."""
     kept = [e for e in spec.elements if e.id not in ids]
     if not kept:
         return None
-    return spec.model_copy(update={"elements": kept})
+    return spec.model_copy(update={"elements": kept, "body": prune_body(spec.body, ids)})
+
+
+def enough_left(spec: Spec, ids: set[str]) -> bool:
+    """Whether the drawing still holds together without the elements `ids`: most elements stay
+    and, for a figure, its takeaway and at least two callouts do."""
+    total = len(spec.elements)
+    if not total or total - len(ids) < KEEP_AT_LEAST * total:
+        return False
+    if spec.type == "figure":
+        callouts = [c for c in spec.body.get("callouts", []) if isinstance(c, dict)]
+        left = [c for c in callouts if c.get("element_id") not in ids]
+        return spec.body.get("takeaway") not in ids and len(left) >= MIN_FIGURE_CALLOUTS
+    return True
 
 
 class RepairStep:
@@ -92,14 +155,16 @@ class RepairStep:
         result = self._checker.check(ctx.spec, ctx.source, ctx.ocr_lines)
         if not result.problems or not result.only_ungrounded:
             return False
-        trimmed = drop_elements(ctx.spec, {r.element_id for r in result.failed})
+        failed = {r.element_id for r in result.failed}
+        trimmed = drop_elements(ctx.spec, failed) if enough_left(ctx.spec, failed) else None
         if trimmed is None:
             return False
         retry = self._checker.check(trimmed, ctx.source, ctx.ocr_lines)
         if retry.problems:
             return False
         ctx.spec, ctx.grounding, ctx.problems = trimmed, retry.grounding, []
-        ctx.notes.append(f"dropped {len(result.failed)} ungrounded elements (no repair call)")
+        names = ", ".join(sorted(failed, key=lambda i: int(i[1:])))
+        ctx.notes.append(f"dropped {len(failed)} ungrounded elements ({names}), no repair call")
         return True
 
 

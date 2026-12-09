@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 from tujie_agent.pipeline.errors import ConfigError
 
@@ -84,5 +85,19 @@ def _examples(fixtures: Path, visual_type: str) -> list[tuple[str, str]]:
         source = json.loads((fixtures / "sources" / source_name).read_text(encoding="utf-8"))
         for key in ("source_id", "document_id", "screen_rect"):
             source.pop(key, None)
-        found.append((json.dumps(source, ensure_ascii=False), json.dumps(spec, ensure_ascii=False)))
+        found.append((json.dumps(source, ensure_ascii=False), compact_json(spec)))
     return found
+
+
+def _without_nulls(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {k: _without_nulls(v) for k, v in value.items() if v is not None}
+    if isinstance(value, list):
+        return [_without_nulls(v) for v in value]
+    return value
+
+
+def compact_json(value: Any) -> str:
+    """JSON the way the filler is asked to write it: one line, no spaces, no null fields. A
+    worked example in that form shows the shape at the fewest tokens."""
+    return json.dumps(_without_nulls(value), ensure_ascii=False, separators=(",", ":"))

@@ -35,6 +35,8 @@ DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
     "figure": "figure",
 }
 VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
+# Region kinds whose type the filler chooses itself, when `filler_chooses_type` is on.
+CHOOSER_KINDS: frozenset[RegionKind] = frozenset({"text", "figure"})
 # Text around the main region (a caption, a label) that still leaves the choice obvious.
 OBVIOUS_EXTRA_CHARS = 120
 
@@ -93,8 +95,9 @@ class RouteStep:
     gets `router_budget_s`, then the
     kind's type is used: `routed` (the app's first sign of progress) never waits long.
 
-    With `filler_chooses_type`, a text selection skips the router: the filler chooses the type
-    in the same call that writes the spec (one model call instead of two).
+    With `filler_chooses_type`, a text or figure selection (a picture crop, a chart) skips the
+    router: the filler chooses the type in the same call that writes the spec (one model call
+    instead of two).
 
     Follow-ups: Example and language switch keep the previous type (no router call); a question
     re-routes with the previous spec as context.
@@ -127,9 +130,10 @@ class RouteStep:
 
     def filler_choices(self, ctx: RequestContext, kind: RegionKind) -> tuple[VisualTypeName, ...]:
         """The types the filler may choose from itself (config `features.filler_chooses_type`):
-        a text selection's, on a first request (a follow-up has a previous type to keep or
-        re-route from). Empty means: ask the router."""
-        if not self._filler_chooses or kind != "text" or ctx.previous_spec is not None:
+        a text or figure selection's, on a first request (a follow-up has a previous type to
+        keep or re-route from). Empty means: ask the router. Table, code and formula regions
+        are decided before this, without a model (`skip_router_for`)."""
+        if not self._filler_chooses or kind not in CHOOSER_KINDS or ctx.previous_spec is not None:
             return ()
         choices = tuple(t for t in get_args(VisualTypeName) if self._allowed(t, kind))
         return choices if len(choices) > 1 else ()

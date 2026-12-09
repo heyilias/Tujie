@@ -10,7 +10,7 @@ from tujie_agent.pipeline.context import RequestContext, Route
 from tujie_agent.pipeline.errors import SpecInvalidError, UnsupportedContentError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.plugins import VisualType
-from tujie_agent.pipeline.prompts import PromptLibrary
+from tujie_agent.pipeline.prompts import PromptLibrary, compact_json
 from tujie_agent.pipeline.source_view import source_view, spec_view
 from tujie_agent.pipeline.spec_json import (
     complete_elements,
@@ -21,8 +21,15 @@ from tujie_agent.pipeline.spec_json import (
 from tujie_agent.ports.models import Message
 from tujie_agent.registry import Registry
 
-# The type a text selection most often gets: the chooser's one worked example is of the first.
-LIKELY_TYPES: tuple[VisualTypeName, ...] = ("flow", "concept_map", "comparison", "text_card")
+# The type a selection most often gets: the chooser's one worked example is of the first that
+# is a choice (a figure's choices hold `figure`, a text's never do).
+LIKELY_TYPES: tuple[VisualTypeName, ...] = (
+    "figure",
+    "flow",
+    "concept_map",
+    "comparison",
+    "text_card",
+)
 EXAMPLES_LINE = "Worked examples from `contracts/fixtures` are appended below."
 
 LANGUAGE_NAMES = {"zh": "Simplified Chinese (简体中文)", "en": "English"}
@@ -119,7 +126,7 @@ class FillStep:
             return ""
         source, spec = min(pairs, key=lambda pair: len(pair[0]) + len(pair[1]))
         data = json.loads(spec)
-        spec = json.dumps({"type": data.pop("type"), **data}, ensure_ascii=False)
+        spec = compact_json({"type": data.pop("type"), **data})
         return f"# Worked example (`{likely}`)\n\nSource:\n{source}\n\nSpec:\n{spec}"
 
     def system_prompt(self, route: Route) -> str:

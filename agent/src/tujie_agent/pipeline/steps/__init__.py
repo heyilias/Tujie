@@ -90,7 +90,10 @@ def build_step_registry() -> Registry[str, StepFactory]:
     registry.register(
         "read_formula",
         lambda d: ReadFormulaStep(
-            d.need(d.gateway, "a gateway"), d.need(d.prompts, "prompts"), d.source_chars
+            d.need(d.gateway, "a gateway"),
+            d.need(d.prompts, "prompts"),
+            d.source_chars,
+            filler_sees_crop=d.crop_to_filler,
         ),
     )
     registry.register(
