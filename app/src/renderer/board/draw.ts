@@ -19,6 +19,8 @@ interface Stroke {
   window: [number, number];
   /** What was last applied, so a frame only touches what changed. */
   last: number;
+  /** The opacity the motion layer last asked for (1 = untouched). */
+  lastDim: number;
   hasMarker: boolean;
 }
 
@@ -85,6 +87,7 @@ function strokeOf(el: Element): Stroke {
     length,
     window: [0, 1],
     last: -1,
+    lastDim: 1,
     hasMarker: el.hasAttribute("marker-end"),
   };
 }
@@ -107,13 +110,23 @@ export function collectGroups(root: Element): Group[] {
 
 const round = (p: number) => Math.round(p * 200) / 200;
 
-function applyStroke(stroke: Stroke, p: number, reduced: boolean): void {
+/**
+ * One stroke at progress `p`; `dim` is the opacity the motion layer gives its element this frame
+ * (the rest of a drawing fades while one part is explained), multiplied into the pen's own.
+ */
+function applyStroke(stroke: Stroke, p: number, reduced: boolean, dim = 1): void {
   const value = round(p);
-  if (value === stroke.last) return;
+  const d = Math.round(dim * 100) / 100;
+  if (value === stroke.last && d === stroke.lastDim) return;
   stroke.last = value;
+  stroke.lastDim = d;
   const style = stroke.el.style;
+  const done = () => {
+    if (d < 1) style.opacity = String(d);
+    else style.removeProperty("opacity");
+  };
   if (reduced) {
-    style.opacity = String(value);
+    style.opacity = String(value * d);
     return;
   }
   if (stroke.kind === "shape") {
@@ -122,7 +135,7 @@ function applyStroke(stroke: Stroke, p: number, reduced: boolean): void {
       style.removeProperty("stroke-dasharray");
       style.removeProperty("stroke-dashoffset");
       style.removeProperty("fill-opacity");
-      style.removeProperty("opacity");
+      done();
       if (stroke.hasMarker) style.removeProperty("marker-end");
       return;
     }
@@ -131,18 +144,18 @@ function applyStroke(stroke: Stroke, p: number, reduced: boolean): void {
     style.strokeDashoffset = String(len * (1 - eased));
     // The fill comes in as the outline closes.
     style.fillOpacity = String(Math.max(0, (value - 0.55) / 0.45));
-    style.opacity = value > 0 ? "1" : "0";
+    style.opacity = value > 0 ? String(d) : "0";
     if (stroke.hasMarker) style.setProperty("marker-end", value > 0.9 ? "" : "none");
     return;
   }
   // Text: written on from the left, a little ahead of a soft fade.
   if (value >= 1) {
     style.removeProperty("clip-path");
-    style.removeProperty("opacity");
+    done();
     return;
   }
   style.clipPath = writeOnClip(easeStroke(value));
-  style.opacity = value > 0 ? String(Math.min(1, value * 4)) : "0";
+  style.opacity = value > 0 ? String(Math.min(1, value * 4) * d) : "0";
 }
 
 /** Room past the text's box that the write-on never cuts: a handwritten face's last letter
@@ -190,6 +203,7 @@ export class DrawLayer {
     for (const group of this.groups) {
       for (const stroke of group.strokes) {
         stroke.last = -1;
+        stroke.lastDim = 1;
         for (const prop of ["stroke-dasharray", "stroke-dashoffset", "fill-opacity", "opacity", "clip-path", "marker-end"]) {
           stroke.el.style.removeProperty(prop);
         }
@@ -197,11 +211,15 @@ export class DrawLayer {
     }
   }
 
-  /** Draws every group as far as `t` says (the steady pen, or the voice if it is ahead). */
-  apply(t: BoardTimes, current: string | null, hovered: string | null): void {
+  /**
+   * Draws every group as far as `t` says (the steady pen, or the voice if it is ahead). `dim`
+   * (from the motion layer) gives each group's opacity while another part is being explained.
+   */
+  apply(t: BoardTimes, current: string | null, hovered: string | null, dim?: ((id: string, host: Element, edge: boolean) => number) | null): void {
     for (const group of this.groups) {
       const p = progressOf(this.plan, group.id, group.edge, t, this.reduced);
-      for (const stroke of group.strokes) applyStroke(stroke, this.reduced ? p : strokeProgress(p, stroke.window), this.reduced);
+      const d = dim ? dim(group.id, group.host, group.edge) : 1;
+      for (const stroke of group.strokes) applyStroke(stroke, this.reduced ? p : strokeProgress(p, stroke.window), this.reduced, d);
       if (!group.edge) {
         setFlag(group.host, "data-tjb-current", group.id === current && p > 0);
         setFlag(group.host, "data-tjb-hover", group.id === hovered);

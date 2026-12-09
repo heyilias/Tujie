@@ -18,6 +18,8 @@ export type {
   ScriptEvent,
   ScriptSegment,
   WordMark,
+  Motion,
+  Lesson,
 } from "@generated/events";
 export type {
   ExplainRequest,

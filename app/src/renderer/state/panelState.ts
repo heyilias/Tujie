@@ -3,6 +3,7 @@
 import type {
   GroundingResult,
   Language,
+  Lesson,
   ScriptSegment,
   Source,
   Spec,
@@ -36,6 +37,8 @@ export interface PanelState {
   narration: NarrationClip[];
   /** What to read aloud, say and write on the glass for each element, in narration order. */
   script: ScriptSegment[];
+  /** The intuition and analogy said before the first beat (null until the script brings one). */
+  lesson: Lesson | null;
   trace: TraceEvent[];
   totalMs: number | null;
   totalCostCny: number | null;
@@ -63,6 +66,7 @@ export const initialPanelState: PanelState = {
   grounding: [],
   narration: [],
   script: [],
+  lesson: null,
   trace: [],
   totalMs: null,
   totalCostCny: null,
@@ -83,6 +87,7 @@ export function reducePanel(state: PanelState, action: PanelAction): PanelState 
         partialSpec: null,
         narration: [],
         script: [],
+        lesson: null,
         trace: [],
         totalMs: null,
         totalCostCny: null,
@@ -112,7 +117,7 @@ export function reducePanel(state: PanelState, action: PanelAction): PanelState 
         source: action.source ?? state.source,
       };
     case "script":
-      return { ...state, script: action.segments };
+      return { ...state, script: action.segments, lesson: action.lesson?.hook?.trim() ? action.lesson : null };
     case "audio":
       return {
         ...state,

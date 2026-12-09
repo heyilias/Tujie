@@ -3,7 +3,7 @@
 // (what main sends to open it, what the panel streams to it, what the board asks for) plus the
 // pure geometry: where the board goes, and where a physical screen box lands on it.
 // Pure: no Electron or DOM, so placement and mapping are unit-tested.
-import type { GroundingResult, ScriptSegment, Source, Spec, WordMark } from "./contracts";
+import type { GroundingResult, Lesson, ScriptSegment, Source, Spec, WordMark } from "./contracts";
 import type { Rect } from "./geometry";
 import type { Box, UiLanguage } from "./ipc/channels";
 
@@ -87,6 +87,8 @@ export interface BoardContent {
   source: Source | null;
   grounding: GroundingResult[];
   script: ScriptSegment[];
+  /** The hook and analogy written before the first beat (absent: no intro). */
+  lesson?: Lesson | null;
   narration: BoardClip[];
   /** True when the voice conducts the drawing; false: the board draws at a steady pace. */
   voiced: boolean;
