@@ -51,6 +51,11 @@ export interface RendererProps<K extends VisualTypeName> {
   grounding?: GroundingResult[];
   /** The selection as the user saw it (the figure tour draws over it), when there is one. */
   picture?: { url: string; box: Box } | null;
+  /**
+   * The room the drawing has (its own px), when it is shown somewhere small (the board's card).
+   * A renderer lays out to fit it (rows, a column) rather than be shrunk; text stays its size.
+   */
+  room?: { width: number; height: number } | null;
 }
 
 export type Renderer<K extends VisualTypeName> = ComponentType<RendererProps<K>>;

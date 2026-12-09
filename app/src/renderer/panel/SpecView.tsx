@@ -20,7 +20,9 @@ interface SpecViewProps {
 }
 
 /** The renderer for `spec.type`, guarded: the panel and the board both draw through this. */
-export function SpecRenderer(props: Omit<SpecViewProps, "reveal"> & { focusId?: string | null }) {
+export function SpecRenderer(
+  props: Omit<SpecViewProps, "reveal"> & { focusId?: string | null; room?: { width: number; height: number } | null },
+) {
   const type: VisualTypeName = props.spec.type;
   const Component = renderers[type] as Renderer<typeof type>;
   return (

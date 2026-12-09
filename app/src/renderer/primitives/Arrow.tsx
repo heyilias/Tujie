@@ -1,5 +1,5 @@
 import { tokens } from "../theme/tokens";
-import { fitLabel } from "./textFit";
+import { MIN_NOTE, fitLabel } from "./textFit";
 
 export interface ArrowProps {
   x1: number;
@@ -13,6 +13,9 @@ export interface ArrowProps {
   labelY?: number;
   /** The label's room: wider labels wrap to two lines, then shrink; they are never cut. */
   labelWidth?: number;
+  /** Where the label goes across (default: the arrow's middle), and which side of it. */
+  labelX?: number;
+  labelAnchor?: "middle" | "start" | "end";
   /** The elements it connects, so the board can draw it after them. */
   from?: string;
   to?: string;
@@ -28,11 +31,11 @@ export function ArrowDefs() {
   );
 }
 
-export function Arrow({ x1, y1, x2, y2, label, labelId, labelY, labelWidth, from, to }: ArrowProps) {
+export function Arrow({ x1, y1, x2, y2, label, labelId, labelY, labelWidth, labelX, labelAnchor = "middle", from, to }: ArrowProps) {
   const room = labelWidth ?? Math.max(90, Math.hypot(x2 - x1, y2 - y1) + 40);
-  const fitted = label ? fitLabel(label, tokens.font.size.small, room) : null;
+  const fitted = label ? fitLabel(label, Math.max(tokens.font.size.small, MIN_NOTE), room, 2, MIN_NOTE) : null;
   const lineHeight = (fitted?.fontSize ?? 0) * 1.2;
-  const x = (x1 + x2) / 2;
+  const x = labelX ?? (x1 + x2) / 2;
   const y = labelY ?? Math.min(y1, y2) - 6;
   return (
     <g data-edge-from={from} data-edge-to={to}>
@@ -42,7 +45,7 @@ export function Arrow({ x1, y1, x2, y2, label, labelId, labelY, labelWidth, from
           data-element-id={labelId ?? undefined}
           x={x}
           y={y - lineHeight * (fitted.lines.length - 1)}
-          textAnchor="middle"
+          textAnchor={labelAnchor}
           fontSize={fitted.fontSize}
           fill={tokens.color.added}
         >

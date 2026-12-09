@@ -1,9 +1,6 @@
 import type { Element } from "@shared/contracts";
 import { tokens } from "../theme/tokens";
-import { fitLabel } from "./textFit";
-
-/** The label's inset from the box's sides (px). */
-const LABEL_PAD = 7;
+import { LABEL_PAD, MIN_LABEL, MIN_NOTE, fitLabel } from "./textFit";
 
 export interface NodeProps {
   element: Element;
@@ -29,8 +26,8 @@ export function Node({
   // The label is never cut: wrapped to two lines inside the box, then set smaller if need be;
   // the English term (if any) goes under it on one line.
   const inner = width - LABEL_PAD * 2;
-  const label = fitLabel(element.label, tokens.font.size.body, inner, 2, 9);
-  const term = element.term_en ? fitLabel(element.term_en, tokens.font.size.small, inner, 1, 7) : null;
+  const label = fitLabel(element.label, tokens.font.size.body, inner, 3, MIN_LABEL);
+  const term = element.term_en ? fitLabel(element.term_en, Math.max(tokens.font.size.small, MIN_NOTE), inner, 1, MIN_NOTE) : null;
   const lineHeight = label.fontSize * 1.15;
   const termHeight = term ? term.fontSize + 4 : 0;
   const top = y + height / 2 - (label.lines.length * lineHeight + termHeight) / 2;
