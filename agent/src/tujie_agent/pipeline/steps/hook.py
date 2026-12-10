@@ -76,7 +76,9 @@ class HookStep:
         ctx.background.append(asyncio.create_task(self._hook(ctx, bus, source, language)))
         ctx.notes.append("hook written in the background")
 
-    async def _hook(self, ctx: RequestContext, bus: EventBus, source: str, language: Language) -> None:
+    async def _hook(
+        self, ctx: RequestContext, bus: EventBus, source: str, language: Language
+    ) -> None:
         assert self._gateway is not None and self._prompts is not None
         messages = [
             Message(role="system", content=self._prompts.text(PROMPT)),
@@ -87,7 +89,7 @@ class HookStep:
             completion = await asyncio.wait_for(
                 self._gateway.stream("narrator", messages, on_text=_ignore), WRITE_BUDGET_S
             )
-        except (TuJieError, asyncio.TimeoutError) as error:
+        except (TimeoutError, TuJieError) as error:
             code = error.code if isinstance(error, TuJieError) else "timeout"
             ctx.notes.append(f"hook skipped ({code})")
             return

@@ -59,6 +59,9 @@ class Features(_Strict):
     filler_chooses_type: bool = False
     """A text selection skips the router: the filler chooses the visual type in the same call
     that writes the spec (one model call instead of two, ~2 s sooner)."""
+    narration_in_fill: bool = False
+    """The filler writes the narration (lesson and segments) right after the spec, in the same
+    reply: no separate narrator call. The spec is handed on the moment its part is complete."""
 
 
 class VisualSettings(_Strict):

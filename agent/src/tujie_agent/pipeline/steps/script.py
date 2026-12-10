@@ -45,6 +45,7 @@ from tujie_agent.language import detect_language
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import TuJieError
 from tujie_agent.pipeline.events import EventBus
+from tujie_agent.pipeline.inline_narration import InlineNarration
 from tujie_agent.pipeline.lesson import clean_lesson, clean_motion, spec_edges
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.pipeline.script_feed import ScriptFeed
@@ -199,12 +200,21 @@ class ScriptStep:
             if missing:
                 await publish(feed.segments)
 
+        # The filler's own narration fits only the spec it wrote: not a repaired, cached or
+        # fallback one.
+        inline = ctx.inline_narration
+        if inline is not None and (ctx.repaired or ctx.cache_hit or ctx.fallback_used):
+            inline = None
         ctx.background.append(
             asyncio.create_task(
-                self._stream(ctx, spec, order, reads, edges, land, teach, label_the_rest)
+                self._stream(ctx, spec, order, reads, edges, land, teach, label_the_rest, inline)
             )
         )
-        ctx.notes.append("narrator streams in the background; the voice starts with the source")
+        ctx.notes.append(
+            "the narration streams in the filler's reply; the voice starts with the source"
+            if inline is not None
+            else "narrator streams in the background; the voice starts with the source"
+        )
 
     async def _stream(
         self,
@@ -216,6 +226,7 @@ class ScriptStep:
         land: Callable[[str, Written], Awaitable[None]],
         teach: Callable[[Lesson], Awaitable[None]],
         label_the_rest: Callable[[], Awaitable[None]],
+        inline: InlineNarration | None = None,
     ) -> None:
         """Streams the narrator: the lesson is sent as soon as it is written (the reply opens
         with it), then each element lands as soon as it is complete. Never raises: whatever the
@@ -257,6 +268,27 @@ class ScriptStep:
                 await land(element_id, written)
 
         try:
+            if inline is not None:
+                # Written by the filler after the spec: followed as it streams, no model call.
+                seen = ""
+
+                async def on_whole(text: str) -> None:
+                    nonlocal seen
+                    chunk, seen = text[len(seen) :] if text.startswith(seen) else text, text
+                    if chunk:
+                        await on_text(chunk)
+
+                text = await inline.follow(on_whole)
+                lesson, script = parse_script(text, known) if text else (None, {})
+                if script:
+                    if lesson is not None:
+                        await teach(lesson)
+                    for element_id, written in script.items():
+                        await land(element_id, written)
+                    return
+                ctx.notes.append("the filler's narration was unusable; the narrator writes it")
+                buffer.clear()
+                taught = False
             # Streamed: the whole script gets the narrator's stream time limit.
             completion = await self._gateway.stream("narrator", messages, on_text=on_text)
             ctx.record(completion)

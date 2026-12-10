@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import replace
 from typing import Any
@@ -9,6 +10,7 @@ from tujie_agent.gateway import ModelGateway
 from tujie_agent.pipeline.context import RequestContext, Route
 from tujie_agent.pipeline.errors import SpecInvalidError, UnsupportedContentError
 from tujie_agent.pipeline.events import EventBus
+from tujie_agent.pipeline.inline_narration import InlineNarration, split_reply
 from tujie_agent.pipeline.plugins import VisualType
 from tujie_agent.pipeline.prompts import PromptLibrary, compact_json
 from tujie_agent.pipeline.source_view import source_view, spec_view
@@ -18,7 +20,7 @@ from tujie_agent.pipeline.spec_json import (
     parse_partial,
     parse_spec,
 )
-from tujie_agent.ports.models import Message
+from tujie_agent.ports.models import Completion, Message
 from tujie_agent.registry import Registry
 
 # The type a selection most often gets: the chooser's one worked example is of the first that
@@ -90,12 +92,14 @@ class FillStep:
         max_chars: int,
         *,
         sees_images: bool = False,
+        narrates: bool = False,
     ) -> None:
         self._gateway = gateway
         self._prompts = prompts
         self._visuals = visuals
         self._max_chars = max_chars
         self._sees_images = sees_images
+        self._narrates = narrates and prompts.has("narration_inline.v1.md")
 
     def image(self, ctx: RequestContext) -> str | None:
         """The selection's picture (base64 PNG) when the filler is to see it, else None."""
@@ -130,6 +134,13 @@ class FillStep:
         return f"# Worked example (`{likely}`)\n\nSource:\n{source}\n\nSpec:\n{spec}"
 
     def system_prompt(self, route: Route) -> str:
+        prompt = self._spec_prompt(route)
+        if self._narrates:
+            # Last, after every rule and example of the spec: it is written after the spec too.
+            prompt += "\n\n" + self._prompts.text("narration_inline.v1.md")
+        return prompt
+
+    def _spec_prompt(self, route: Route) -> str:
         # "system.v1.md" names the prompt; config picks the version that is served (v2).
         system = self._prompts.text("system.v1.md")
         if not route.choices:
@@ -183,13 +194,27 @@ class FillStep:
         fallback = ctx.route.visual_type
         buffer: list[str] = []
         shown = 0
+        inline = InlineNarration() if self._narrates else None
+        spec_done = asyncio.Event()
+        spec_text: list[str] = []
 
         async def on_text(chunk: str) -> None:
             nonlocal shown
             buffer.append(chunk)
-            partial = parse_partial("".join(buffer))
+            text = "".join(buffer)
+            if inline is not None:
+                parts = split_reply(text)
+                if parts is not None:
+                    # The spec's part is complete: hand it on; the narration streams on.
+                    if not spec_text:
+                        spec_text.append(parts[0])
+                        spec_done.set()
+                    await inline.update(parts[1])
+                    return
+            partial = parse_partial(text)
             if partial is None:
                 return
+            partial.pop("narration", None)
             assert ctx.route is not None
             if ctx.route.choices:
                 chosen = partial.get("type")
@@ -211,17 +236,57 @@ class FillStep:
                     SpecPartialEvent(event="spec_partial", request_id=ctx.request_id, spec=partial)
                 )
 
+        stream = asyncio.create_task(
+            self._gateway.stream("filler", self.messages(ctx), on_text=on_text)
+        )
+        handed = asyncio.create_task(spec_done.wait())
         try:
-            completion = await self._gateway.stream("filler", self.messages(ctx), on_text=on_text)
+            await asyncio.wait({stream, handed}, return_when=asyncio.FIRST_COMPLETED)
+            if not stream.done() and inline is not None:
+                # The spec is written and the narration still streams: it goes on in the
+                # background (script follows it), the drawing does not wait for it.
+                ctx.inline_narration = inline
+                ctx.background.append(asyncio.create_task(_finish(ctx, stream, inline)))
+                text = spec_text[0]
+            else:
+                completion = stream.result()  # a failed stream raises here
+                ctx.record(completion)
+                text = completion.text
+                if inline is not None:
+                    parts = split_reply(text)
+                    if parts is not None:
+                        await inline.update(parts[1])
+                        ctx.inline_narration = inline
+                        text = parts[0]
+                    inline.finish(failed=parts is None)
         except Exception:
+            stream.cancel()
             await _settle_type(ctx, bus, fallback)  # the fallback card still follows `routed`
             raise
+        finally:
+            handed.cancel()
         if ctx.route.choices:
-            await _settle_type(ctx, bus, chosen_type(completion.text, choices, fallback))
+            await _settle_type(ctx, bus, chosen_type(text, choices, fallback))
         route = ctx.route
-        ctx.record(completion)
-        ctx.draft_text = completion.text
-        ctx.spec, ctx.problems = parse_spec(completion.text, route.visual_type, route.language)
+        ctx.draft_text = text
+        ctx.spec, ctx.problems = parse_spec(text, route.visual_type, route.language)
+
+
+async def _finish(
+    ctx: RequestContext, stream: asyncio.Task[Completion], inline: InlineNarration
+) -> None:
+    """The rest of the filler's reply, after the spec was handed on: the narration's end."""
+    try:
+        completion = await stream
+    except Exception as error:
+        ctx.notes.append(f"the narration in the filler's reply failed ({type(error).__name__})")
+        inline.finish(failed=True)
+        return
+    ctx.record(completion)
+    parts = split_reply(completion.text)
+    if parts is not None:
+        await inline.update(parts[1])
+    inline.finish(failed=parts is None)
 
 
 def chosen_type(

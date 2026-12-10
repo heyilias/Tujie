@@ -15,6 +15,7 @@ from tujie_agent.contracts import (
     Spec,
     VisualTypeName,
 )
+from tujie_agent.pipeline.inline_narration import InlineNarration
 from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.ports.models import Completion
 from tujie_agent.ports.ocr import OcrLine
@@ -63,6 +64,9 @@ class RequestContext:
     """The first sentence, written by `hook` while the drawing is built; the lesson keeps it."""
     lesson: Lesson | None = None
     """The narrator's hook and analogy, once written; sent with every later `script` event."""
+    inline_narration: InlineNarration | None = None
+    """The narration the filler writes after the spec, in the same reply (still streaming, maybe);
+    `script` follows it instead of calling the narrator."""
     script_feed: ScriptFeed | None = None
     """The script while the narrator streams it: `narrate` speaks each part as it is ready."""
     background: list[asyncio.Task[None]] = field(default_factory=list)

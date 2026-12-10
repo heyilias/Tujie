@@ -102,6 +102,7 @@ def parse_spec(
         data = extract_object(text)
     except (ValueError, json.JSONDecodeError) as error:
         return None, [f"invalid JSON: {error}"]
+    data.pop("narration", None)  # written after the spec, in the same reply: not part of it
     data.update(version=1, type=visual_type, language=language)
     data.setdefault("glossary", [])
     try:

@@ -24,11 +24,24 @@ def read_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _offline(settings: Settings, profile: str) -> Settings:
-    """No network, no disk: the chosen pipeline profile and in-memory storage."""
+def _offline(settings: Settings, profile: str, *, fast_path: bool = False) -> Settings:
+    """No network, no disk: the chosen pipeline profile and in-memory storage.
+
+    Unless `fast_path`, the classic pipeline the scripted fakes were written for: no `hook` step
+    and a separate narrator call (`features.narration_in_fill` off). tests/test_hook.py and
+    tests/test_inline_narration.py cover the fast path."""
+    pipeline = settings.pipeline.with_profile(profile)
+    features = settings.features
+    if not fast_path:
+        profiles = {
+            name: [s for s in steps if s != "hook"] for name, steps in pipeline.profiles.items()
+        }
+        pipeline = pipeline.model_copy(update={"profiles": profiles})
+        features = features.model_copy(update={"narration_in_fill": False})
     return settings.model_copy(
         update={
-            "pipeline": settings.pipeline.with_profile(profile),
+            "pipeline": pipeline,
+            "features": features,
             "storage": settings.storage.model_copy(update={"sqlite_path": None}),
         }
     )
@@ -74,6 +87,13 @@ def live_settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
 def claude_settings() -> Settings:
     """The default model set (Claude through OpenDev) on the `live` profile."""
     return _offline(load_settings(AGENT_DIR / "config.yaml"), "live")
+
+
+@pytest.fixture
+def fast_settings() -> Settings:
+    """The default model set on the `live` profile as configured: the hook, and the narration
+    written in the filler's reply."""
+    return _offline(load_settings(AGENT_DIR / "config.yaml"), "live", fast_path=True)
 
 
 def fake_factory(

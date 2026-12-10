@@ -62,6 +62,8 @@ class StepDeps:
     """The filler's first model can see images: it is sent the selection's picture too."""
     filler_chooses_type: bool = False
     """A text selection skips the router: the filler chooses the type as it writes the spec."""
+    narration_in_fill: bool = False
+    """The filler also writes the narration, after the spec, in the same reply."""
 
     @property
     def checker(self) -> SpecChecker:
@@ -79,6 +81,7 @@ class StepDeps:
             self.visuals,
             self.source_chars,
             sees_images=self.crop_to_filler,
+            narrates=self.narration_in_fill,
         )
 
 

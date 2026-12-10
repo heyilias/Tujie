@@ -27,6 +27,9 @@ features:
   trace_panel: true
   crop_to_filler: true # the filler also sees the selection's picture, if its model has `vision: true`
   filler_chooses_type: true # text selections: no router call, the filler picks the type itself
+  # The filler writes the narration right after the spec, in the same reply (no narrator call).
+  # Measured on OpenDev (Dec 2026): the reply takes ~1 s longer, the narration is ~4-5 s sooner.
+  narration_in_fill: true
 
 visuals:
   # Only types that have an agent module AND a renderer. text_card must stay: it is the fallback.
@@ -42,7 +45,7 @@ prompts:
   version: v3
   # Not changed in v3: the router, the chooser and the no-script narrator; formula_reader has
   # no v2 (it only transcribes LaTeX).
-  pinned: { formula_reader: v1, router: v2, choose_type: v2, narrator: v2, hook: v1 }
+  pinned: { formula_reader: v1, router: v2, choose_type: v2, narrator: v2, hook: v1, narration_inline: v1 }
 
 grounding:
   fuzzy_threshold: 90

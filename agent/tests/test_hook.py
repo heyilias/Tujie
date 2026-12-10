@@ -38,7 +38,9 @@ class StubVoice:
 
 
 def _ctx(text: str = SOURCE, **kw) -> RequestContext:
-    ctx = RequestContext(request_id="r1", request=ExplainRequest(screen_rect=[0, 0, 1, 1], clipboard_text=text), **kw)
+    ctx = RequestContext(
+        request_id="r1", request=ExplainRequest(screen_rect=[0, 0, 1, 1], clipboard_text=text), **kw
+    )
     ctx.source = Source.model_construct(text=text)  # only its text is read
     return ctx
 
@@ -52,15 +54,22 @@ async def _run(step: HookStep, ctx: RequestContext) -> list[HookEvent]:
     return [e for e in seen.events if isinstance(e, HookEvent)]
 
 
-def _step(gateway, voice=StubVoice()) -> HookStep:
-    return HookStep(gateway, PromptLibrary(version="v3", pinned={"hook": "v1"}), voice, InMemoryAudio())
+VOICE = StubVoice()
+
+
+def _step(gateway, voice=VOICE) -> HookStep:
+    return HookStep(
+        gateway, PromptLibrary(version="v3", pinned={"hook": "v1"}), voice, InMemoryAudio()
+    )
 
 
 def test_sends_the_text_at_once_then_its_audio() -> None:
     ctx = _ctx()
     gateway = StubGateway('"Errors flow backwards to tell every weight how to change."')
     events = asyncio.run(_run(_step(gateway), ctx))
-    assert [e.text for e in events] == ["Errors flow backwards to tell every weight how to change."] * 2
+    assert [e.text for e in events] == [
+        "Errors flow backwards to tell every weight how to change."
+    ] * 2
     assert events[0].url is None and events[1].url and events[1].url.startswith("/audio/")
     assert events[1].duration_ms == 1800 and [m.ms for m in events[1].marks] == [0, 400]
     assert ctx.hook == events[0].text
@@ -69,7 +78,9 @@ def test_sends_the_text_at_once_then_its_audio() -> None:
 
 def test_writes_chinese_for_a_chinese_selection() -> None:
     gateway = StubGateway("反向传播把误差一层层传回去。")
-    events = asyncio.run(_run(_step(gateway), _ctx("反向传播通过链式法则计算网络中所有参数的梯度。")))
+    events = asyncio.run(
+        _run(_step(gateway), _ctx("反向传播通过链式法则计算网络中所有参数的梯度。"))
+    )
     assert events[0].language == "zh"
 
 
@@ -97,7 +108,10 @@ def test_without_a_voice_only_the_text_is_sent() -> None:
 
 
 def test_clean_hook() -> None:
-    assert clean_hook('Hook: "Attention pulls in what each word needs."\nMore.') == "Attention pulls in what each word needs."
+    assert (
+        clean_hook('Hook: "Attention pulls in what each word needs."\nMore.')
+        == "Attention pulls in what each word needs."
+    )
     assert clean_hook('{"hook": "x"}') == ""
     assert clean_hook(" ".join(["word"] * 40)) == ""
     assert clean_hook("") == ""
