@@ -6,6 +6,7 @@
 // - "lightboard": smoked navy glass with glowing marker strokes (IBM Technology's lightboard).
 // The renderers stay untouched: their colours come from theme/tokens, so this scoped sheet
 // matches those values (SVG presentation attributes) or overrides inline styles (HTML).
+import { ISO } from "../renderers/isoLayout";
 import { tokens } from "../theme/tokens";
 import { CARD_CHROME } from "./card";
 import { LOGO_GRADIENT } from "./Logo";
@@ -323,6 +324,30 @@ ${S} [data-element-id][data-tjb-current="1"]:not(g):not(svg) { background-color:
 ${S} [data-element-id][data-tjb-current="1"]:not(g):not(svg) * { color:var(--chip-ink) !important; }
 ${S} [data-element-id][data-tjb-current="1"] { filter: drop-shadow(0 0 8px color-mix(in srgb, var(--chip-mark) 55%, transparent)); }
 ${S} [data-element-id][data-tjb-hover="1"] { filter: drop-shadow(0 0 5px var(--pen)); }
+
+/* ---- the block scene (renderers/IsoFlow): each step a block in its chip colour, tokens on the wires ---- */
+${S} .tji .tji-top { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 82%, #ffffff); stroke:color-mix(in srgb, var(--chip-mark, var(--pen)) 60%, #ffffff); stroke-width:1px; }
+${S} .tji .tji-left { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 62%, #0d0f14); stroke:color-mix(in srgb, var(--chip-mark, var(--pen)) 75%, #ffffff); stroke-width:1px; }
+${S} .tji .tji-right { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 40%, #0d0f14); stroke:color-mix(in srgb, var(--chip-mark, var(--pen)) 70%, #ffffff); stroke-width:1px; }
+${S} .tji .added .tji-top, ${S} .tji .added .tji-left, ${S} .tji .added .tji-right { stroke-dasharray:4 3; fill-opacity:.55; }
+${S} .tji text.tji-num { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 35%, #0d0f14) !important; font: 700 15px var(--sans); filter:none; }
+${S} .tji .tji-floor { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 22%, transparent); stroke:none; }
+/* Hidden by stroke-opacity, not opacity: the pen writes opacity inline when it dims the rest. */
+${S} .tji .tji-ring { fill:none; stroke:var(--chip-mark, var(--pen)); stroke-width:1.6px; stroke-opacity:0; }
+${S} .tji .tji-block { transition: transform 420ms cubic-bezier(.2,.9,.3,1.15); }
+${S} .tji text.tji-term { fill:var(--ink-soft); }
+${S} .tji text.tji-note { fill:var(--added); }
+${S} .tji .tji-line { fill:none; stroke:var(--wire); stroke-width:2px; stroke-opacity:.7; }
+${S} .tji .loop .tji-line { stroke:var(--added); stroke-dasharray:5 5; }
+${S} .tji .tji-head { fill:var(--wire); }
+${S} .tji .tji-token { fill:${LOGO_GRADIENT[2]}; stroke:none; filter: drop-shadow(0 0 4px ${LOGO_GRADIENT[2]}); }
+${S} .tji .tji-wire:nth-of-type(2n) .tji-token { fill:${LOGO_GRADIENT[1]}; filter: drop-shadow(0 0 4px ${LOGO_GRADIENT[1]}); }
+/* The step being said rises off the floor, a ring pulsing out under it. */
+${S} .tji [data-tjb-current="1"] .tji-block { transform: translateY(-${ISO.lift}px); }
+${S} .tji [data-tjb-current="1"] .tji-ring { animation: tji-ring 1.3s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+${S} .tji [data-tjb-current="1"] .tji-floor { fill:color-mix(in srgb, var(--chip-mark, var(--pen)) 34%, transparent); }
+@keyframes tji-ring { 0% { stroke-opacity:.85; transform: scale(.75); } 100% { stroke-opacity:0; transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) { ${S} .tji .tji-block { transition:none; } ${S} .tji [data-tjb-current="1"] .tji-ring { animation:none; stroke-opacity:.6; } }
 .tjb-figure { position:absolute; inset:0; pointer-events:none; }
 
 /* ---- motion (renderer/motion): the overlay over the drawing, the lesson, the card's sheen ---- */

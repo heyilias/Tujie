@@ -21,12 +21,13 @@ import {
   type BoardIntent,
   type Dock,
 } from "@shared/board";
-import type { FigureBody, FormulaBody, Spec } from "@shared/contracts";
+import type { FigureBody, FlowBody, FormulaBody, Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import type { Box } from "@shared/ipc/channels";
 import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
+import { IsoFlow } from "../renderers/IsoFlow";
 import { figureParts, planFigure } from "../renderers/figurePlan";
 import { beatClock, planMotion, specEdges, type MotionPlan } from "../motion/beats";
 import { captionAt, captionKey, type Caption } from "../motion/captions";
@@ -637,7 +638,12 @@ export function Board(props: BoardProps) {
               {spec && content && !figure ? (
                 <>
                   <div ref={drawRef} className="tjb-draw" data-type={spec.type} key={drawingKey}>
-                    <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} room={room} />
+                    {spec.type === "flow" ? (
+                      // A process is a little world of blocks, tokens running its wires.
+                      <IsoFlow spec={spec} body={spec.body as FlowBody} onHover={hover} room={room} still={reducedMotion} />
+                    ) : (
+                      <SpecRenderer spec={spec} source={content.source} highlightedId={null} onHover={hover} focusId={cursor.current} room={room} />
+                    )}
                   </div>
                   <div ref={motionBoxRef} className="tjm-box" key={`m:${drawingKey}`} aria-hidden>
                     <svg ref={motionSvgRef} className="tjm" width="100%" height="100%" />
