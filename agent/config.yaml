@@ -69,7 +69,7 @@ timeouts_s:
 
 # A streamed answer is judged by when it finishes: the filler writes the whole spec in one stream.
 stream_timeouts_s:
-  filler: 25
+  filler: 32 # the spec and its narration; the spec is handed on as soon as it is written
   narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
 
 # A stream that sends no text for this long moves on to the next model of the chain.
@@ -161,9 +161,11 @@ model_sets:
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
+    # A second sonnet call, not opus: after sonnet sent nothing for 14 s, buffered opus never
+    # finished in time (Dec 10: two text cards); a fresh sonnet call usually streams.
     filler:
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
-      - { provider: opendev, model: claude-opus-5-5, vision: true }
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
       - { provider: zhipu, model: glm-4-plus }
       - { provider: bailian, model: qwen-max }
     vision:

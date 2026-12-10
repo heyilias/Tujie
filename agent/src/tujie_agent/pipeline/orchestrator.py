@@ -122,10 +122,11 @@ class Orchestrator:
         code = error.code if isinstance(error, TuJieError) else "internal"
         # Expected failures (typed) are logged in one line; anything else with its traceback.
         log.warning(
-            "request=%s step=%s code=%s",
+            "request=%s step=%s code=%s: %s",
             ctx.request_id,
             step,
             code,
+            error,
             exc_info=None if isinstance(error, TuJieError) else error,
         )
         if ctx.published:

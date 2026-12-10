@@ -8,7 +8,12 @@ from typing import Any
 from tujie_agent.contracts import PROTOCOL_VERSION, RoutedEvent, SpecPartialEvent, VisualTypeName
 from tujie_agent.gateway import ModelGateway
 from tujie_agent.pipeline.context import RequestContext, Route
-from tujie_agent.pipeline.errors import SpecInvalidError, UnsupportedContentError
+from tujie_agent.pipeline.errors import (
+    ModelTimeoutError,
+    ModelUnavailableError,
+    SpecInvalidError,
+    UnsupportedContentError,
+)
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.inline_narration import InlineNarration, split_reply
 from tujie_agent.pipeline.plugins import VisualType
@@ -70,6 +75,11 @@ def followup_instruction(ctx: RequestContext) -> str | None:
         "Answer the user's question about this source as a spec of the requested type. "
         "previous_spec is what the user saw before; reuse its anchors where they fit."
     )
+
+
+# A filler reply that fails before its drawing is written is asked for once more, if it failed
+# this early in the request (ms): later, the fallback card comes sooner than a second reply.
+RETRY_BEFORE_MS = 28_000
 
 
 class FillStep:
@@ -192,6 +202,37 @@ class FillStep:
             raise UnsupportedContentError("a figure with no text, and the filler cannot see it")
         choices = ctx.route.choices
         fallback = ctx.route.visual_type
+        for attempt in (1, 2):
+            try:
+                text = await self._attempt(ctx, bus, choices)
+                break
+            except (ModelTimeoutError, ModelUnavailableError) as error:
+                # A reply that stalls or drops before the drawing is written (the proxy holds
+                # some back, or cuts them) is asked for once more while there is time: a fresh
+                # call usually streams, and a drawing late beats the text card.
+                if attempt == 1 and ctx.elapsed_ms() < RETRY_BEFORE_MS:
+                    ctx.notes.append(
+                        f"the filler's reply failed ({error.code}) at {ctx.elapsed_ms()} ms: "
+                        "asked again"
+                    )
+                    ctx.elements_written = False
+                    continue
+                await _settle_type(ctx, bus, fallback)  # the fallback card still follows `routed`
+                raise
+            except Exception:
+                await _settle_type(ctx, bus, fallback)
+                raise
+        if ctx.route.choices:
+            await _settle_type(ctx, bus, chosen_type(text, choices, fallback))
+        route = ctx.route
+        ctx.draft_text = text
+        ctx.spec, ctx.problems = parse_spec(text, route.visual_type, route.language)
+
+    async def _attempt(
+        self, ctx: RequestContext, bus: EventBus, choices: tuple[VisualTypeName, ...]
+    ) -> str:
+        """One filler call: streams the reply (partial drawings on the bus), returns the spec's
+        text once its part is written (the narration may stream on in the background)."""
         buffer: list[str] = []
         shown = 0
         inline = InlineNarration() if self._narrates else None
@@ -259,17 +300,12 @@ class FillStep:
                         ctx.inline_narration = inline
                         text = parts[0]
                     inline.finish(failed=parts is None)
-        except Exception:
+        except BaseException:
             stream.cancel()
-            await _settle_type(ctx, bus, fallback)  # the fallback card still follows `routed`
             raise
         finally:
             handed.cancel()
-        if ctx.route.choices:
-            await _settle_type(ctx, bus, chosen_type(text, choices, fallback))
-        route = ctx.route
-        ctx.draft_text = text
-        ctx.spec, ctx.problems = parse_spec(text, route.visual_type, route.language)
+        return text
 
 
 async def _finish(

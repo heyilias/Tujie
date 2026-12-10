@@ -17,10 +17,12 @@ def redact(text: str) -> str:
 
 class RedactToken(logging.Filter):
     def filter(self, record: logging.LogRecord) -> bool:
-        message = record.getMessage()
-        clean = redact(message)
-        if clean != message:
-            record.msg, record.args = clean, ()
+        # Each argument is cleaned where it is, so the record keeps its shape: uvicorn's access
+        # formatter unpacks exactly its five (client, method, path, version, status).
+        if isinstance(record.args, tuple) and record.args:
+            record.args = tuple(redact(a) if isinstance(a, str) else a for a in record.args)
+        if isinstance(record.msg, str):
+            record.msg = redact(record.msg)
         return True
 
 
