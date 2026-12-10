@@ -54,11 +54,18 @@ class Segment:
     """For a read clip: the on-screen words its text was joined from, for the word marks."""
 
 
+def reads_aloud(item: ScriptSegment, language: Language) -> bool:
+    """The source words are read aloud only in the explanation's language: an English paper
+    explained in Chinese is all Chinese (its words still light up on the page as it is said)."""
+    return bool(item.read) and (item.read_language or language) == language
+
+
 def clips_from_script(script: list[ScriptSegment], language: Language) -> list[Segment]:
-    """Each element's source words read aloud, then its explanation."""
+    """Each element's source words read aloud (in the explanation's language), then its
+    explanation."""
     clips: list[Segment] = []
     for item in script:
-        if item.read:
+        if reads_aloud(item, language):
             words = tuple(w.text for w in item.words or [])
             clips.append(
                 Segment(
@@ -241,6 +248,8 @@ class NarrateStep:
             complete = elements if ctx.elements_written else elements[:-1]
             fallback: Language = ctx.route.language if ctx.route else ctx.default_language
             language = detect_language(ctx.source.text, fallback)
+            if language != fallback:
+                return  # the source's words are not read aloud in another language
             for element in complete:
                 if not isinstance(element, dict) or len(started) >= EARLY_READS:
                     continue
@@ -280,8 +289,8 @@ class NarrateStep:
         """Two places per element: its read (known now) and its say (once written)."""
         clips: list[ClipSource] = []
         for index, item in enumerate(feed.segments):
-            if item.read:
-                read = clips_from_script([item], language)[0]
+            if reads_aloud(item, language):
+                read = clips_from_script([item.model_copy(update={"say": ""})], language)[0]
                 clips.append((2 * index, _ready(read)))
 
             async def say(element_id: str = item.element_id) -> Segment | None:

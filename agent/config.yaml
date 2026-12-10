@@ -81,6 +81,14 @@ first_token_timeouts_s:
   filler: 14 # the filler's prompt is the longest (rules + the crop); repair streams too
   narrator: 14 # a held-back script still beats labels; the voice starts with the source
 
+# A backup request: when the first model of a role has sent no text this long, the second is
+# asked too and whichever writes first is the answer (the other is cancelled). OpenDev sometimes
+# holds a reply for 14 s or more (Dec 11: a figure became a text card after two such waits); a
+# fresh call usually streams in 2-5 s. Streaming replies start in 1.4-3.1 s, so a backup is
+# rarely asked for.
+hedge_after_s:
+  filler: 7
+
 ocr:
   # windows: Windows' built-in OCR, ~0.1 s a selection (Chinese + English OCR languages installed).
   #   No layout model: tables and code are recognised from the lines' text and positions.

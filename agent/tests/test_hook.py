@@ -102,6 +102,23 @@ def test_no_hook_for_a_follow_up_or_an_empty_selection() -> None:
     assert gateway.messages == []
 
 
+def test_a_switch_of_language_is_heard_at_once_in_the_new_language() -> None:
+    from tujie_agent.contracts import FollowupRequest
+
+    gateway = StubGateway("反向传播把误差一层层传回去。")
+    ctx = RequestContext(
+        request_id="r2",
+        request=ExplainRequest(
+            screen_rect=[0, 0, 1, 1], clipboard_text=SOURCE, language_override="zh"
+        ),
+    )
+    ctx.source = Source.model_construct(text=SOURCE)
+    ctx.followup = FollowupRequest.model_construct(kind="language", language="zh", question=None)
+    events = asyncio.run(_run(_step(gateway), ctx))
+    assert events and events[0].language == "zh"
+    assert "language: zh" in gateway.messages[0][1].content
+
+
 def test_without_a_voice_only_the_text_is_sent() -> None:
     events = asyncio.run(_run(_step(StubGateway("Short and clear."), voice=None), _ctx()))
     assert len(events) == 1 and events[0].url is None
@@ -115,6 +132,13 @@ def test_clean_hook() -> None:
     assert clean_hook('{"hook": "x"}') == ""
     assert clean_hook(" ".join(["word"] * 40)) == ""
     assert clean_hook("") == ""
+
+
+def test_a_chinese_hook_with_english_terms_is_kept() -> None:
+    # 43 characters, the length the model writes: three are English letters (T, B, T).
+    line = "辅助T细胞像指挥官，协调B细胞造抗体、杀伤性T细胞杀敌，记忆细胞留守以备再次入侵。"
+    assert clean_hook(line) == line
+    assert clean_hook("这" * 70 + "。") == ""
 
 
 def test_the_lesson_keeps_the_hook_already_heard() -> None:

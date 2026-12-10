@@ -204,6 +204,7 @@ class Settings(_Strict):
     timeouts_s: dict[Role, float]
     stream_timeouts_s: dict[Role, float] = {}
     first_token_timeouts_s: dict[Role, float] = {}
+    hedge_after_s: dict[Role, float] = {}
     """A stream whose first text takes longer than this moves on to the next model of the chain
     (a proxy that buffers the whole reply would otherwise hold the role until it finishes)."""
     providers: dict[str, ProviderSettings]

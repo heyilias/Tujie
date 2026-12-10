@@ -400,7 +400,9 @@ async def test_a_chart_with_short_labels_stays_a_figure(live_settings: Settings)
     assert _routed(recorder).visual_type == "figure"
 
 
-async def test_a_chart_goes_to_the_chooser_not_the_router(claude_settings: Settings) -> None:
+async def test_a_chart_is_explained_on_the_figure_without_a_router(
+    claude_settings: Settings,
+) -> None:
     assert claude_settings.features.filler_chooses_type
     lines = [OcrLine("Accuracy", (10, 10, 90, 30)), OcrLine("Epoch", (300, 280, 360, 300))]
     adapters = Adapters(ocr=FakeOcrEngine(lines))  # no layout model: sparse labels = a figure
@@ -415,10 +417,10 @@ async def test_a_chart_goes_to_the_chooser_not_the_router(claude_settings: Setti
     recorder, ctx = await _run(container, request)
     assert ctx.source is not None and [r.kind for r in ctx.source.regions] == ["figure"]
     system, user = clients[claude].calls[0]
-    assert "Choosing the visual type yourself" in system.content  # the first call is the filler's
-    assert json.loads(user.content.rsplit("\n\n", 1)[-1])["choices"] == ["text_card", "figure"]
-    assert "Worked example (`figure`)" in system.content
-    assert "no router call: the filler chooses the type" in ctx.notes
+    # Never the plain text card as a choice: the figure tour, with no router call.
+    assert "Choosing the visual type yourself" not in system.content
+    assert json.loads(user.content.rsplit("\n\n", 1)[-1])["visual_type"] == "figure"
+    assert "no router call: a figure is explained on the figure" in ctx.notes
     assert _routed(recorder).visual_type == "figure"
 
 

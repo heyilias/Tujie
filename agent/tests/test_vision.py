@@ -143,14 +143,14 @@ async def test_the_claude_filler_sees_the_figure_and_box_anchors_light_it_up(
 ) -> None:
     claude = claude_settings.roles["filler"][0].model
     # One Claude model serves the filler and the script writer, in that order: a figure goes
-    # straight to the filler, which chooses its type (no router call).
+    # straight to the filler as a figure tour (no router call, no choice of type).
     replies = {claude: [FIGURE_SPEC, SCRIPT]}
     container, clients = offline_container(claude_settings, replies, _figure_adapters())
     recorder, ctx = await _run(container, _figure_request())
 
     fill_call, script_call = clients[claude].calls
     assert all(m.image_png_base64 is None for m in script_call)
-    assert "Choosing the visual type yourself" in fill_call[0].content
+    assert "Choosing the visual type yourself" not in fill_call[0].content
     user = fill_call[-1]
     assert user.image_png_base64 == CROP
     assert "640 x 480 pixels" in user.content
@@ -406,9 +406,9 @@ async def test_the_filler_prompt_uses_v3_and_figure_examples(claude_settings: Se
     await _run(container, _figure_request())
     system = clients[claude].calls[0][0].content
     assert "shared rules (v3)" in system and "Visual: figure (v3)" in system
-    # One worked example, compact (one line, no spaces, no null fields), as the filler writes.
-    assert "Worked example (`figure`)" in system and '"box":[90,70,610,340]' in system
-    example = system.split("Worked example (`figure`)")[1]
+    # Its worked example, compact (one line, no spaces, no null fields), as the filler writes.
+    assert "## Worked example 1" in system and '"box":[90,70,610,340]' in system
+    example = system.split("## Worked example 1")[1]
     assert '":null' not in example and '"kind":"source"' in example
 
 

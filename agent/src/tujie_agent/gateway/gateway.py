@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import AsyncIterator, Awaitable, Callable, Mapping, Sequence
 from dataclasses import replace
@@ -48,49 +49,156 @@ class FallbackChain:
         raise last
 
     async def stream(
-        self, messages: list[Message], *, timeout_s: float, on_text: OnText
+        self,
+        messages: list[Message],
+        *,
+        timeout_s: float,
+        on_text: OnText,
+        hedge_s: float | None = None,
     ) -> Completion:
         """Streams from the first client that starts answering. A client that fails before its
         first chunk is skipped; one that fails mid-answer fails the call (text was already used).
+
+        `hedge_s`: when the first client has sent no text this long, the second is asked too
+        (a backup request), and whichever writes first is the answer; the other is cancelled.
+        A proxy that holds a reply back then costs seconds, not the whole first-token limit.
         """
         attempts: list[str] = []
         last: TuJieError | None = None
-        for client in self._clients:
-            started = time.perf_counter()
-            chunks: list[str] = []
-            usage: Usage | None = None
+        clients = list(self._clients)
+        if hedge_s is not None and len(clients) >= 2:
+            first, second, clients = clients[0], clients[1], clients[2:]
             try:
-                items: AsyncIterator[StreamItem] = client.stream(messages, timeout_s=timeout_s)
-                async for item in items:
-                    if isinstance(item, Usage):
-                        usage = item
-                    else:
-                        chunks.append(item)
-                        await on_text(item)
-            except (ModelTimeoutError, ModelUnavailableError) as error:
-                attempts.append(f"{client.model}: {error.code}")
-                last = error
-                if chunks:
-                    raise
+                return await self._race(
+                    first, second, messages, timeout_s, on_text, hedge_s, attempts
+                )
+            except _BothFailed as both:
+                last = both.error
+        for client in clients:
+            try:
+                return await _one(client, messages, timeout_s, on_text, attempts, claim=None)
+            except _NoText as failed:
+                last = failed.error
                 continue
-            text = "".join(chunks)
-            if usage is None:
-                prompt = "".join(m.content for m in messages)
-                usage = Usage(estimate_tokens(prompt), estimate_tokens(text))
-                attempts.append("tokens estimated")
-            return Completion(
-                text=text,
-                model=client.model,
-                tokens_in=usage.tokens_in,
-                tokens_out=usage.tokens_out,
-                ms=int((time.perf_counter() - started) * 1000),
-                cost_cny=usage.cost_cny,
-                attempts=[*attempts, f"{client.model}: ok"],
-                cache_read_tokens=usage.cache_read_tokens,
-                cache_write_tokens=usage.cache_write_tokens,
-            )
         assert last is not None
         raise last
+
+    @staticmethod
+    async def _race(
+        first: ModelClient,
+        second: ModelClient,
+        messages: list[Message],
+        timeout_s: float,
+        on_text: OnText,
+        hedge_s: float,
+        attempts: list[str],
+    ) -> Completion:
+        claimed: list[ModelClient] = []
+        tasks: dict[asyncio.Task[Completion], ModelClient] = {}
+
+        def claim(client: ModelClient) -> bool:
+            """The first client to write is the answer: the other is cancelled."""
+            if not claimed:
+                claimed.append(client)
+                for task, owner in tasks.items():
+                    if owner is not client:
+                        task.cancel()
+            return claimed[0] is client
+
+        def start(client: ModelClient) -> None:
+            task = asyncio.create_task(_one(client, messages, timeout_s, on_text, attempts, claim))
+            tasks[task] = client
+
+        start(first)
+        pending: set[asyncio.Task[Completion]] = set(tasks)
+        done, pending = await asyncio.wait(pending, timeout=hedge_s)
+        if not done and not claimed:
+            attempts.append(f"{first.model}: no text in {hedge_s:g} s, backup asked")
+            start(second)
+            pending = set(tasks)
+        elif done and not claimed:
+            start(second)  # the first failed before writing: the second alone
+            pending = {t for t in tasks if t not in done}
+        last: TuJieError | None = None
+        try:
+            while True:
+                for task in done:
+                    if task.cancelled():
+                        continue
+                    error = task.exception()
+                    if error is None:
+                        return task.result()
+                    if isinstance(error, _NoText):
+                        last = error.error
+                        continue
+                    raise error  # failed mid-answer, or a bug
+                if not pending:
+                    break
+                done, pending = await asyncio.wait(pending, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in tasks:
+                task.cancel()
+        assert last is not None
+        raise _BothFailed(last)
+
+
+class _NoText(Exception):
+    """A client failed before it wrote anything: the chain may try another."""
+
+    def __init__(self, error: TuJieError) -> None:
+        super().__init__(str(error))
+        self.error = error
+
+
+class _BothFailed(Exception):
+    def __init__(self, error: TuJieError) -> None:
+        super().__init__(str(error))
+        self.error = error
+
+
+async def _one(
+    client: ModelClient,
+    messages: list[Message],
+    timeout_s: float,
+    on_text: OnText,
+    attempts: list[str],
+    claim: Callable[[ModelClient], bool] | None,
+) -> Completion:
+    """One client's stream, its text passed on (once it has `claim`ed the answer, in a race)."""
+    started = time.perf_counter()
+    chunks: list[str] = []
+    usage: Usage | None = None
+    try:
+        items: AsyncIterator[StreamItem] = client.stream(messages, timeout_s=timeout_s)
+        async for item in items:
+            if isinstance(item, Usage):
+                usage = item
+                continue
+            if not chunks and claim is not None and not claim(client):
+                raise asyncio.CancelledError  # the other client is the answer
+            chunks.append(item)
+            await on_text(item)
+    except (ModelTimeoutError, ModelUnavailableError) as error:
+        attempts.append(f"{client.model}: {error.code}")
+        if chunks:
+            raise
+        raise _NoText(error) from error
+    text = "".join(chunks)
+    if usage is None:
+        prompt = "".join(m.content for m in messages)
+        usage = Usage(estimate_tokens(prompt), estimate_tokens(text))
+        attempts.append("tokens estimated")
+    return Completion(
+        text=text,
+        model=client.model,
+        tokens_in=usage.tokens_in,
+        tokens_out=usage.tokens_out,
+        ms=int((time.perf_counter() - started) * 1000),
+        cost_cny=usage.cost_cny,
+        attempts=[*attempts, f"{client.model}: ok"],
+        cache_read_tokens=usage.cache_read_tokens,
+        cache_write_tokens=usage.cache_write_tokens,
+    )
 
 
 class ModelGateway:
@@ -101,10 +209,12 @@ class ModelGateway:
         chains: Mapping[Role, FallbackChain],
         timeouts_s: Mapping[Role, float],
         stream_timeouts_s: Mapping[Role, float] | None = None,
+        hedge_after_s: Mapping[Role, float] | None = None,
     ) -> None:
         self._chains = dict(chains)
         self._timeouts = dict(timeouts_s)
         self._stream_timeouts = dict(stream_timeouts_s or {})
+        self._hedge = dict(hedge_after_s or {})
 
     def models_for(self, role: Role) -> list[str]:
         return self._chains[role].models
@@ -132,4 +242,6 @@ class ModelGateway:
         when it finishes, not by when it starts), else the role's normal timeout.
         """
         timeout = self._stream_timeouts.get(role, self._timeouts[role])
-        return await self._chain(role).stream(messages, timeout_s=timeout, on_text=on_text)
+        return await self._chain(role).stream(
+            messages, timeout_s=timeout, on_text=on_text, hedge_s=self._hedge.get(role)
+        )

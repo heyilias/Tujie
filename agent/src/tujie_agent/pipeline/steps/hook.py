@@ -30,7 +30,9 @@ SOURCE_CHARS = 1200
 WRITE_BUDGET_S = 6.0
 """Later than this, the drawing is about to arrive with the narrator's own lesson."""
 MAX_WORDS = 24
-MAX_CJK = 45
+# Chinese counted the way it is read: each character, and each English term in it, one unit.
+# The prompt asks for 30 characters; the model writes 35-45, with terms kept in English.
+MAX_CJK = 55
 
 
 def clean_hook(text: str) -> str:
@@ -40,8 +42,10 @@ def clean_hook(text: str) -> str:
     line = line.strip().strip("\"'“”‘’「」").strip()
     if not line or "{" in line:
         return ""
-    if sum(1 for ch in line if "一" <= ch <= "鿿") > 0:
-        return line if len(line) <= MAX_CJK else ""
+    cjk = sum(1 for ch in line if "一" <= ch <= "鿿")
+    if cjk > 0:
+        units = cjk + len(re.findall(r"[A-Za-z0-9]+", line))
+        return line if units <= MAX_CJK else ""
     return line if len(line.split()) <= MAX_WORDS else ""
 
 
@@ -66,8 +70,12 @@ class HookStep:
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         source = ctx.source.text.strip() if ctx.source else ""
-        if ctx.followup is not None or not source:
-            return  # a follow-up keeps its drawing on screen: nothing to wait through
+        # A follow-up keeps its drawing on screen: nothing to wait through. A switch of
+        # language is the exception: its first sentence is heard in the new language at once,
+        # over the old drawing, while the drawing is rewritten.
+        switching = ctx.followup is not None and ctx.followup.kind == "language"
+        if (ctx.followup is not None and not switching) or not source:
+            return
         if self._gateway is None or self._prompts is None or not self._gateway.has("narrator"):
             return
         if not self._prompts.has(PROMPT):
@@ -96,7 +104,10 @@ class HookStep:
         ctx.record(completion)
         text = clean_hook(completion.text)
         if not text or ctx.published:
-            ctx.notes.append("hook skipped (empty or too late)")
+            why = (
+                "too late" if ctx.published else "too long" if completion.text.strip() else "empty"
+            )
+            ctx.notes.append(f"hook skipped ({why})")
             return
         ctx.hook = text
         await bus.publish(

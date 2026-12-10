@@ -313,7 +313,9 @@ def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGat
             for choice in choices
         ]
         chains[role] = FallbackChain(clients)
-    return ModelGateway(chains, settings.timeouts_s, settings.stream_timeouts_s)
+    return ModelGateway(
+        chains, settings.timeouts_s, settings.stream_timeouts_s, settings.hedge_after_s
+    )
 
 
 def _storage(settings: Settings) -> tuple[CacheRepo, GlossaryRepo]:

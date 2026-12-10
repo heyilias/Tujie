@@ -179,6 +179,21 @@ class RouteStep:
                 reason=f"{obvious} region, no question",
             )
             ctx.notes.append(f"no router call: a {obvious} region")
+        elif (
+            kind == "figure"
+            and self._filler_chooses
+            and previous is None
+            and self._allowed("figure", "figure")
+        ):
+            # A figure is explained on the figure, never as plain text: no router, no choice (the
+            # text card stays the fallback for when the filler fails).
+            ctx.route = Route(
+                visual_type="figure",
+                language=language,
+                main_region=region_id,
+                reason="a figure region: the figure tour",
+            )
+            ctx.notes.append("no router call: a figure is explained on the figure")
         elif choices := self.filler_choices(ctx, kind):
             ctx.route = Route(
                 visual_type=self._default(kind),

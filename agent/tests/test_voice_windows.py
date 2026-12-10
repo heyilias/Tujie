@@ -76,7 +76,7 @@ def test_spoken_words_point_at_the_screen_words_they_cover() -> None:
     assert word_marks(say, (SpokenWord(0, 0, 2),))[0].words == []
 
 
-def test_the_script_becomes_read_then_say_clips_in_each_voice() -> None:
+def test_the_script_becomes_read_then_say_clips_in_the_explanations_language() -> None:
     script = [
         ScriptSegment(
             element_id="e1",
@@ -91,11 +91,18 @@ def test_the_script_becomes_read_then_say_clips_in_each_voice() -> None:
         ),
         ScriptSegment(element_id="e2", read="", say="新增的说明", note="说明"),
     ]
+    # Explained in Chinese: the English source words are not read aloud, every line is Chinese.
     clips = clips_from_script(script, "zh")
     assert [(c.element_id, c.part, c.language) for c in clips] == [
-        ("e1", "read", "en"),
         ("e1", "say", "zh"),
         ("e2", "say", "zh"),
+    ]
+    # Explained in English: they are, with their on-screen words for the marks.
+    clips = clips_from_script(script, "en")
+    assert [(c.element_id, c.part, c.language) for c in clips] == [
+        ("e1", "read", "en"),
+        ("e1", "say", "en"),
+        ("e2", "say", "en"),
     ]
     assert clips[0].screen_words == ("weighted", "sum")
 
