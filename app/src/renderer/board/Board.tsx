@@ -27,6 +27,7 @@ import type { Box } from "@shared/ipc/channels";
 import { t } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
+import { NumbersRace } from "../renderers/NumbersRace";
 import { IsoFlow } from "../renderers/IsoFlow";
 import { figureParts, planFigure } from "../renderers/figurePlan";
 import { beatClock, planMotion, specEdges, type MotionPlan } from "../motion/beats";
@@ -449,6 +450,20 @@ export function Board(props: BoardProps) {
   // drawing and whenever it gets smaller.
   const smallestRef = useRef<{ key: string; px: number } | null>(null);
   const speakingId = cursor.current;
+  // A table's numbers race: the column being said, else the last one said that has bars.
+  const raceRef = useRef<{ key: string; id: string } | null>(null);
+  const race = useMemo(() => {
+    const body = figure && spec ? (spec.body as FigureBody) : null;
+    if (!body?.example) return null;
+    const raced = (id: string | null) => (id ? body.callouts.find((c) => c.element_id === id && (c.bars?.length ?? 0) >= 2) : undefined);
+    const now = raced(speakingId);
+    const kept = raceRef.current?.key === drawingKey ? raced(raceRef.current.id) : undefined;
+    const callout = now ?? kept;
+    if (!callout) return null;
+    raceRef.current = { key: drawingKey, id: callout.element_id };
+    const label = spec!.elements.find((e) => e.id === callout.element_id)?.label ?? "";
+    return { id: callout.element_id, title: label, note: body.example.note, vars: body.example.vars, bars: callout.bars ?? [] };
+  }, [figure, spec, speakingId, drawingKey]);
   useEffect(() => {
     const el = cardRef.current;
     if (!el || !spec) return;
@@ -684,9 +699,21 @@ export function Board(props: BoardProps) {
                   ) : null}
                 </>
               ) : spec && figure ? (
-                <p className="tjb-draft" style={{ margin: 0 }}>
-                  {spec.summary}
-                </p>
+                <>
+                  <p className="tjb-draft" style={{ margin: 0 }}>
+                    {spec.summary}
+                  </p>
+                  {race ? (
+                    <NumbersRace
+                      key={`${drawingKey}:${race.id}`}
+                      title={race.title}
+                      note={race.note}
+                      vars={race.vars}
+                      bars={race.bars}
+                      language={spec.language}
+                    />
+                  ) : null}
+                </>
               ) : content?.status === "error" ? (
                 <p className="tjb-error" role="alert">
                   {t(language, "error")}: {content.error}

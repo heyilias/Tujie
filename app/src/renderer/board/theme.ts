@@ -219,6 +219,23 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-draft li { display:flex; align-items:baseline; gap:8px; }
 .tjb-draft li::before { content:"\\2192"; color:var(--pen); font-family:var(--sans); }
 .tjb-draft li.write { animation: tjb-write 650ms steps(22, end) both; }
+/* The numbers race: a table column worked out for one example, bars growing one after another. */
+.tjb-race { margin:14px 0 0; padding:12px 14px 10px; width:min(100%, 520px); border-radius:12px;
+  background:rgba(255, 255, 255, 0.04); border:1px solid rgba(255, 255, 255, 0.1); animation: tjb-race-in 260ms ease both; }
+.tjb-race figcaption { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin-bottom:8px; }
+.tjb-race figcaption b { font: 600 15px var(--sans); color:#fff; }
+.tjb-race figcaption span { font: 13px var(--sans); color:#aeb3bd; }
+.tjb-race ol { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:auto 1fr auto; gap:7px 10px; align-items:center; }
+.tjb-race li { display:contents; }
+.tjb-race-label { font: 13.5px var(--sans); color:#dfe2e8; white-space:nowrap; max-width:180px; overflow:hidden; text-overflow:ellipsis; }
+.tjb-race-track { height:12px; border-radius:6px; background:rgba(255, 255, 255, 0.07); overflow:hidden; }
+.tjb-race-track i { display:block; height:100%; border-radius:6px; background:var(--grad); transform-origin:left;
+  animation: tjb-race-grow 900ms cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * 140ms + 120ms); }
+.tjb-race-value { font: 600 13.5px var(--sans); color:#fff; font-variant-numeric: tabular-nums; text-align:right; white-space:nowrap;
+  animation: tjb-race-in 300ms ease both; animation-delay: calc(var(--i) * 140ms + 700ms); }
+@keyframes tjb-race-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+@keyframes tjb-race-in { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce) { .tjb-race, .tjb-race-track i, .tjb-race-value { animation:none; } }
 .tjb-error { font-family:var(--hand); font-size:17px; color:var(--ink); max-width:90%; text-align:center; line-height:1.5; }
 
 /* The card's tools: quiet in its corner until the pointer is on the card. */
