@@ -188,7 +188,8 @@ class ScriptStep:
 
         async def teach(lesson: Lesson) -> None:
             if ctx.lesson is None:
-                ctx.lesson = lesson
+                # The hook the student already heard stays: one opening, never two.
+                ctx.lesson = Lesson(hook=ctx.hook, analogy=lesson.analogy) if ctx.hook else lesson
                 await publish(feed.segments)
 
         async def label_the_rest() -> None:

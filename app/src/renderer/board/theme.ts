@@ -188,6 +188,26 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-foot .say.write { animation: tjb-write 1100ms steps(30, end) both; }
 .tjb-foot .arrow { color:var(--chip-mark, var(--pen)); }
 
+/* Reel-style captions: the words being spoken, a short line at a time. The word being said pops
+   in on the logo's gradient; the ones still to come wait, faint. Only transform and opacity move. */
+.tjb-cap { display:flex; flex-wrap:nowrap; align-items:baseline; gap:0 .3em; min-width:0; overflow:hidden;
+  font: 800 19px/1.25 var(--sans); letter-spacing:-.005em; color:var(--ink); white-space:nowrap;
+  animation: tjb-cap-in 240ms var(--settle) both; }
+.tjb-cap.cjk { gap:0; }
+.tjb-cap .w { display:inline-block; transform-origin:50% 80%; }
+.tjb-cap .w.next { opacity:.3; }
+.tjb-cap .w.now { background:var(--grad); -webkit-background-clip:text; background-clip:text; color:transparent;
+  animation: tjb-pop 260ms cubic-bezier(.3,1.6,.5,1) both; }
+.tjb-cap.big { flex-wrap:wrap; justify-content:center; text-align:center; white-space:normal; max-width:540px;
+  font-size:27px; line-height:1.3; gap:.12em .34em; font-style:normal; }
+.tjb-cap.big.cjk { gap:.12em 0; }
+.tjb-cap.big.write { display:block; color:var(--ink); animation: tjb-cap-in 420ms var(--settle) both; }
+.tjb-cap.still, .tjb-cap.still .w { animation:none !important; }
+@keyframes tjb-pop { 0% { transform: translateY(5px) scale(.72); opacity:.35; } 100% { transform:none; opacity:1; } }
+@keyframes tjb-cap-in { 0% { transform: translateY(8px); opacity:0; } 100% { transform:none; opacity:1; } }
+.tjb-wait.hook { gap:16px; font-style:normal; padding:6px 4px; }
+.tjb-wait-note { display:flex; align-items:center; gap:8px; font: italic 13px var(--sans); color:var(--ink-soft); }
+
 /* Waiting: a pen loop while TuJie reads, then the elements as they stream in. */
 .tjb-wait { display:grid; justify-items:center; gap:12px; color:var(--ink-soft); font: italic 14px var(--sans); }
 .tjb-wait svg path { fill:none; stroke:url(#tjb-grad); stroke-width:2.8; stroke-linecap:round; stroke-dasharray:240 240;

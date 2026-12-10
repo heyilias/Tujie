@@ -19,6 +19,7 @@ from tujie_agent.pipeline.steps.cache import CacheLookupStep
 from tujie_agent.pipeline.steps.check import CheckStep, SpecChecker
 from tujie_agent.pipeline.steps.fill import FillStep
 from tujie_agent.pipeline.steps.fixture_spec import FixtureSpecStep
+from tujie_agent.pipeline.steps.hook import HookStep
 from tujie_agent.pipeline.steps.ingest import IngestStep
 from tujie_agent.pipeline.steps.narrate import NarrateStep
 from tujie_agent.pipeline.steps.publish import PublishStep
@@ -87,6 +88,7 @@ StepFactory = Callable[[StepDeps], Step]
 def build_step_registry() -> Registry[str, StepFactory]:
     registry: Registry[str, StepFactory] = Registry("steps")
     registry.register("ingest", lambda d: IngestStep(d.readers, d.ocr, d.layout, d.source_chars))
+    registry.register("hook", lambda d: HookStep(d.gateway, d.prompts, d.tts, d.audio))
     registry.register(
         "read_formula",
         lambda d: ReadFormulaStep(

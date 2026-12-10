@@ -4,7 +4,15 @@
  * Events sent from the agent to the app over WS /stream/{request_id}. The `event` field tells them apart.
  */
 export type StreamEvent =
-  RoutedEvent | SpecPartialEvent | SpecFinalEvent | ScriptEvent | AudioEvent | TraceEvent | DoneEvent | ErrorEvent;
+  | RoutedEvent
+  | SpecPartialEvent
+  | SpecFinalEvent
+  | HookEvent
+  | ScriptEvent
+  | AudioEvent
+  | TraceEvent
+  | DoneEvent
+  | ErrorEvent;
 export type VisualTypeName =
   | "flow"
   | "formula"
@@ -213,6 +221,48 @@ export interface Cell {
   box?: [number, number, number, number] | null;
 }
 /**
+ * The explanation's first sentence, written by a small fast call as soon as the selection is read, long before the drawing: shown at once in the card, then spoken. Sent once with its text, then again with its audio (url, duration and word marks) when it is spoken. The narrator's lesson keeps this hook.
+ */
+export interface HookEvent {
+  event: "hook";
+  request_id: string;
+  language: Language;
+  /**
+   * One plain sentence (at most about 16 words, or 30 Chinese characters).
+   */
+  text: string;
+  /**
+   * The spoken hook's audio; null until it is spoken.
+   */
+  url?: string | null;
+  duration_ms?: number;
+  /**
+   * Word start times in the spoken hook (positions in `text`).
+   */
+  marks?: WordMark[];
+}
+/**
+ * When one spoken word starts in an audio clip, and where it is in the clip's text.
+ */
+export interface WordMark {
+  /**
+   * Start of the word in the clip, in milliseconds.
+   */
+  ms: number;
+  /**
+   * First character of the word in the spoken text (the segment's read or say).
+   */
+  start: number;
+  /**
+   * One past its last character.
+   */
+  end: number;
+  /**
+   * For a read clip: the indexes of the segment's on-screen words this spoken word covers.
+   */
+  words?: number[];
+}
+/**
  * The narration script, in drawing order. Sent right after spec_final with each element's source words to read (say and note still empty), then again, whole, each time the narrator finishes an element: each script event replaces the previous one. Audio for it follows in `audio` events, in playing order; an element's say clip always comes after a script event in which its say is written.
  */
 export interface ScriptEvent {
@@ -291,27 +341,10 @@ export interface AudioEvent {
    * Word start times, when the voice reports them (Windows voices do).
    */
   marks?: WordMark[];
-}
-/**
- * When one spoken word starts in an audio clip, and where it is in the clip's text.
- */
-export interface WordMark {
   /**
-   * Start of the word in the clip, in milliseconds.
+   * The words spoken in this clip (the segment's read or say), for the captions; word marks point into it.
    */
-  ms: number;
-  /**
-   * First character of the word in the spoken text (the segment's read or say).
-   */
-  start: number;
-  /**
-   * One past its last character.
-   */
-  end: number;
-  /**
-   * For a read clip: the indexes of the segment's on-screen words this spoken word covers.
-   */
-  words?: number[];
+  text?: string;
 }
 export interface TraceEvent {
   event: "trace";
@@ -342,6 +375,10 @@ export interface Timings {
    * The routed event.
    */
   routed_ms?: number | null;
+  /**
+   * The first hook event (its text).
+   */
+  hook_ms?: number | null;
   /**
    * The first spec_partial event.
    */

@@ -1,0 +1,121 @@
+"""The first sentence the user hears, long before the drawing.
+
+As soon as the selection is read, a small fast call writes the explanation's core idea in one
+sentence (measured on OpenDev: ~2.5 s). It is sent at once (`hook`, its text: the card shows
+it), then spoken, and sent again with its audio. The drawing is built meanwhile; the narrator's
+lesson keeps this hook, so the student never hears two different openings.
+
+It runs in the background and never fails the request: a hook that comes too late (the drawing
+is already out) or not at all is simply left out.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import re
+
+from tujie_agent.contracts import HookEvent, Language, WordMark
+from tujie_agent.gateway import ModelGateway
+from tujie_agent.language import detect_language
+from tujie_agent.pipeline.context import RequestContext
+from tujie_agent.pipeline.errors import TuJieError
+from tujie_agent.pipeline.events import EventBus
+from tujie_agent.pipeline.prompts import PromptLibrary
+from tujie_agent.ports.models import Message
+from tujie_agent.ports.storage import AudioRepo
+from tujie_agent.ports.voice import TtsEngine
+
+PROMPT = "hook.v1.md"
+SOURCE_CHARS = 1200
+WRITE_BUDGET_S = 6.0
+"""Later than this, the drawing is about to arrive with the narrator's own lesson."""
+MAX_WORDS = 24
+MAX_CJK = 45
+
+
+def clean_hook(text: str) -> str:
+    """One sentence, without quotes or a label; empty when nothing usable came back."""
+    line = next((part.strip() for part in text.strip().splitlines() if part.strip()), "")
+    line = re.sub(r"^(hook|sentence|答)\s*[:：]\s*", "", line, flags=re.IGNORECASE)
+    line = line.strip().strip("\"'“”‘’「」").strip()
+    if not line or "{" in line:
+        return ""
+    if sum(1 for ch in line if "一" <= ch <= "鿿") > 0:
+        return line if len(line) <= MAX_CJK else ""
+    return line if len(line.split()) <= MAX_WORDS else ""
+
+
+async def _ignore(_chunk: str) -> None:
+    return None
+
+
+class HookStep:
+    name = "hook"
+
+    def __init__(
+        self,
+        gateway: ModelGateway | None,
+        prompts: PromptLibrary | None,
+        tts: TtsEngine | None,
+        audio: AudioRepo | None,
+    ) -> None:
+        self._gateway = gateway
+        self._prompts = prompts
+        self._tts = tts
+        self._audio = audio
+
+    async def run(self, ctx: RequestContext, bus: EventBus) -> None:
+        source = ctx.source.text.strip() if ctx.source else ""
+        if ctx.followup is not None or not source:
+            return  # a follow-up keeps its drawing on screen: nothing to wait through
+        if self._gateway is None or self._prompts is None or not self._gateway.has("narrator"):
+            return
+        if not self._prompts.has(PROMPT):
+            return
+        language = ctx.request.language_override or detect_language(source, ctx.default_language)
+        ctx.background.append(asyncio.create_task(self._hook(ctx, bus, source, language)))
+        ctx.notes.append("hook written in the background")
+
+    async def _hook(self, ctx: RequestContext, bus: EventBus, source: str, language: Language) -> None:
+        assert self._gateway is not None and self._prompts is not None
+        messages = [
+            Message(role="system", content=self._prompts.text(PROMPT)),
+            Message(role="user", content=f"language: {language}\n\n{source[:SOURCE_CHARS]}"),
+        ]
+        try:
+            # Streamed, like the measurement: the first token in ~2 s, the sentence right after.
+            completion = await asyncio.wait_for(
+                self._gateway.stream("narrator", messages, on_text=_ignore), WRITE_BUDGET_S
+            )
+        except (TuJieError, asyncio.TimeoutError) as error:
+            code = error.code if isinstance(error, TuJieError) else "timeout"
+            ctx.notes.append(f"hook skipped ({code})")
+            return
+        ctx.record(completion)
+        text = clean_hook(completion.text)
+        if not text or ctx.published:
+            ctx.notes.append("hook skipped (empty or too late)")
+            return
+        ctx.hook = text
+        await bus.publish(
+            HookEvent(event="hook", request_id=ctx.request_id, language=language, text=text)
+        )
+        if self._tts is None or self._audio is None:
+            return
+        try:
+            clip = await self._tts.synthesize(text, language)
+        except TuJieError as error:
+            ctx.notes.append(f"hook not spoken ({error.code})")
+            return
+        audio_id = self._audio.put(clip.audio, clip.mime_type)
+        await bus.publish(
+            HookEvent(
+                event="hook",
+                request_id=ctx.request_id,
+                language=language,
+                text=text,
+                url=f"/audio/{audio_id}",
+                duration_ms=clip.duration_ms,
+                marks=[WordMark(ms=w.ms, start=w.start, end=w.end) for w in clip.words],
+            )
+        )

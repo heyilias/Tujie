@@ -10,6 +10,7 @@ export type {
   SpecPartialEvent,
   SpecFinalEvent,
   AudioEvent,
+  HookEvent,
   TraceEvent,
   DoneEvent,
   ErrorEvent,

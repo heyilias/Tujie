@@ -59,6 +59,8 @@ class RequestContext:
     grounding: list[GroundingResult] = field(default_factory=list)
     script: list[ScriptSegment] = field(default_factory=list)
     """The narration script (read, say, note per element), written after publish."""
+    hook: str | None = None
+    """The first sentence, written by `hook` while the drawing is built; the lesson keeps it."""
     lesson: Lesson | None = None
     """The narrator's hook and analogy, once written; sent with every later `script` event."""
     script_feed: ScriptFeed | None = None

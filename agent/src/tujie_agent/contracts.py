@@ -19,6 +19,7 @@ from tujie_agent.generated.events import (
     AudioEvent,
     DoneEvent,
     ErrorEvent,
+    HookEvent,
     GroundedWord,
     GroundingResult,
     Lesson,
@@ -77,6 +78,7 @@ StreamEvent = (
     | SpecPartialEvent
     | SpecFinalEvent
     | ScriptEvent
+    | HookEvent
     | AudioEvent
     | TraceEvent
     | DoneEvent
@@ -97,6 +99,7 @@ __all__ = [
     "DoneEvent",
     "Element",
     "ErrorEvent",
+    "HookEvent",
     "ExplainAccepted",
     "ExplainRequest",
     "FigureBody",

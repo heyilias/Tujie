@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { StreamEvent } from "@shared/contracts";
-import { initialPanelState, reducePanel, type PanelAction } from "@renderer/state/panelState";
+import { HOOK_CLIP, initialPanelState, reducePanel, type PanelAction } from "@renderer/state/panelState";
 import { readJsonLines } from "./helpers";
 
 describe("panel reducer", () => {
@@ -45,7 +45,7 @@ describe("panel reducer", () => {
     expect(asking.spec).toBe(done.spec);
     expect(asking.question).toBe("why scale?");
     const spoken = reducePanel(asking, { event: "audio", request_id: "r", element_id: "e1", url: "/a.mp3", duration_ms: 900 });
-    expect(spoken.narration).toEqual([{ elementId: "e1", url: "/a.mp3", durationMs: 900, part: null, marks: [] }]);
+    expect(spoken.narration).toEqual([{ elementId: "e1", url: "/a.mp3", durationMs: 900, part: null, marks: [], text: "" }]);
     const read = reducePanel(spoken, {
       event: "audio",
       request_id: "r",
@@ -79,3 +79,28 @@ describe("panel reducer", () => {
   });
 });
 
+
+describe("the hook (the first sentence, before the drawing)", () => {
+  const start = reducePanel(initialPanelState, { event: "local_request_started" });
+  const hook = (url: string | null) => ({ event: "hook" as const, request_id: "r", language: "en" as const, text: " Errors flow backwards. ", url, duration_ms: 1500, marks: [{ ms: 0, start: 0, end: 6 }] });
+
+  it("is shown at once, and its voice opens the narration", () => {
+    const shown = reducePanel(start, hook(null));
+    expect(shown.hook).toBe("Errors flow backwards.");
+    expect(shown.narration).toEqual([]);
+    const spoken = reducePanel(shown, hook("/audio/h"));
+    expect(spoken.narration).toEqual([{ elementId: HOOK_CLIP, url: "/audio/h", durationMs: 1500, part: null, marks: [{ ms: 0, start: 0, end: 6 }], text: "Errors flow backwards." }]);
+  });
+
+  it("is only shown when its voice comes after the first clip", () => {
+    const first = reducePanel(start, { event: "audio", request_id: "r", element_id: "e1", url: "/a", duration_ms: 900 });
+    const late = reducePanel(first, hook("/audio/h"));
+    expect(late.hook).toBe("Errors flow backwards.");
+    expect(late.narration.map((c) => c.elementId)).toEqual(["e1"]);
+  });
+
+  it("is forgotten by a follow-up", () => {
+    const spoken = reducePanel(reducePanel(start, hook(null)), { event: "local_followup_started", question: null });
+    expect(spoken.hook).toBeNull();
+  });
+});

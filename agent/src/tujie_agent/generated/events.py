@@ -174,6 +174,10 @@ class AudioEvent(BaseModel):
     """
     Word start times, when the voice reports them (Windows voices do).
     """
+    text: str | None = ""
+    """
+    The words spoken in this clip (the segment's read or say), for the captions; word marks point into it.
+    """
 
 
 class TraceEvent(BaseModel):
@@ -202,6 +206,10 @@ class Timings(BaseModel):
     routed_ms: int | None = Field(None, ge=0)
     """
     The routed event.
+    """
+    hook_ms: int | None = Field(None, ge=0)
+    """
+    The first hook event (its text).
     """
     first_partial_ms: int | None = Field(None, ge=0)
     """
@@ -251,6 +259,32 @@ class ScriptEvent(BaseModel):
     lesson: Lesson | None = None
     """
     The intuition the whole explanation builds toward: shown and said before the first beat. Absent until the narrator has written it.
+    """
+
+
+class HookEvent(BaseModel):
+    """
+    The explanation's first sentence, written by a small fast call as soon as the selection is read, long before the drawing: shown at once in the card, then spoken. Sent once with its text, then again with its audio (url, duration and word marks) when it is spoken. The narrator's lesson keeps this hook.
+    """
+
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    event: Literal["hook"]
+    request_id: str
+    language: Literal["zh", "en"] = Field(..., title="Language")
+    text: str
+    """
+    One plain sentence (at most about 16 words, or 30 Chinese characters).
+    """
+    url: str | None = None
+    """
+    The spoken hook's audio; null until it is spoken.
+    """
+    duration_ms: int | None = Field(0, ge=0)
+    marks: list[WordMark] | None = Field([], validate_default=True)
+    """
+    Word start times in the spoken hook (positions in `text`).
     """
 
 
@@ -305,6 +339,7 @@ class StreamEvent(
         RoutedEvent
         | SpecPartialEvent
         | SpecFinalEvent
+        | HookEvent
         | ScriptEvent
         | AudioEvent
         | TraceEvent
@@ -316,6 +351,7 @@ class StreamEvent(
         RoutedEvent
         | SpecPartialEvent
         | SpecFinalEvent
+        | HookEvent
         | ScriptEvent
         | AudioEvent
         | TraceEvent

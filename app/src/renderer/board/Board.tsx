@@ -29,11 +29,13 @@ import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
 import { figureParts, planFigure } from "../renderers/figurePlan";
 import { beatClock, planMotion, specEdges, type MotionPlan } from "../motion/beats";
+import { captionAt, captionKey, type Caption } from "../motion/captions";
 import { MotionLayer } from "../motion/layer";
 import { lessonAt, lessonTokens } from "../motion/lesson";
 import { LessonIntro, LessonLine, applyLesson, settleVector, type SettleVector } from "../motion/LessonView";
 import { frameAt } from "../motion/motionAt";
 import { BOARD_END_MS } from "../state/boardFeed";
+import { HOOK_CLIP } from "../state/panelState";
 import { marksAt } from "../state/conductor";
 import { CARD_CHROME, TEXT_SCALE, cardWant, drawingRoom, grow, takeawayParts, type Size } from "./card";
 import { DrawLayer } from "./draw";
@@ -137,9 +139,10 @@ export function Board(props: BoardProps) {
             known: new Set(spec?.elements.map((e) => e.id) ?? []),
             type: spec?.type,
             edges: specEdges(spec?.body),
+            heard: Boolean(content?.hook),
           })
         : null,
-    [plan, spec, content?.script, content?.narration, content?.voiced, lesson],
+    [plan, spec, content?.script, content?.narration, content?.voiced, lesson, content?.hook],
   );
   const beatRef = useRef(-1);
   const motionRef = useRef(motion);
@@ -177,6 +180,31 @@ export function Board(props: BoardProps) {
   contentRef.current = content;
   const playingRef = useRef(props.playing);
   playingRef.current = props.playing;
+  // The words being spoken, reel-style: re-rendered only when the line or the word changes.
+  const [caption, setCaption] = useState<{ clip: string; hook: boolean; caption: Caption } | null>(null);
+  const captionRef = useRef("");
+  const captionNow = (t: BoardTimes) => {
+    const c = contentRef.current;
+    let next: { clip: string; hook: boolean; caption: Caption } | null = null;
+    let key = "";
+    if (c?.voiced && t.voice !== null && t.voice < BOARD_END_MS - 1) {
+      const head = clipAt(c.narration, t.voice);
+      const clip = head ? c.narration[head.clip] : undefined;
+      if (head && clip?.text) {
+        const hook = clip.elementId === HOOK_CLIP;
+        // The hook is shown whole (big, while the drawing is built); other lines a few words at a time.
+        const found = captionAt(clip.text, clip.marks, clip.durationMs, head.ms, hook && !c.spec ? Infinity : undefined);
+        if (found) {
+          next = { clip: `${c.requestId}:${head.clip}`, hook, caption: found };
+          key = `${next.clip}:${hook && !c.spec ? "big" : "line"}:${captionKey(head.clip, found)}`;
+        }
+      }
+    }
+    if (key !== captionRef.current) {
+      captionRef.current = key;
+      setCaption(next);
+    }
+  };
 
   const cursorAt = (t: BoardTimes): Cursor => {
     const c = contentRef.current;
@@ -337,6 +365,7 @@ export function Board(props: BoardProps) {
       layerRef.current?.apply(t, next.current, hoveredRef.current, layerFx?.dimmer(fx) ?? null);
       playLesson(m, t, reduced);
       beatChips(t);
+      captionNow(t);
       frame = requestAnimationFrame(loop);
     };
     frame = requestAnimationFrame(loop);
@@ -635,14 +664,23 @@ export function Board(props: BoardProps) {
                   {t(language, "error")}: {content.error}
                 </p>
               ) : (
-                <Waiting language={language} labels={content?.partialLabels ?? []} drawing={content?.status === "routed" || content?.status === "drawing"} />
+                <Waiting
+                  language={language}
+                  labels={content?.partialLabels ?? []}
+                  drawing={content?.status === "routed" || content?.status === "drawing"}
+                  hook={content?.hook ?? null}
+                  caption={caption?.hook ? caption.caption : null}
+                  still={reducedMotion}
+                />
               )}
             </div>
           </div>
         </main>
 
         <footer className="tjb-foot" style={noteChip ? (chipVars(noteChip) as CSSProperties) : undefined}>
-          {note ? (
+          {caption && spec ? (
+            <CaptionLine key={caption.clip} caption={caption.caption} cjk={language === "zh"} still={reducedMotion} />
+          ) : note ? (
             <>
               <span className="arrow">→</span>
               <span key={`${cursor.current}:${cursor.segment ?? ""}`} className="say write">
@@ -749,7 +787,52 @@ function place(rect: Rect, pad = 0): CSSProperties {
 }
 
 /** Before the drawing: a pen loop while TuJie reads, then each element written on as it streams in. */
-function Waiting({ language, labels, drawing }: { language: "zh" | "en"; labels: string[]; drawing: boolean }) {
+/** The words being spoken: the ones said so far, the one being said popping in, the rest faint. */
+function CaptionLine({ caption, cjk, big = false, still }: { caption: Caption; cjk: boolean; big?: boolean; still: boolean }) {
+  return (
+    <span className={`tjb-cap${big ? " big" : ""}${cjk ? " cjk" : ""}${still ? " still" : ""}`} key={caption.group} aria-live="off">
+      {caption.words.map((w, i) => (
+        <span key={`${caption.group}:${i}:${w.state}`} className={`w ${w.state}`}>
+          {w.text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function Waiting({
+  language,
+  labels,
+  drawing,
+  hook,
+  caption,
+  still,
+}: {
+  language: "zh" | "en";
+  labels: string[];
+  drawing: boolean;
+  hook: string | null;
+  caption: Caption | null;
+  still: boolean;
+}) {
+  if (hook) {
+    // The first sentence, big, while the drawing is built: each word lights up as it is said.
+    return (
+      <div className="tjb-wait hook" aria-busy>
+        {caption ? (
+          <CaptionLine caption={caption} cjk={language === "zh"} big still={still} />
+        ) : (
+          <span className={`tjb-cap big${language === "zh" ? " cjk" : ""}${still ? " still" : ""} write`}>{hook}</span>
+        )}
+        <span className="tjb-wait-note">
+          <svg width="64" height="18" viewBox="0 0 120 34" aria-hidden>
+            <path d="M6 22 C 22 4, 34 4, 40 18 S 62 32, 72 16 S 98 4, 114 18" />
+          </svg>
+          {t(language, "boardDrawing")}
+        </span>
+      </div>
+    );
+  }
   return (
     <div className="tjb-wait" aria-busy>
       <svg width="120" height="34" viewBox="0 0 120 34" aria-hidden>

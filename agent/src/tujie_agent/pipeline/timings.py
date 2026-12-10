@@ -11,6 +11,7 @@ from tujie_agent.pipeline.context import RequestContext
 
 _FIRST: dict[str, str] = {
     "routed": "routed_ms",
+    "hook": "hook_ms",
     "spec_partial": "first_partial_ms",
     "spec_final": "spec_final_ms",
     "audio": "first_audio_ms",

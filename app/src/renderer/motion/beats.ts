@@ -153,6 +153,8 @@ export interface BeatInput {
   /** The drawing's type and arrows, for the default motion of a line without a cue. */
   type?: string;
   edges?: Set<string>;
+  /** The hook was already shown (and said) while the drawing was built: no big intro again. */
+  heard?: boolean;
 }
 
 export interface MotionPlan {
@@ -183,7 +185,7 @@ export function planMotion(input: BeatInput): MotionPlan {
   const hook = typeof lesson?.hook === "string" ? lesson.hook.trim() : "";
   const analogy = typeof lesson?.analogy === "string" ? lesson.analogy.trim() : "";
   // Written on as the drawing arrives, big for a moment, then settled into its compact line.
-  const intro: Intro | null = hook ? { hook, analogy, end: INTRO_MS } : null;
+  const intro: Intro | null = hook ? { hook, analogy, end: input.heard ? 0 : INTRO_MS } : null;
   let voice: Beat[] | null = null;
   if (voiced && narration.length > 0) {
     voice = segmentRuns(script, narration).map((run) =>

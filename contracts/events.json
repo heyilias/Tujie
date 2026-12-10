@@ -13,6 +13,9 @@
       "$ref": "#/$defs/SpecFinalEvent"
     },
     {
+      "$ref": "#/$defs/HookEvent"
+    },
+    {
       "$ref": "#/$defs/ScriptEvent"
     },
     {
@@ -155,6 +158,55 @@
         "lesson": {
           "$ref": "#/$defs/Lesson",
           "description": "The intuition the whole explanation builds toward: shown and said before the first beat. Absent until the narrator has written it."
+        }
+      }
+    },
+    "HookEvent": {
+      "title": "HookEvent",
+      "type": "object",
+      "additionalProperties": false,
+      "description": "The explanation's first sentence, written by a small fast call as soon as the selection is read, long before the drawing: shown at once in the card, then spoken. Sent once with its text, then again with its audio (url, duration and word marks) when it is spoken. The narrator's lesson keeps this hook.",
+      "required": [
+        "event",
+        "request_id",
+        "language",
+        "text"
+      ],
+      "properties": {
+        "event": {
+          "type": "string",
+          "const": "hook"
+        },
+        "request_id": {
+          "type": "string"
+        },
+        "language": {
+          "$ref": "common.json#/$defs/Language"
+        },
+        "text": {
+          "type": "string",
+          "description": "One plain sentence (at most about 16 words, or 30 Chinese characters)."
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null,
+          "description": "The spoken hook's audio; null until it is spoken."
+        },
+        "duration_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0
+        },
+        "marks": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WordMark"
+          },
+          "default": [],
+          "description": "Word start times in the spoken hook (positions in `text`)."
         }
       }
     },
@@ -419,6 +471,11 @@
           },
           "default": [],
           "description": "Word start times, when the voice reports them (Windows voices do)."
+        },
+        "text": {
+          "type": "string",
+          "default": "",
+          "description": "The words spoken in this clip (the segment's read or say), for the captions; word marks point into it."
         }
       }
     },
@@ -532,6 +589,15 @@
           "minimum": 0,
           "default": null,
           "description": "The routed event."
+        },
+        "hook_ms": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "default": null,
+          "description": "The first hook event (its text)."
         },
         "first_partial_ms": {
           "type": [

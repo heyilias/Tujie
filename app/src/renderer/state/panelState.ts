@@ -23,7 +23,12 @@ export interface NarrationClip {
   part: "read" | "say" | null;
   /** When each word starts in the clip (Windows voices report it). */
   marks: WordMark[];
+  /** The words spoken (the marks point into it), for the captions; "" or absent when unknown. */
+  text?: string;
 }
+
+/** The element id of the hook's clip: it opens the narration, before any element. */
+export const HOOK_CLIP = "hook";
 
 export interface PanelState {
   status: PanelStatus;
@@ -39,6 +44,8 @@ export interface PanelState {
   script: ScriptSegment[];
   /** The intuition and analogy said before the first beat (null until the script brings one). */
   lesson: Lesson | null;
+  /** The first sentence, shown and said while the drawing is built (null until it is written). */
+  hook: string | null;
   trace: TraceEvent[];
   totalMs: number | null;
   totalCostCny: number | null;
@@ -67,6 +74,7 @@ export const initialPanelState: PanelState = {
   narration: [],
   script: [],
   lesson: null,
+  hook: null,
   trace: [],
   totalMs: null,
   totalCostCny: null,
@@ -88,6 +96,7 @@ export function reducePanel(state: PanelState, action: PanelAction): PanelState 
         narration: [],
         script: [],
         lesson: null,
+        hook: null,
         trace: [],
         totalMs: null,
         totalCostCny: null,
@@ -118,6 +127,19 @@ export function reducePanel(state: PanelState, action: PanelAction): PanelState 
       };
     case "script":
       return { ...state, script: action.segments, lesson: action.lesson?.hook?.trim() ? action.lesson : null };
+    case "hook": {
+      const text = action.text.trim();
+      if (!text) return state;
+      // Its voice opens the narration; one that comes after the first clip is only shown.
+      const spoken = typeof action.url === "string" && action.url !== "" && state.narration.length === 0;
+      return {
+        ...state,
+        hook: text,
+        narration: spoken
+          ? [{ elementId: HOOK_CLIP, url: action.url!, durationMs: action.duration_ms ?? 0, part: null, marks: action.marks ?? [], text }]
+          : state.narration,
+      };
+    }
     case "audio":
       return {
         ...state,
@@ -129,6 +151,7 @@ export function reducePanel(state: PanelState, action: PanelAction): PanelState 
             durationMs: action.duration_ms,
             part: action.part ?? null,
             marks: action.marks ?? [],
+            text: action.text ?? "",
           },
         ],
       };

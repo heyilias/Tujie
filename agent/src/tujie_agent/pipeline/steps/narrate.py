@@ -344,6 +344,7 @@ class NarrateStep:
                         url=f"/audio/{audio_id}",
                         duration_ms=clip.duration_ms,
                         part=segment.part,
+                        text=segment.text,
                         marks=word_marks(segment, clip.words),
                     )
                 )

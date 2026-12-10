@@ -71,6 +71,8 @@ export interface BoardClip {
   durationMs: number;
   part: "read" | "say" | null;
   marks: WordMark[];
+  /** The words spoken, for the captions ("" or absent when unknown). */
+  text?: string;
 }
 
 export type BoardStatus = "idle" | "waiting" | "routed" | "drawing" | "done" | "error";
@@ -89,6 +91,8 @@ export interface BoardContent {
   script: ScriptSegment[];
   /** The hook and analogy written before the first beat (absent: no intro). */
   lesson?: Lesson | null;
+  /** The first sentence, shown and said while the drawing is built (absent: none yet). */
+  hook?: string | null;
   narration: BoardClip[];
   /** True when the voice conducts the drawing; false: the board draws at a steady pace. */
   voiced: boolean;
@@ -291,7 +295,7 @@ export function sourceBoxesFor(
 // ---- the card beside the selection, and the pill ----------------------------------------------
 
 /** The explanation card's size: fitted to its drawing, within these (DIP). */
-export const CARD_MAX = { width: 640, height: 520 } as const;
+export const CARD_MAX = { width: 640, height: 600 } as const;
 export const CARD_MIN = { width: 300, height: 170 } as const;
 /** Between the selection and the card. */
 export const CARD_GAP = 22;
