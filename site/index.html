@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TuJie 图解 — Select it. See it explained, right where it is.</title>
+  <meta name="description" content="TuJie explains the part of a paper you don't understand — a paragraph, a table, a figure, a formula or code — by drawing, animating and narrating it right on the page. English and 中文." />
+  <meta property="og:title" content="TuJie 图解 — the explanation is drawn right where you read" />
+  <meta property="og:description" content="Select any part of a paper. TuJie draws it, animates it and talks you through it, on the page itself." />
+  <meta property="og:image" content="assets/table-race.webp" />
+  <meta name="theme-color" content="#0d0e13" />
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="TuJie home">
+      <img src="assets/logo.svg" alt="" width="30" height="30" />
+      <span>TuJie <em>图解</em></span>
+    </a>
+    <nav class="links" aria-label="Sections">
+      <a href="#what" data-i18n="nav.what">What it explains</a>
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#trust" data-i18n="nav.trust">Why trust it</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+    <div class="nav-right">
+      <div class="lang" role="radiogroup" aria-label="Language">
+        <button type="button" role="radio" data-lang="en" aria-checked="true">EN</button>
+        <button type="button" role="radio" data-lang="zh" aria-checked="false">中</button>
+      </div>
+      <a class="btn btn-small" href="#download" data-i18n="nav.cta">Get TuJie</a>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- ============ hero ============ -->
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span><span data-i18n="hero.eyebrow">Free beta for Windows · built for reading papers</span></p>
+        <h1>
+          <span data-i18n="hero.h1a">Select it.</span><br />
+          <span class="grad" data-i18n="hero.h1b">See it explained</span><br />
+          <span data-i18n="hero.h1c">right where it is.</span>
+        </h1>
+        <p class="lead" data-i18n="hero.lead">Drag a box around the paragraph, table, figure, formula or code you don't get. TuJie draws it, animates it and talks you through it — on the page itself, in English or 中文.</p>
+        <div class="cta-row">
+          <a class="btn" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-i18n="hero.download">Download for Windows</span></a>
+          <a class="btn btn-ghost" href="#what" data-i18n="hero.see">See what it does</a>
+        </div>
+        <p class="keys"><kbd>Ctrl</kbd><b>+</b><kbd>Shift</kbd><b>+</b><kbd>E</kbd> <span data-i18n="hero.keys">anywhere on your screen</span></p>
+      </div>
+
+      <!-- The product, acted out: select a table, the outline glows, the card explains it. -->
+      <div class="stage" aria-label="TuJie explaining a table from a paper" role="img">
+        <div class="paper">
+          <div class="paper-head"><b>3.2</b> <span data-i18n="demo.section">Why Self-Attention</span></div>
+          <div class="ln w90"></div><div class="ln w75"></div>
+          <table class="mini">
+            <thead><tr><th data-i18n="demo.layer">Layer</th><th data-i18n="demo.cost">Cost</th><th data-i18n="demo.steps">Steps in order</th></tr></thead>
+            <tbody>
+              <tr><td>Self-Attention</td><td class="c1"><i class="g bad"></i>O(n²·d)</td><td class="c2"><i class="g good"></i>O(1)</td></tr>
+              <tr><td>Recurrent</td><td class="c1"><i class="g good"></i>O(n·d²)</td><td class="c2"><i class="g bad"></i>O(n)</td></tr>
+              <tr><td>Convolutional</td><td class="c1"><i class="g mid"></i>O(k·n·d²)</td><td class="c2"><i class="g good"></i>O(1)</td></tr>
+            </tbody>
+          </table>
+          <div class="ln w85"></div><div class="ln w60"></div>
+          <div class="select" aria-hidden="true"></div>
+          <div class="cursor" aria-hidden="true"></div>
+          <div class="note" data-i18n="demo.note">fewer = more parallel</div>
+        </div>
+        <div class="card">
+          <div class="card-top"><img src="assets/logo.svg" alt="" width="22" height="22" /><b data-i18n="demo.title">Attention trades cost for reach</b></div>
+          <p class="typed" data-i18n="demo.opening">This table compares three kinds of layers. Let's see which one is fastest — and what it costs.</p>
+          <div class="race">
+            <div class="race-head"><b data-i18n="demo.raceTitle">Steps that must wait</b><span data-i18n="demo.raceNote">a 1,000-word sentence</span></div>
+            <div class="bar"><span>Self-Attention</span><i style="--w: 2%"></i><em>1</em></div>
+            <div class="bar"><span>Recurrent</span><i style="--w: 100%"></i><em>1,000</em></div>
+            <div class="bar"><span>Convolutional</span><i style="--w: 2%"></i><em>1</em></div>
+          </div>
+        </div>
+        <div class="pill" aria-hidden="true"><img src="assets/logo.svg" alt="" width="18" height="18" /><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="pill-langs"><b>Auto</b><span>中</span><span>EN</span></span></div>
+      </div>
+    </section>
+
+    <section class="works-in">
+      <p data-i18n="works.title">Works on top of any app — no plug-ins, no copy-paste</p>
+      <ul>
+        <li>PDF readers</li><li>Chrome · Edge</li><li>arXiv</li><li>Zotero</li><li>Overleaf</li><li>Notion</li><li data-i18n="works.wechat">WeChat articles</li><li data-i18n="works.slides">Lecture slides</li>
+      </ul>
+    </section>
+
+    <!-- ============ problem ============ -->
+    <section class="why">
+      <h2 data-i18n="why.h2">Reading a paper shouldn't mean ten tabs and a chatbot</h2>
+      <div class="why-grid">
+        <article>
+          <span class="tag" data-i18n="why.oldTag">Today</span>
+          <h3 data-i18n="why.oldH">Copy, paste, read a wall of text</h3>
+          <p data-i18n="why.oldP">You screenshot the table, paste it into a chat, and get paragraphs back — in another window, about something you can no longer see.</p>
+        </article>
+        <article class="new">
+          <span class="tag" data-i18n="why.newTag">With TuJie</span>
+          <h3 data-i18n="why.newH">The explanation comes to the page</h3>
+          <p data-i18n="why.newP">The part you selected lights up. A drawing builds itself beside it, in step with a calm voice, and every arrow points back at the words, cells or curves it's about.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ gallery ============ -->
+    <section id="what" class="gallery">
+      <h2 data-i18n="what.h2">It knows what you selected — and draws the right thing</h2>
+      <p class="sub" data-i18n="what.sub">Real explanations, captured from the app.</p>
+      <div class="tabs" role="tablist" aria-label="Kinds of selection">
+        <button role="tab" aria-selected="true" data-shot="table" data-i18n="what.tTable">Tables</button>
+        <button role="tab" aria-selected="false" data-shot="figure" data-i18n="what.tFigure">Charts & figures</button>
+        <button role="tab" aria-selected="false" data-shot="flow" data-i18n="what.tFlow">Paragraphs</button>
+        <button role="tab" aria-selected="false" data-shot="heatmap" data-i18n="what.tHeat">Heatmaps</button>
+        <button role="tab" aria-selected="false" data-shot="code" data-i18n="what.tCode">Code</button>
+        <button role="tab" aria-selected="false" data-shot="sentence" data-i18n="what.tSentence">A single sentence</button>
+      </div>
+      <div class="shot-wrap">
+        <figure class="shot is-on" data-shot="table">
+          <img src="assets/table-race.webp" alt="A results table toured on the page: each column graded green, amber or red, and its formulas raced as real numbers in the card" loading="lazy" width="1500" height="494" />
+          <figcaption><b data-i18n="what.cTableH">Every column graded, every formula made real.</b> <span data-i18n="what.cTableP">TuJie reads the table from the picture, marks the best and worst cell in each column on the page, and races the formulas as real numbers — 1 step against 1,000.</span></figcaption>
+        </figure>
+        <figure class="shot" data-shot="figure">
+          <img src="assets/chart-tour.webp" alt="A bar chart toured on the figure itself, each part outlined with a handwritten note" loading="lazy" width="1490" height="490" />
+          <figcaption><b data-i18n="what.cFigH">A guided tour of the figure itself.</b> <span data-i18n="what.cFigP">Axes, series and the pattern that matters are outlined on the real chart, one at a time, like a TA walking you through it.</span></figcaption>
+        </figure>
+        <figure class="shot" data-shot="flow">
+          <img src="assets/flow-zh.webp" alt="A Chinese paragraph explained as an animated flow of blocks" loading="lazy" width="1500" height="686" />
+          <figcaption><b data-i18n="what.cFlowH">A process becomes a little world of blocks.</b> <span data-i18n="what.cFlowP">Steps light up as they're spoken, tokens travel along the wires, and the sentence on the page is underlined in the same colour.</span></figcaption>
+        </figure>
+        <figure class="shot" data-shot="heatmap">
+          <img src="assets/heatmap-tour.webp" alt="An attention heatmap explained on the figure" loading="lazy" width="1420" height="780" />
+          <figcaption><b data-i18n="what.cHeatH">Heatmaps, scatter plots, diagrams.</b> <span data-i18n="what.cHeatP">Rows, columns and the cells that tell the story — explained where they are, with what the colours mean.</span></figcaption>
+        </figure>
+        <figure class="shot" data-shot="code">
+          <img src="assets/code-trace.webp" alt="Code explained line by line with example values" loading="lazy" width="1200" height="780" />
+          <figcaption><b data-i18n="what.cCodeH">Code, one step at a time.</b> <span data-i18n="what.cCodeP">A line-by-line walkthrough with example values, so you see the state change instead of guessing it.</span></figcaption>
+        </figure>
+        <figure class="shot" data-shot="sentence">
+          <img src="assets/sentence-map.webp" alt="A single sentence explained as a concept map" loading="lazy" width="1500" height="684" />
+          <figcaption><b data-i18n="what.cSentH">Even one sentence gets a picture.</b> <span data-i18n="what.cSentP">A dense claim or a title becomes a small map of its idea and its parts, built up as it's explained.</span></figcaption>
+        </figure>
+      </div>
+      <ul class="kinds">
+        <li data-i18n="what.k1">Paragraphs & methods</li><li data-i18n="what.k2">Results tables</li><li data-i18n="what.k3">Line, bar & scatter charts</li><li data-i18n="what.k4">Heatmaps</li><li data-i18n="what.k5">Architecture diagrams</li><li data-i18n="what.k6">Flowcharts</li><li data-i18n="what.k7">Formulas</li><li data-i18n="what.k8">Code</li><li data-i18n="what.k9">Timelines & history</li><li data-i18n="what.k10">Comparisons</li><li data-i18n="what.k11">Posts & threads</li>
+      </ul>
+    </section>
+
+    <!-- ============ how ============ -->
+    <section id="how" class="how">
+      <h2 data-i18n="how.h2">Three seconds to start. No new window.</h2>
+      <ol class="steps">
+        <li>
+          <span class="num">1</span>
+          <h3><span data-i18n="how.s1h">Press</span> <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>E</kbd></h3>
+          <p data-i18n="how.s1p">In any app — your PDF reader, the browser, slides. The screen freezes so you can aim.</p>
+        </li>
+        <li>
+          <span class="num">2</span>
+          <h3 data-i18n="how.s2h">Drag a box</h3>
+          <p data-i18n="how.s2p">Around the part you don't get. Only that box is ever captured.</p>
+        </li>
+        <li>
+          <span class="num">3</span>
+          <h3 data-i18n="how.s3h">Watch and listen</h3>
+          <p data-i18n="how.s3p">A plain-words opening within seconds, then the drawing builds itself, in step with the voice.</p>
+        </li>
+      </ol>
+      <div class="pill-show">
+        <img src="assets/pill.webp" alt="The TuJie command bar: voice, replay, captions, language and side panel" loading="lazy" width="810" height="75" />
+        <p data-i18n="how.pill">Pause, replay, captions, ask a follow-up, or switch between English and 中文 mid-explanation — from one small bar.</p>
+      </div>
+    </section>
+
+    <!-- ============ trust ============ -->
+    <section id="trust" class="trust">
+      <h2 data-i18n="trust.h2">An explanation you can check</h2>
+      <div class="trust-grid">
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>
+          <h3 data-i18n="trust.g1h">Grounded in your page</h3>
+          <p data-i18n="trust.g1p">Every box, label and arrow is linked to a quote, a cell or a code line in your selection. A checking step rejects anything with no source — so it doesn't make things up.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7"/><circle cx="18" cy="16" r="3"/></svg>
+          <h3 data-i18n="trust.g2h">Numbers done exactly</h3>
+          <p data-i18n="trust.g2p">When a table's cells are formulas, the app works them out itself for a realistic example. The model never guesses arithmetic.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          <h3 data-i18n="trust.g3h">Private by design</h3>
+          <p data-i18n="trust.g3p">TuJie only looks when you press the shortcut, only at the box you draw, and throws the image away after reading it.</p>
+        </article>
+        <article>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8M7 3v2M5 5c0 4 3 7 6 8M11 5c-1 4-4 7-7 8"/><path d="m13 21 4-10 4 10M14.5 17h5"/></svg>
+          <h3 data-i18n="trust.g4h">English and 中文</h3>
+          <p data-i18n="trust.g4p">Explanations follow your language and switch live. Technical terms stay in English, so you learn your field's vocabulary — and a glossary of them builds up as you read.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============ audience ============ -->
+    <section class="who">
+      <h2 data-i18n="who.h2">Made for people who read hard things</h2>
+      <div class="who-grid">
+        <article><h3 data-i18n="who.a1h">Graduate students</h3><p data-i18n="who.a1p">Get through the method section, the ablation table and the loss function without losing your place.</p></article>
+        <article><h3 data-i18n="who.a2h">Researchers</h3><p data-i18n="who.a2p">Skim papers outside your field and understand the one figure that matters.</p></article>
+        <article><h3 data-i18n="who.a3h">Self-learners</h3><p data-i18n="who.a3p">Blog posts, docs and threads — explained like a patient teacher would, in your language.</p></article>
+      </div>
+    </section>
+
+    <!-- ============ download ============ -->
+    <section id="download" class="download">
+      <div class="dl-card">
+        <img src="assets/logo.svg" alt="" width="64" height="64" />
+        <h2 data-i18n="dl.h2">Get TuJie for Windows</h2>
+        <p data-i18n="dl.p">Free during the beta. Windows 10 and 11. Install once, then press Ctrl+Shift+E in any app.</p>
+        <a class="btn btn-big" id="download-link" href="#download"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5 10 4.5v7H3zM11 4.4 21 3v8.5H11zM3 12.5h7v7l-7-1zM11 12.5h10V21l-10-1.4z"/></svg><span data-i18n="dl.btn">Download the beta</span></a>
+        <p class="dl-soon" id="download-soon" hidden data-i18n="dl.soon">The download opens soon — leave your email below and we'll send it to you first.</p>
+        <form class="signup" id="signup" novalidate>
+          <label for="email" data-i18n="dl.formLabel">Mac user, or want updates? Join the list.</label>
+          <div class="signup-row">
+            <input id="email" name="email" type="email" required autocomplete="email" placeholder="you@university.edu" data-i18n-placeholder="dl.placeholder" />
+            <button class="btn" type="submit" data-i18n="dl.join">Join</button>
+          </div>
+          <p class="form-msg" id="form-msg" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ faq ============ -->
+    <section id="faq" class="faq">
+      <h2 data-i18n="faq.h2">Questions</h2>
+      <details><summary data-i18n="faq.q1">Is it free?</summary><p data-i18n="faq.a1">Yes, during the beta. A Pro plan for heavy use will come later; the beta stays useful for everyday reading.</p></details>
+      <details><summary data-i18n="faq.q2">Which apps does it work in?</summary><p data-i18n="faq.a2">Any app on your screen: PDF readers, browsers, slides, Notion, WeChat. TuJie reads the box you draw, so nothing needs to be installed in the app itself.</p></details>
+      <details><summary data-i18n="faq.q3">What can I select?</summary><p data-i18n="faq.a3">A paragraph, a single sentence, a title, a table, a chart or figure, a diagram, a formula or code. TuJie decides what kind of drawing explains it best.</p></details>
+      <details><summary data-i18n="faq.q4">Does it see my whole screen?</summary><p data-i18n="faq.a4">No. It captures only when you press the shortcut, only the box you draw, and discards the image after reading it.</p></details>
+      <details><summary data-i18n="faq.q5">Can it be wrong?</summary><p data-i18n="faq.a5">Every part of a drawing must point at something in your selection, and parts that don't are rejected. Hover any part to see where it comes from on the page.</p></details>
+      <details><summary data-i18n="faq.q6">Is there a Mac version?</summary><p data-i18n="faq.a6">Windows comes first. Join the list above and we'll tell you when the Mac version is ready.</p></details>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="brand"><img src="assets/logo.svg" alt="" width="24" height="24" /><span>TuJie <em>图解</em></span></div>
+    <p data-i18n="foot.tag">The explanation, drawn where you read.</p>
+    <p class="small">© <span id="year">2026</span> TuJie</p>
+  </footer>
+
+  <script src="main.js" defer></script>
+</body>
+</html>
