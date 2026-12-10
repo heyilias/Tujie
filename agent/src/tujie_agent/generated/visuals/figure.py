@@ -7,6 +7,34 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class WorkedNumbers(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    vars: dict[str, float]
+    """
+    symbol -> value, e.g. {"n": 1000, "d": 512}
+    """
+    note: str = Field(..., max_length=80)
+    """
+    the example in words: "a 1,000-word sentence, vectors of size 512"
+    """
+
+
+class NumberBar(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    label: str = Field(..., max_length=40)
+    """
+    the row: "Self-Attention"
+    """
+    expr: str = Field(..., max_length=60)
+    """
+    the cell as a plain expression of body.example's symbols or a number: "n^2*d", "log_k(n)", "n/r", "1", "91.2"
+    """
+
+
 class CellMark(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -37,6 +65,10 @@ class FigureCallout(BaseModel):
     ) = "other"
     """
     what part of the figure this callout is
+    """
+    bars: list[NumberBar] | None = Field([], max_length=6, validate_default=True)
+    """
+    With body.example: this column's cells as numbers, one bar per row, raced in the card while the column is said.
     """
     marks: list[CellMark] | None = Field([], max_length=8, validate_default=True)
     """
@@ -73,4 +105,8 @@ class FigureBody(BaseModel):
     takeaway: str | None = None
     """
     element id of what the figure shows, in one line
+    """
+    example: WorkedNumbers | None = None
+    """
+    A table of formulas or numbers: realistic values for its symbols, so each column's cells can be shown as real numbers (the app computes them from the callouts' bars).
     """

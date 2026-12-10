@@ -91,6 +91,28 @@ def complete_elements(partial: dict[str, Any]) -> int:
     return sum(1 for e in elements if isinstance(e, dict) and {"id", "label", "kind"} <= e.keys())
 
 
+FIGURE_ROLES = {"axis", "legend", "series", "panel", "region", "label", "trend", "other"}
+EDGE_KEYS = {"from": "source", "to": "target"}
+
+
+def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
+    """Slips a model makes in the body's shape and that have one obvious meaning, put right
+    without a repair call (~20 s): a figure callout's role outside the list ("block", "step") is
+    "other"; an edge or loop written {"from", "to"} is {"source", "target"}. Anything else is left
+    for the checker."""
+    if visual_type == "figure":
+        for callout in body.get("callouts") or []:
+            if isinstance(callout, dict) and callout.get("role") not in FIGURE_ROLES | {None}:
+                callout["role"] = "other"
+    for key in ("edges", "loops"):
+        for edge in body.get(key) or []:
+            if isinstance(edge, dict):
+                for wrong, right in EDGE_KEYS.items():
+                    if wrong in edge and right not in edge:
+                        edge[right] = edge.pop(wrong)
+    return body
+
+
 def parse_spec(
     text: str, visual_type: VisualTypeName, language: Language
 ) -> tuple[Spec | None, list[str]]:
@@ -105,6 +127,8 @@ def parse_spec(
     data.pop("narration", None)  # written after the spec, in the same reply: not part of it
     data.update(version=1, type=visual_type, language=language)
     data.setdefault("glossary", [])
+    if isinstance(data.get("body"), dict):
+        data["body"] = tidy_body(visual_type, data["body"])
     try:
         return Spec.model_validate(data), []
     except ValidationError as error:

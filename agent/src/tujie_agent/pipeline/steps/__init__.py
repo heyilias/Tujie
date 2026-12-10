@@ -64,6 +64,9 @@ class StepDeps:
     """A text selection skips the router: the filler chooses the type as it writes the spec."""
     narration_in_fill: bool = False
     """The filler also writes the narration, after the spec, in the same reply."""
+    hook_sees_images: bool = False
+    """The narrator's first model can see images: the opening of a figure, table or formula is
+    written from its picture too."""
     table_tour: bool = False
     """A screenshot of a table becomes a figure region, toured on the table (read from the
     picture by the filler)."""
@@ -99,7 +102,10 @@ def build_step_registry() -> Registry[str, StepFactory]:
             d.readers, d.ocr, d.layout, d.source_chars, tables_as_figures=d.table_tour
         ),
     )
-    registry.register("hook", lambda d: HookStep(d.gateway, d.prompts, d.tts, d.audio))
+    registry.register(
+        "hook",
+        lambda d: HookStep(d.gateway, d.prompts, d.tts, d.audio, sees_images=d.hook_sees_images),
+    )
     registry.register(
         "read_formula",
         lambda d: ReadFormulaStep(

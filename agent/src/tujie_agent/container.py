@@ -379,6 +379,7 @@ def build_container(
         crop_to_filler=settings.features.crop_to_filler and settings.roles["filler"][0].vision,
         filler_chooses_type=settings.features.filler_chooses_type,
         narration_in_fill=settings.features.narration_in_fill,
+        hook_sees_images=settings.features.crop_to_filler and settings.roles["narrator"][0].vision,
         table_tour=settings.features.table_tour
         and settings.features.crop_to_filler
         and settings.roles["filler"][0].vision,

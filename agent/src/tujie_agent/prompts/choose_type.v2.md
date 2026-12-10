@@ -11,8 +11,9 @@ Ask: what is the *shape* of the idea in this selection?
 - two methods, models or settings contrasted → `comparison`
 - a formula written in the text with numeric variables → `formula`
 - a chart, plot or diagram (when `figure` is a choice) → `figure`
-- a definition, a claim and its argument, a social-media post, or anything else → `text_card`
+- a definition, a single claim, a title, a short sentence or a key term → `concept_map`: the idea in the middle and its 3–5 parts, causes or effects around it, so the student sees how it works. A title or a sentence names few things: anchor what it says, and add the parts a student needs to see as `kind: "added"` elements (plain, standard facts of the field, never claims about this paper).
+- a social-media post or an opinion with nothing to draw → `text_card`
 
-Prefer the most visual type the selection really supports; choose `text_card` rather than forcing a structure that is not there. If there is a `question`, choose the type that best answers it.
+The student asked to have it explained with a drawing: prefer the most visual type the selection supports, and choose `text_card` only when there is truly nothing to draw. Never force a structure that is not there. If there is a `question`, choose the type that best answers it.
 
 Write `"type"` as the **first** key of the spec, set to your choice from `choices` (the drawing starts as soon as it arrives), then the rest of the spec exactly as the section for that type below says. A type not in `choices` is replaced by `text_card`.

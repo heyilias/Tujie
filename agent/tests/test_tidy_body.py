@@ -1,0 +1,23 @@
+"""Body slips with one obvious meaning are put right without a ~20 s repair call (Dec 11: an
+architecture diagram's callouts had role "block", a flowchart's loop was written from/to)."""
+
+from __future__ import annotations
+
+from tujie_agent.pipeline.spec_json import tidy_body
+
+
+def test_an_unknown_figure_role_is_other() -> None:
+    body = {
+        "callouts": [{"element_id": "e1", "role": "block"}, {"element_id": "e2", "role": "axis"}]
+    }
+    assert [c["role"] for c in tidy_body("figure", body)["callouts"]] == ["other", "axis"]
+
+
+def test_from_to_edges_become_source_target() -> None:
+    body = {
+        "loops": [{"from": "e5", "to": "e2", "label": "repeat"}],
+        "edges": [{"source": "e1", "target": "e2"}],
+    }
+    tidy = tidy_body("flow", body)
+    assert tidy["loops"] == [{"source": "e5", "target": "e2", "label": "repeat"}]
+    assert tidy["edges"] == [{"source": "e1", "target": "e2"}]

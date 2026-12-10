@@ -130,7 +130,7 @@ def test_clean_hook() -> None:
         == "Attention pulls in what each word needs."
     )
     assert clean_hook('{"hook": "x"}') == ""
-    assert clean_hook(" ".join(["word"] * 40)) == ""
+    assert clean_hook(" ".join(["word"] * 60)) == ""
     assert clean_hook("") == ""
 
 
@@ -138,7 +138,7 @@ def test_a_chinese_hook_with_english_terms_is_kept() -> None:
     # 43 characters, the length the model writes: three are English letters (T, B, T).
     line = "辅助T细胞像指挥官，协调B细胞造抗体、杀伤性T细胞杀敌，记忆细胞留守以备再次入侵。"
     assert clean_hook(line) == line
-    assert clean_hook("这" * 70 + "。") == ""
+    assert clean_hook("这" * 100 + "。") == ""
 
 
 def test_the_lesson_keeps_the_hook_already_heard() -> None:
@@ -147,3 +147,42 @@ def test_the_lesson_keeps_the_hook_already_heard() -> None:
     ctx.hook = "Errors flow backwards."
     kept = Lesson(hook=ctx.hook, analogy=lesson.analogy) if ctx.hook else lesson
     assert kept.hook == "Errors flow backwards." and kept.analogy == "Like a relay."
+
+
+def test_a_figure_s_opening_is_written_from_its_picture() -> None:
+    from tujie_agent.contracts import Region
+
+    request = ExplainRequest(screen_rect=[0, 0, 9, 9], crop_png_base64="UE5H")
+    ctx = RequestContext(request_id="r1", request=request)
+    ctx.source = Source.model_construct(
+        text="", regions=[Region(id="r1", kind="figure", box=[0, 0, 9, 9])]
+    )  # a chart OCR read nothing on: still an opening
+    gateway = StubGateway("This chart shows accuracy as models grow. Watch where it flattens.")
+    step = HookStep(
+        gateway,
+        PromptLibrary(version="v3", pinned={"hook": "v2"}),
+        None,
+        None,
+        sees_images=True,
+    )
+    events = asyncio.run(_run(step, ctx))
+    assert [e.text for e in events] == [
+        "This chart shows accuracy as models grow. Watch where it flattens."
+    ]
+    [_, user] = gateway.messages[0]
+    assert user.image_png_base64 == "UE5H" and "kind: a picture" in user.content
+    # A passage is written from its text alone.
+    text_gateway = StubGateway("Errors flow backwards. Let's follow them.")
+    asyncio.run(
+        _run(
+            HookStep(
+                text_gateway,
+                PromptLibrary(version="v3", pinned={"hook": "v2"}),
+                None,
+                None,
+                sees_images=True,
+            ),
+            _ctx(),
+        )
+    )
+    assert text_gateway.messages[0][1].image_png_base64 is None

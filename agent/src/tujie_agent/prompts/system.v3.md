@@ -12,7 +12,7 @@ Return exactly one JSON object, no Markdown fences, no text before or after it:
   "type": "<the requested visual_type>",
   "language": "<the requested language>",
   "title": "...",            // the idea in 2–6 words, not the section name
-  "summary": "...",          // the takeaway: one plain sentence the student should remember; ≤ 160 characters
+  "summary": "...",          // the takeaway: one plain sentence the student should remember, in words a newcomer follows (no unexplained jargon, no symbols); ≤ 160 characters
   "elements": [ ... ],       // the beats, written first, in the order they are explained
   "glossary": [ {"en": "...", "zh": "..."} ],
   "body": { ... }            // the layout for this type; refers to elements by id only

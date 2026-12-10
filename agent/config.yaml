@@ -47,7 +47,7 @@ prompts:
   version: v3
   # Not changed in v3: the router, the chooser and the no-script narrator; formula_reader has
   # no v2 (it only transcribes LaTeX).
-  pinned: { formula_reader: v1, router: v2, choose_type: v2, narrator: v2, hook: v1, narration_inline: v1 }
+  pinned: { formula_reader: v1, router: v2, choose_type: v2, narrator: v2, hook: v2, narration_inline: v1 }
 
 grounding:
   fuzzy_threshold: 90
