@@ -62,6 +62,10 @@ class Features(_Strict):
     narration_in_fill: bool = False
     """The filler writes the narration (lesson and segments) right after the spec, in the same
     reply: no separate narrator call. The spec is handed on the moment its part is complete."""
+    table_tour: bool = False
+    """A screenshot of a table is toured on the table itself (a figure tour that grades each
+    column's cells), read from the picture: OCR mangles a table's maths and drops cells. Needs
+    `crop_to_filler` and a filler that can see images."""
 
 
 class VisualSettings(_Strict):

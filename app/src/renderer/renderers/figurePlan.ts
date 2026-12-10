@@ -9,11 +9,21 @@ import type { Rect } from "@shared/geometry";
 import type { Box } from "@shared/ipc/channels";
 import { textWidth, wrapText } from "../primitives/textFit";
 
+export type Grade = "good" | "mid" | "bad";
+
+/** A table cell graded on its column's measure, shown with the callout about that column. */
+export interface CellMarkRect {
+  box: Rect;
+  grade: Grade;
+}
+
 export interface FigurePart {
   id: string;
   label: string;
   /** The part, in the drawing's coordinates; null when only the whole figure is known. */
   box: Rect | null;
+  /** A table column's cells, graded (drawing coordinates). */
+  marks?: CellMarkRect[];
 }
 
 export interface PlacedText {
@@ -35,6 +45,7 @@ export interface PlacedCallout {
   onFigure: boolean;
   /** From the note to the part: a gentle hand-drawn curve, and its arrowhead. */
   arrow: { path: string; head: string } | null;
+  marks: CellMarkRect[];
 }
 
 export interface FigurePlan {
@@ -153,7 +164,8 @@ function candidates(frame: Rect, box: Rect | null, size: { width: number; height
   }
   for (let x = bounds.x; x <= right(bounds) - w; x += w / 2) {
     at(x, frame.y - GAP - h);
-    at(x, bottom(frame) + GAP);
+    // Rows below the figure, as far as the bounds go (a table's notes sit in a band below it).
+    for (let y = bottom(frame) + GAP; y <= bottom(bounds) - h; y += h + 10) at(x, y);
   }
   if (box) {
     // Beside the part, on the figure.
@@ -190,13 +202,36 @@ export function figureParts(
   const selection = (source?.screen_rect as Box | undefined) ?? null;
   const region = source?.regions.find((r) => r.id === body.region);
   const frame = ((region?.box ?? selection) as Box | null | undefined) ?? null;
-  const parts = body.callouts.map(({ element_id: id }) => ({
+  // The takeaway is drawn once, as the takeaway, even when it is listed as a callout too.
+  const callouts = body.callouts.filter((c) => c.element_id !== body.takeaway);
+  const parts = callouts.map(({ element_id: id, marks }) => ({
     id,
     label: byId.get(id)?.label ?? id,
     box: frame ? unionRect(sourceBoxesFor(id, spec, grounding, selection).map(toDrawing)) : null,
+    marks: selection ? cellMarks(marks ?? [], selection, toDrawing) : [],
   }));
   const takeaway = body.takeaway ? { id: body.takeaway, label: byId.get(body.takeaway)?.label ?? body.takeaway } : null;
   return { frame, parts, takeaway };
+}
+
+const MIN_MARK = 4;
+
+/** A callout's graded cells: their boxes (crop px, like a box anchor) on screen, then in the
+ * drawing. A degenerate box or one outside the selection is dropped, never drawn. */
+export function cellMarks(
+  marks: readonly { box: readonly number[]; grade: Grade }[],
+  selection: Box,
+  toDrawing: (box: Box) => Rect,
+): CellMarkRect[] {
+  const [left, top, right, bottom] = selection;
+  const out: CellMarkRect[] = [];
+  for (const { box, grade } of marks) {
+    const [x1, y1, x2, y2] = box as [number, number, number, number];
+    if (box.length !== 4 || x2 - x1 < MIN_MARK || y2 - y1 < MIN_MARK) continue;
+    if (x1 < 0 || y1 < 0 || x2 > right - left || y2 > bottom - top) continue;
+    out.push({ box: toDrawing([x1 + left, y1 + top, x2 + left, y2 + top]), grade });
+  }
+  return out;
 }
 
 export function planFigure(input: FigurePlanInput): FigurePlan {
@@ -256,6 +291,7 @@ export function planFigure(input: FigurePlanInput): FigurePlan {
       note: { ...rect, lines: size.lines },
       onFigure: overlap(frame, rect) > 0,
       arrow: part.box ? arrowBetween(rect, part.box) : null,
+      marks: part.marks ?? [],
     });
   }
   return { callouts, takeaway };

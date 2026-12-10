@@ -7,6 +7,20 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 
+class CellMark(BaseModel):
+    model_config = ConfigDict(
+        extra="forbid",
+    )
+    box: list[int] = Field(..., max_length=4, min_length=4)
+    """
+    [x1, y1, x2, y2] in pixels of the selection's crop, like a box anchor
+    """
+    grade: Literal["good", "mid", "bad"]
+    """
+    good: the best on this column's measure; bad: the worst
+    """
+
+
 class FigureCallout(BaseModel):
     model_config = ConfigDict(
         extra="forbid",
@@ -24,6 +38,10 @@ class FigureCallout(BaseModel):
     """
     what part of the figure this callout is
     """
+    marks: list[CellMark] | None = Field([], max_length=8, validate_default=True)
+    """
+    A table's column (or row) graded cell by cell, shown with this callout: each cell's box and how it does on what the column measures.
+    """
 
 
 class FigureBody(BaseModel):
@@ -40,7 +58,14 @@ class FigureBody(BaseModel):
     """
     figure_kind: (
         Literal[
-            "line_chart", "bar_chart", "scatter", "heatmap", "diagram", "image", "other"
+            "line_chart",
+            "bar_chart",
+            "scatter",
+            "heatmap",
+            "diagram",
+            "image",
+            "table",
+            "other",
         ]
         | None
     ) = "other"

@@ -153,6 +153,22 @@ def split_captions(
     return above, [x for row in rows for x in row], below
 
 
+def looks_like_table_picture(lines: list[OcrLine], max_cell_chars: int = 30) -> bool:
+    """A screenshot of a table, even one OCR has left holes in (it drops or mangles maths like
+    `O(n²·d)`): 3+ columns, 3+ rows that fill 2+ of them, a full header row, short cells."""
+    cells = table_cells(lines)
+    if cells is None or len(cells[0]) < 3:
+        return False
+    filled = [[text for text, _ in row if text] for row in cells]
+    texts = [text for row in filled for text in row]
+    columns = len(cells[0])
+    return (
+        sum(1 for row in filled if len(row) >= 2) >= 3
+        and any(len(row) >= max(3, columns - 1) for row in filled)
+        and sum(len(t) for t in texts) / len(texts) <= max_cell_chars
+    )
+
+
 def looks_like_table(lines: list[OcrLine], max_cell_chars: int = 24) -> bool:
     """A block the layout model called text, but whose lines form a grid of short cells (a table
     drawn without borders): at least 2 rows, 2 columns, every row filling 2+ columns."""

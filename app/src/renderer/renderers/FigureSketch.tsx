@@ -11,9 +11,38 @@ interface FigureSketchProps {
   fontSize: number;
   highlightedId: string | null;
   onHover: (elementId: string | null) => void;
+  /** Every note on a sheet, not only those on the figure: over a real page (the board) a bare
+   * note in a margin lies on whatever text is there. */
+  sheets?: boolean;
 }
 
 const LINE = 1.25;
+
+/** A graded cell: a tint over it and a dot at its right, green / amber / red. */
+const GRADE = { good: "#1a9e48", mid: "#e0a100", bad: "#d64545" } as const;
+
+function Marks({ marks }: { marks: FigurePlan["callouts"][number]["marks"] }) {
+  return (
+    <>
+      {marks.map(({ box, grade }, i) => (
+        <g key={i} data-grade={grade}>
+          <rect
+            x={box.x - 2}
+            y={box.y - 1}
+            width={box.width + 4}
+            height={box.height + 2}
+            rx={4}
+            fill={GRADE[grade]}
+            fillOpacity={0.16}
+            stroke={GRADE[grade]}
+            strokeWidth={1.6}
+          />
+          <circle cx={box.x + box.width + 8} cy={box.y + box.height / 2} r={4} fill={GRADE[grade]} />
+        </g>
+      ))}
+    </>
+  );
+}
 
 function Lines({ text, fontSize, fill, weight }: { text: PlacedText; fontSize: number; fill: string; weight?: number }) {
   const x = text.x + 2;
@@ -28,7 +57,7 @@ function Lines({ text, fontSize, fill, weight }: { text: PlacedText; fontSize: n
   );
 }
 
-export function FigureSketch({ plan, fontSize, highlightedId, onHover }: FigureSketchProps) {
+export function FigureSketch({ plan, fontSize, highlightedId, onHover, sheets = false }: FigureSketchProps) {
   const pen = tokens.color.added;
   return (
     <>
@@ -36,6 +65,7 @@ export function FigureSketch({ plan, fontSize, highlightedId, onHover }: FigureS
         const lit = highlightedId === callout.id;
         return (
           <g key={callout.id} {...hoverProps(callout.id, onHover)} style={{ cursor: "default" }}>
+            <Marks marks={callout.marks} />
             {callout.box ? (
               <rect
                 x={callout.box.x - 3}
@@ -56,7 +86,7 @@ export function FigureSketch({ plan, fontSize, highlightedId, onHover }: FigureS
                 <path d={callout.arrow.head} fill="none" stroke={pen} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
               </>
             ) : null}
-            {callout.onFigure ? (
+            {callout.onFigure || sheets ? (
               <rect
                 data-paper=""
                 x={callout.note.x - 4}

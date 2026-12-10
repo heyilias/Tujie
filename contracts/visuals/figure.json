@@ -9,7 +9,7 @@
     "region": { "type": "string", "description": "id of the figure region" },
     "figure_kind": {
       "type": "string",
-      "enum": ["line_chart", "bar_chart", "scatter", "heatmap", "diagram", "image", "other"],
+      "enum": ["line_chart", "bar_chart", "scatter", "heatmap", "diagram", "image", "table", "other"],
       "default": "other"
     },
     "callouts": {
@@ -37,6 +37,33 @@
           "enum": ["axis", "legend", "series", "panel", "region", "label", "trend", "other"],
           "default": "other",
           "description": "what part of the figure this callout is"
+        },
+        "marks": {
+          "type": "array",
+          "maxItems": 8,
+          "default": [],
+          "description": "A table's column (or row) graded cell by cell, shown with this callout: each cell's box and how it does on what the column measures.",
+          "items": { "$ref": "#/$defs/CellMark" }
+        }
+      }
+    },
+    "CellMark": {
+      "title": "CellMark",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["box", "grade"],
+      "properties": {
+        "box": {
+          "type": "array",
+          "items": { "type": "integer" },
+          "minItems": 4,
+          "maxItems": 4,
+          "description": "[x1, y1, x2, y2] in pixels of the selection's crop, like a box anchor"
+        },
+        "grade": {
+          "type": "string",
+          "enum": ["good", "mid", "bad"],
+          "description": "good: the best on this column's measure; bad: the worst"
         }
       }
     }

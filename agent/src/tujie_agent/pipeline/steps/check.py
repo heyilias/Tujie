@@ -97,3 +97,6 @@ class CheckStep:
         failed = len(result.failed)
         if failed:
             ctx.notes.append(f"{failed} of {len(result.grounding)} anchors not found")
+        if result.problems:
+            # In the trace, so a repair can be traced back to what the filler got wrong.
+            ctx.notes.append("problems: " + "; ".join(result.problems)[:300])

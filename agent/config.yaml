@@ -30,6 +30,8 @@ features:
   # The filler writes the narration right after the spec, in the same reply (no narrator call).
   # Measured on OpenDev (Dec 2026): the reply takes ~1 s longer, the narration is ~4-5 s sooner.
   narration_in_fill: true
+  # A screenshot of a table: toured on the table itself, its cells read from the picture.
+  table_tour: true
 
 visuals:
   # Only types that have an agent module AND a renderer. text_card must stay: it is the fallback.

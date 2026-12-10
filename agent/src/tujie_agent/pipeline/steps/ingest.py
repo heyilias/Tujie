@@ -18,6 +18,7 @@ from tujie_agent.readers.geometry import (
     code_lines,
     join_paragraph,
     looks_like_table,
+    looks_like_table_picture,
     split_captions,
 )
 from tujie_agent.registry import Registry
@@ -168,11 +169,13 @@ class IngestStep:
         ocr: OcrEngine | None,
         layout: LayoutDetector | None,
         max_chars: int,
+        tables_as_figures: bool = False,
     ) -> None:
         self._readers = readers
         self._ocr = ocr
         self._layout = layout
         self._max_chars = max_chars
+        self._tables_as_figures = tables_as_figures
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         if ctx.source is not None:
@@ -230,6 +233,10 @@ class IngestStep:
         kinds = ", ".join(f"{r.id}:{r.kind}" for r in regions)
         ctx.notes.append(f"{origin}; regions {kinds}")
 
+    def _table_picture(self, lines: list[OcrLine]) -> bool:
+        """With `tables_as_figures`: a table in a screenshot (captions aside), holes and all."""
+        return self._tables_as_figures and looks_like_table_picture(split_captions(lines)[1])
+
     @staticmethod
     def _decode(data: str) -> bytes:
         try:
@@ -260,8 +267,10 @@ class IngestStep:
             # No layout model: one region, its kind guessed from the text (code, table, ...);
             # a crop with only a few short labels on it is a figure.
             crop = png_size(image) or full
-            if looks_like_figure(lines, crop) and not _has_structure(lines):
-                kind: RegionKind = "figure"
+            if self._table_picture(lines):
+                kind: RegionKind = "figure"  # toured on the table, read from the picture
+            elif looks_like_figure(lines, crop) and not _has_structure(lines):
+                kind = "figure"
             elif looks_like_displayed_equation([x.shifted(-dx, -dy) for x in lines], crop):
                 kind = "formula"  # the whole crop: the equation and its "where" lines
             else:
@@ -285,6 +294,8 @@ class IngestStep:
             kind = block.kind
             if kind == "figure" and _reads_as_text(block_lines):
                 kind = _classify_lines(block_lines)
+            if kind in ("table", "text") and self._table_picture(block_lines):
+                kind = "figure"
             if kind == "text":
                 above, grid, below = split_captions(block_lines)
                 if looks_like_table(grid):  # a table drawn without borders, maybe captioned

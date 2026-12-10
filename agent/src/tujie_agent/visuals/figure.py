@@ -28,8 +28,8 @@ class FigureVisual:
         problems += unknown_ids(spec, ids + ([body.takeaway] if body.takeaway else []))
         dupes = sorted({i for i in ids if ids.count(i) > 1})
         problems += [f"callout '{i}' is listed twice" for i in dupes]
-        if body.takeaway and body.takeaway in ids:
-            problems.append(f"takeaway '{body.takeaway}' is also a callout")
+        # A takeaway also listed as a callout is fine: it is drawn once, as the takeaway (the
+        # board drops it from the callouts), not worth a repair call.
         _, found = find_region(source, body.region, "figure")
         problems += found
         by_id = {element.id: element for element in spec.elements}

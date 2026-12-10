@@ -260,7 +260,8 @@ def test_the_figure_visual_checks_its_callouts() -> None:
     problems = visual.validate_body(spec.model_copy(update={"body": body}), FIGURE_SOURCE)
     joined = " | ".join(problems)
     assert "unknown element 'e9'" in joined and "listed twice" in joined
-    assert "also a callout" in joined and "not figure" in joined
+    assert "not figure" in joined
+    assert "also a callout" not in joined  # drawn once, as the takeaway: not worth a repair
     added = spec.model_copy(
         update={
             "elements": [

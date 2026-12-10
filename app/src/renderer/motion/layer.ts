@@ -48,6 +48,8 @@ export interface MotionLayerOptions {
    * notes lie on the real page: faded far, a dark note turns into an empty grey box.
    */
   restFloor?: number;
+  /** No callout chips: a figure tour's own notes already label each part. */
+  noCallouts?: boolean;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -544,7 +546,7 @@ export class MotionLayer {
   private applyCallout(frame: MotionFrame | null): void {
     const c = this.callout;
     if (!c) return;
-    const call = frame?.callout;
+    const call = this.options.noCallouts ? undefined : frame?.callout;
     if (!call) {
       setAttr(c.g, "opacity", "0");
       return;

@@ -332,6 +332,7 @@ export function Board(props: BoardProps) {
             fontSize: spec?.type === "figure" ? 16 : 14,
             // On the real figure the rest only fades a little: its notes must stay readable.
             restFloor: spec?.type === "figure" ? 0.8 : undefined,
+            noCallouts: spec?.type === "figure",
           }) : null;
     motionLayerRef.current = fx;
     const resized = fx ? new ResizeObserver(() => fx.measure()) : null;
@@ -583,7 +584,7 @@ export function Board(props: BoardProps) {
       {/* A figure tour is drawn on the real figure, in place. */}
       {figure && spec && content && selectionPane ? (
         <div ref={drawRef} className="tjb-draw tjb-figure" data-type="figure" key={drawingKey}>
-          <FigureTour spec={spec} content={content} init={init} area={clipToPane(grown(selectionPane, 8), size, 4, 0) ?? selectionPane} hovered={hovered} onHover={hover} />
+          <FigureTour spec={spec} content={content} init={init} area={clipToPane(tourArea(spec, selectionPane), size, 4, 0) ?? selectionPane} hovered={hovered} onHover={hover} />
         </div>
       ) : null}
       {figure && spec && content && selectionPane ? (
@@ -804,6 +805,16 @@ function grown(rect: Rect, by: number): Rect {
 
 const FIGURE_FONT = 16;
 
+/**
+ * Where a tour's notes may go. A chart has room on itself; a table is all text, and usually wide
+ * and short: its notes go in a band below it, on their paper sheets, so the cells they talk
+ * about stay readable.
+ */
+function tourArea(spec: Spec, selection: Rect): Rect {
+  if ((spec.body as FigureBody).figure_kind !== "table") return grown(selection, 8);
+  return { x: selection.x - 8, y: selection.y - 8, width: selection.width + 16, height: selection.height + 8 + 260 };
+}
+
 /** A figure tour: the callouts drawn over the real figure, where it is on screen. */
 function FigureTour(props: {
   spec: Spec;
@@ -825,7 +836,7 @@ function FigureTour(props: {
   if (!plan) return null;
   return (
     <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} aria-label={spec.title}>
-      <FigureSketch plan={plan} fontSize={FIGURE_FONT} highlightedId={props.hovered} onHover={props.onHover} />
+      <FigureSketch plan={plan} fontSize={FIGURE_FONT} highlightedId={props.hovered} onHover={props.onHover} sheets />
     </svg>
   );
 }

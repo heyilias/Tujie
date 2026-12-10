@@ -379,6 +379,9 @@ def build_container(
         crop_to_filler=settings.features.crop_to_filler and settings.roles["filler"][0].vision,
         filler_chooses_type=settings.features.filler_chooses_type,
         narration_in_fill=settings.features.narration_in_fill,
+        table_tour=settings.features.table_tour
+        and settings.features.crop_to_filler
+        and settings.roles["filler"][0].vision,
         ocr=used.ocr,
         layout=used.layout,
         tts=used.tts,
