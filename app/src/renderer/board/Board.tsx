@@ -89,7 +89,9 @@ const sameCursor = (a: Cursor, b: Cursor) =>
 function statusAt(content: BoardContent | null, t: BoardTimes, playing: boolean): PillStatus {
   if (!content) return "reading";
   if (content.status === "error") return "error";
-  if (!content.spec) return content.status === "routed" || content.status === "drawing" || content.partialLabels.length > 0 ? "drawing" : "reading";
+  // Once the opening sentence is on the card the reading is over: the drawing is on its way.
+  if (!content.spec)
+    return content.hook || content.status === "routed" || content.status === "drawing" || content.partialLabels.length > 0 ? "drawing" : "reading";
   if (t.voice !== null) {
     if (t.voice >= BOARD_END_MS - 1) return "done";
     return playing ? "speaking" : "paused";
