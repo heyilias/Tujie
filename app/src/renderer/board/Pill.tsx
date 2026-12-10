@@ -1,7 +1,7 @@
 // The command pill at the bottom of the screen while an explanation is on: the TuJie mark, what
 // TuJie is doing (reading, drawing, a waveform while it speaks), and the controls: ask (mic),
-// the voice (speaker: pause, resume, replay), the language (Auto follows the question), the
-// details panel, and close. Every control is an existing board intent.
+// the voice (speaker: pause, resume, replay), captions on or off (CC), the language (Auto follows
+// the question; 中 or EN re-explains in it), the details panel, and close.
 import { useState, type CSSProperties } from "react";
 import type { BoardIntent } from "@shared/board";
 import type { Rect } from "@shared/geometry";
@@ -16,6 +16,9 @@ export interface PillProps {
   hotkey: string;
   status: PillStatus;
   canAsk: boolean;
+  /** The spoken words are shown on the card (CC). */
+  captions: boolean;
+  onCaptions: () => void;
   onIntent: (intent: BoardIntent) => void;
 }
 
@@ -38,7 +41,27 @@ const ICON = {
   replay: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8",
   panel: "M4 5h16v14H4zM14.5 5v14",
   close: "M6.5 6.5l11 11M17.5 6.5l-11 11",
+  globe: "M12 3.5a8.5 8.5 0 1 0 0 17a8.5 8.5 0 1 0 0-17zM3.5 12h17M12 3.5c2.4 2.3 3.6 5.1 3.6 8.5s-1.2 6.2-3.6 8.5c-2.4-2.3-3.6-5.1-3.6-8.5s1.2-6.2 3.6-8.5z",
 };
+
+const LANGUAGES = [
+  { value: "auto", label: null },
+  { value: "zh", label: "中" },
+  { value: "en", label: "EN" },
+] as const;
+
+/** The CC mark: a rounded screen with "CC" in it, struck through when captions are off. */
+function CcIcon({ on }: { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden>
+      <rect x="3" y="5.5" width="18" height="13" rx="3" />
+      <text x="12" y="15.2" textAnchor="middle" className="tjb-cc-text">
+        CC
+      </text>
+      {on ? null : <path d="M4 20L20 4" />}
+    </svg>
+  );
+}
 
 function Icon({ d }: { d: string }) {
   return (
@@ -109,21 +132,35 @@ export function Pill(props: PillProps) {
         <button type="button" className="tjb-pbtn" title={t(language, "pillSpeaker")} aria-label={t(language, "pillSpeaker")} onClick={speaker}>
           <Icon d={status === "paused" ? ICON.muted : status === "done" ? ICON.replay : ICON.speaker} />
         </button>
-        <select
-          className="tjb-lang"
-          value={choice}
-          title={t(language, "pillLanguage")}
-          aria-label={t(language, "pillLanguage")}
-          onChange={(event) => {
-            const next = event.target.value as "auto" | "zh" | "en";
-            setChoice(next);
-            onIntent({ kind: "language", language: next });
-          }}
+        <button
+          type="button"
+          className="tjb-pbtn"
+          title={t(language, props.captions ? "pillCaptionsHide" : "pillCaptionsShow")}
+          aria-label={t(language, "pillCaptions")}
+          aria-pressed={props.captions}
+          onClick={props.onCaptions}
         >
-          <option value="auto">{t(language, "pillAuto")}</option>
-          <option value="zh">中文</option>
-          <option value="en">English</option>
-        </select>
+          <CcIcon on={props.captions} />
+        </button>
+        <div className="tjb-langs" role="radiogroup" aria-label={t(language, "pillLanguage")} title={t(language, "pillLanguageHint")}>
+          <Icon d={ICON.globe} />
+          {LANGUAGES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={choice === option.value}
+              className="tjb-langopt"
+              onClick={() => {
+                if (choice === option.value) return;
+                setChoice(option.value);
+                onIntent({ kind: "language", language: option.value });
+              }}
+            >
+              {option.label ?? t(language, "pillAuto")}
+            </button>
+          ))}
+        </div>
         <button type="button" className="tjb-pbtn" title={t(language, "boardPanel")} aria-label={t(language, "boardPanel")} onClick={() => onIntent({ kind: "panel" })}>
           <Icon d={ICON.panel} />
         </button>

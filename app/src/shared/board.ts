@@ -302,7 +302,7 @@ export const CARD_GAP = 22;
 /** The card keeps this far from the work area's edges. */
 export const CARD_EDGE = 12;
 /** The command pill, at the bottom centre of the work area. */
-export const PILL_SIZE = { width: 600, height: 50 } as const;
+export const PILL_SIZE = { width: 640, height: 50 } as const;
 export const PILL_BOTTOM = 18;
 
 export type DockSide = "right" | "left" | "below" | "above" | "inside";

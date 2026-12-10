@@ -183,6 +183,15 @@ export function Board(props: BoardProps) {
   contentRef.current = content;
   const playingRef = useRef(props.playing);
   playingRef.current = props.playing;
+  // Captions (CC): the spoken words on the card. The user's choice is kept for next time.
+  const [captions, setCaptions] = useState(() => readCaptions());
+  const toggleCaptions = () =>
+    setCaptions((on) => {
+      writeCaptions(!on);
+      return !on;
+    });
+  const toggleCaptionsRef = useRef(toggleCaptions);
+  toggleCaptionsRef.current = toggleCaptions;
   // The words being spoken, reel-style: re-rendered only when the line or the word changes.
   const [caption, setCaption] = useState<{ clip: string; hook: boolean; caption: Caption } | null>(null);
   const captionRef = useRef("");
@@ -476,6 +485,11 @@ export function Board(props: BoardProps) {
         dispatchBar({ type: "ask-close" });
         return;
       }
+      if (!typing && (event.key === "c" || event.key === "C") && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        toggleCaptionsRef.current();
+        return;
+      }
       const action = keyAction(event.key, typing);
       if (!action) return;
       event.preventDefault();
@@ -676,8 +690,8 @@ export function Board(props: BoardProps) {
                   language={language}
                   labels={content?.partialLabels ?? []}
                   drawing={content?.status === "routed" || content?.status === "drawing"}
-                  hook={content?.hook ?? null}
-                  caption={caption?.hook ? caption.caption : null}
+                  hook={captions ? (content?.hook ?? null) : null}
+                  caption={captions && caption?.hook ? caption.caption : null}
                   still={reducedMotion}
                 />
               )}
@@ -686,7 +700,7 @@ export function Board(props: BoardProps) {
         </main>
 
         <footer className="tjb-foot" style={noteChip ? (chipVars(noteChip) as CSSProperties) : undefined}>
-          {caption && spec ? (
+          {captions && caption && spec ? (
             <CaptionLine key={caption.clip} caption={caption.caption} cjk={language === "zh"} still={reducedMotion} />
           ) : note ? (
             <>
@@ -731,6 +745,8 @@ export function Board(props: BoardProps) {
         hotkey={init.hotkey ?? "Ctrl+Shift+E"}
         status={cursor.status}
         canAsk={(content?.canFollowUp ?? false) && spec !== null}
+        captions={captions}
+        onCaptions={toggleCaptions}
         onIntent={onIntent}
       />
     </div>
@@ -756,6 +772,25 @@ function smallestText(card: HTMLElement): { px: number; text: string } | null {
     if (!best || px < best.px) best = { px, text: text.slice(0, 40) };
   }
   return best;
+}
+
+const CAPTIONS_KEY = "tujie.captions";
+
+/** Captions are on unless the user turned them off (kept in the board's own storage). */
+function readCaptions(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(CAPTIONS_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
+function writeCaptions(on: boolean): void {
+  try {
+    globalThis.localStorage?.setItem(CAPTIONS_KEY, on ? "on" : "off");
+  } catch {
+    // No storage (a test, a locked profile): the choice lasts this board only.
+  }
 }
 
 function grown(rect: Rect, by: number): Rect {

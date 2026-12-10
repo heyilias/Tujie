@@ -248,10 +248,14 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-pbtn:hover { background:rgba(255, 255, 255, 0.09); color:#fff; }
 .tjb-pbtn[aria-pressed="true"] { color:#fff; background:rgba(124, 92, 255, 0.28); }
 .tjb-pbtn svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.tjb-lang { flex:none; appearance:none; -webkit-appearance:none; cursor:pointer; color:#e8eaf0; font: 13px var(--sans);
-  background: rgba(255, 255, 255, 0.04) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M1 1l4 4 4-4' fill='none' stroke='%23c9cdd6' stroke-width='1.4'/></svg>") no-repeat right 10px center;
-  border:1px solid rgba(255, 255, 255, 0.16); border-radius:999px; padding:4px 26px 4px 12px; outline:none; }
-.tjb-lang option { background:#16171d; color:#e8eaf0; }
+.tjb-pbtn .tjb-cc-text { fill:currentColor; stroke:none; font: 700 7.6px var(--sans); letter-spacing:.2px; }
+/* The language: a globe, then Auto | 中 | EN, the chosen one on the gradient. */
+.tjb-langs { flex:none; display:flex; align-items:center; gap:2px; padding:3px 4px 3px 8px; border-radius:999px;
+  background:rgba(255, 255, 255, 0.05); border:1px solid rgba(255, 255, 255, 0.14); color:#c9cdd6; }
+.tjb-langs > svg { width:15px; height:15px; margin-right:3px; fill:none; stroke:currentColor; stroke-width:1.6; }
+.tjb-langopt { all:unset; cursor:pointer; min-width:22px; text-align:center; padding:3px 8px; border-radius:999px; font: 600 12.5px var(--sans); color:#c9cdd6; }
+.tjb-langopt:hover { color:#fff; background:rgba(255, 255, 255, 0.08); }
+.tjb-langopt[aria-checked="true"] { color:#fff; background:var(--grad); }
 .tjb-ask { position:absolute; display:flex; gap:6px; padding:5px; border-radius:14px; background:#13141a;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 34px -10px rgba(0, 0, 0, 0.7); animation: tjb-in 140ms ease both; }
 .tjb-ask input { flex:1; min-width:0; border:0; outline:0; background:transparent; color:#f2f3f5; font: 14px var(--sans); padding:4px 8px; user-select:text; }

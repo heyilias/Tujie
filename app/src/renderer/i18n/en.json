@@ -71,6 +71,10 @@
   "pillMic": "Ask a follow-up",
   "pillSpeaker": "Pause or replay the voice",
   "pillLanguage": "Language",
+  "pillCaptions": "Captions",
+  "pillCaptionsHide": "Hide captions (C)",
+  "pillCaptionsShow": "Show captions (C)",
+  "pillLanguageHint": "Language: Auto follows your question; 中 or EN explains again in it",
   "pillAuto": "Auto",
   "pillError": "Something went wrong"
 }
