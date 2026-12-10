@@ -327,7 +327,12 @@ export function Board(props: BoardProps) {
     layer.apply(timeRef.current(), cursorRef.current.current, hoveredRef.current);
     const box = motionBoxRef.current;
     const svg = motionSvgRef.current;
-    const fx = box && svg ? new MotionLayer(root, box, svg, { symbols, fontSize: spec?.type === "figure" ? 16 : 14 }) : null;
+    const fx = box && svg ? new MotionLayer(root, box, svg, {
+            symbols,
+            fontSize: spec?.type === "figure" ? 16 : 14,
+            // On the real figure the rest only fades a little: its notes must stay readable.
+            restFloor: spec?.type === "figure" ? 0.8 : undefined,
+          }) : null;
     motionLayerRef.current = fx;
     const resized = fx ? new ResizeObserver(() => fx.measure()) : null;
     if (box) resized?.observe(box);

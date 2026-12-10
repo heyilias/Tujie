@@ -43,6 +43,11 @@ export interface MotionLayerOptions {
   symbols?: Map<string, string>;
   /** The overlay's text size (its own px). */
   fontSize: number;
+  /**
+   * The least opacity the rest of the drawing fades to while a line is said. A figure tour's
+   * notes lie on the real page: faded far, a dark note turns into an empty grey box.
+   */
+  restFloor?: number;
 }
 
 const NS = "http://www.w3.org/2000/svg";
@@ -346,7 +351,7 @@ export class MotionLayer {
       keepEdges.add(`${ids[1]}->${ids[0]}`);
     }
     const hosts = ids.flatMap((id) => this.targets.get(id)?.hosts ?? []);
-    const rest = frame.rest;
+    const rest = Math.max(frame.rest, this.options.restFloor ?? 0);
     return (id, host, edge) => {
       if (edge) return keepEdges.has(id) ? 1 : rest;
       if (keep.has(id)) return 1;
