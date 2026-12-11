@@ -10,6 +10,7 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.line_boxes import add_line_boxes
 from tujie_agent.pipeline.plugins import AnchorChecker, VisualType
+from tujie_agent.pipeline.table_grid import snap_table_boxes
 from tujie_agent.ports.ocr import OcrLine
 from tujie_agent.registry import Registry
 
@@ -91,6 +92,8 @@ class CheckStep:
             if not ctx.problems:
                 ctx.problems = ["no spec to check"]
             return
+        if not ctx.cache_hit:  # a cached spec was snapped when it was made
+            ctx.spec = snap_table_boxes(ctx.spec, ctx.source, ctx.ocr_lines)
         result = self._checker.check(ctx.spec, ctx.source, ctx.ocr_lines)
         ctx.grounding = result.grounding
         ctx.problems = result.problems
