@@ -126,3 +126,8 @@ def test_a_plot_without_x_is_drawn_against_the_first_slider() -> None:
         "plot": {"points": 100},
     }
     assert tidy_body("formula", body)["plot"] == {"points": 100, "x": "a"}
+
+
+def test_a_transpose_mark_is_dropped_from_a_formula() -> None:
+    body = {"expression": "q * k' / sqrt(d)", "variables": [{"symbol": s} for s in "qkd"]}
+    assert tidy_body("formula", body)["expression"] == "q * k / sqrt(d)"

@@ -197,6 +197,9 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
                     for v in dimension["values"]
                 ]
     if visual_type == "formula" and isinstance(body.get("expression"), str):
+        # A transpose mark (k' for k transposed): of a single number it is the number itself, and
+        # it does not parse (Dec 11 eval: attention's "q * k' / sqrt(d)").
+        body["expression"] = re.sub(r"['’′]", "", body["expression"])
         declared = {v.get("symbol") for v in body.get("variables") or [] if isinstance(v, dict)}
         for name in EPSILONS - declared:
             body["expression"] = re.sub(rf"\b{name}\b", EPSILON_VALUE, body["expression"])
