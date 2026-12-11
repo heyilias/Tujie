@@ -5,6 +5,7 @@ and allows only numbers, declared variables, arithmetic and a short list of math
 from __future__ import annotations
 
 import ast
+import re
 
 from pydantic import BaseModel
 
@@ -91,4 +92,24 @@ class FormulaVisual:
                 problems.append(f"variable {v.symbol}: needs min < max and default between them")
         if body.plot is not None and body.plot.x not in symbols:
             problems.append(f"plot.x '{body.plot.x}' is not a declared variable")
+        problems += dropped_operations(body.latex or "", body.expression)
         return problems
+
+
+# An operation the printed formula has, and what its expression must then use. Dec 11: GPT-4.1
+# and GPT-5.4 both wrote attention as (Q*K/sqrt(d_k))*V, without its softmax; a student would
+# learn the wrong formula.
+KEPT_OPERATIONS = (
+    (re.compile(r"softmax", re.I), "exp", "a softmax: compute one weight, exp(a) / (exp(a) + ...)"),
+    (re.compile(r"\\(?:log|ln)\b|\blog\b"), "log", "a log"),
+    (re.compile(r"\\sqrt|√"), "sqrt", "a square root"),
+)
+
+
+def dropped_operations(latex: str, expression: str) -> list[str]:
+    """The printed formula's operations that its expression leaves out."""
+    return [
+        f"the formula has {what}, but the expression does not use {needed}(); keep it"
+        for pattern, needed, what in KEPT_OPERATIONS
+        if pattern.search(latex) and not re.search(rf"\b{needed}\s*\(", expression)
+    ]

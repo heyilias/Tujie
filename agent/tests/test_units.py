@@ -363,3 +363,14 @@ def test_the_fallback_card_leaves_out_a_formulas_unreadable_ocr() -> None:
         }
     )
     assert build_text_card(only, "en") is None
+
+
+def test_a_formula_that_drops_its_softmax_is_sent_back() -> None:
+    from tujie_agent.visuals.formula import dropped_operations
+
+    latex = r"\mathrm{Attention}(Q,K,V)=\mathrm{softmax}\left(\frac{QK^T}{\sqrt{d_k}}\right)V"
+    problems = dropped_operations(latex, "(Q*K/sqrt(d_k))*V")
+    assert len(problems) == 1 and "softmax" in problems[0]
+    assert dropped_operations(latex, "exp(s/sqrt(d)) / (exp(s/sqrt(d)) + n - 1)") == []
+    assert dropped_operations(r"D_{KL} = \sum p \log \frac{p}{q}", "p * (p / q)") != []
+    assert dropped_operations(r"E = \frac{1}{2} m v^2", "0.5 * m * v^2") == []
