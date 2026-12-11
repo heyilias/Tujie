@@ -138,6 +138,11 @@ providers:
     # anthropic: POST <base>/messages, Claude's native API. On OpenDev it answers the first token
     # in ~1.9 s (3.9 s over /chat/completions, measured) and takes prompt caching.
     api: anthropic
+  # The same OpenDev account over its OpenAI-compatible API, for the non-Claude backups (GPT-4.1).
+  opendev_openai:
+    base_url_env: OPENDEV_BASE_URL
+    api_key_env: OPENDEV_API_KEY
+    api: openai
   zhipu: # GLM (BigModel), OpenAI-compatible
     base_url: https://open.bigmodel.cn/api/paas/v4
     base_url_env: ZHIPU_BASE_URL # optional: overrides base_url when set in .env
@@ -167,24 +172,31 @@ model_sets:
     # Measured on OpenDev (Dec 2026): claude-sonnet-4-6 streams, first token ~2.1 s (3.1 s with
     # an image). claude-opus-5-5 is slower and the proxy buffers its reply (no partial drawing),
     # so it is only the second link. claude-haiku-5-5 is not offered; haiku-4-5 kept failing.
+    # GPT-4.1 is the second link everywhere: on Dec 11 2026 OpenDev answered every Claude model
+    # with 502 once a request passed ~2.5k tokens (all real TuJie requests), while GPT-4.1 on the
+    # same key answered them. A failing Claude call fails fast (~2 s), so the backup costs little.
     router:
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
     # A second sonnet call, not opus: after sonnet sent nothing for 14 s, buffered opus never
     # finished in time (Dec 10: two text cards); a fresh sonnet call usually streams.
     filler:
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
       - { provider: zhipu, model: glm-4-plus }
       - { provider: bailian, model: qwen-max }
     vision:
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
       - { provider: opendev, model: claude-opus-5-5, vision: true }
       - { provider: zhipu, model: glm-4v-flash, vision: true }
       - { provider: bailian, model: qwen-vl-plus, vision: true }
     narrator: # sonnet-5-5 buffers its reply, but a short script (~450 tokens) still beats labels
       - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
       - { provider: opendev, model: claude-sonnet-5-5, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
@@ -227,6 +239,7 @@ prices_cny_per_million:
   claude-sonnet-4-6: [21.6, 108.0]
   claude-opus-5-5: [28.8, 144.0] # verify on OpenDev
   claude-sonnet-5-5: [14.4, 72.0] # verify on OpenDev
+  gpt-4.1: [14.4, 57.6] # OpenAI list USD 2 / 8; verify on OpenDev
   # GLM test set: list prices to verify on the BigModel price page (flash models have been free).
   glm-4-flash: [0, 0]
   glm-4v-flash: [0, 0]

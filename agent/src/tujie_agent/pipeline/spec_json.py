@@ -98,12 +98,15 @@ EDGE_KEYS = {"from": "source", "to": "target"}
 def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
     """Slips a model makes in the body's shape and that have one obvious meaning, put right
     without a repair call (~20 s): a figure callout's role outside the list ("block", "step") is
-    "other"; an edge or loop written {"from", "to"} is {"source", "target"}. Anything else is left
-    for the checker."""
+    "other"; a figure callout's spoken line (`say`, which belongs to the narration script, written
+    by its own step) is dropped, as GPT-4.1 adds it; an edge or loop written {"from", "to"} is
+    {"source", "target"}. Anything else is left for the checker."""
     if visual_type == "figure":
         for callout in body.get("callouts") or []:
-            if isinstance(callout, dict) and callout.get("role") not in FIGURE_ROLES | {None}:
-                callout["role"] = "other"
+            if isinstance(callout, dict):
+                if callout.get("role") not in FIGURE_ROLES | {None}:
+                    callout["role"] = "other"
+                callout.pop("say", None)
     for key in ("edges", "loops"):
         for edge in body.get(key) or []:
             if isinstance(edge, dict):
@@ -111,6 +114,27 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
                     if wrong in edge and right not in edge:
                         edge[right] = edge.pop(wrong)
     return body
+
+
+MIN_QUOTE_CHARS = 3  # contracts: a QuoteAnchor's quote has minLength 3
+
+
+def drop_short_quotes(elements: Any) -> None:
+    """An element anchored on a quote too short to find reliably (a symbol like "W2" or "b1", a
+    two-character Chinese label like "延迟") loses its anchor instead of failing the whole spec:
+    the element still shows, without a link into the selection. GPT-4.1, Claude's backup, writes
+    such quotes, and the repair call that would fix them takes ~20 s and often fails (Dec 11)."""
+    for element in elements if isinstance(elements, list) else []:
+        if not isinstance(element, dict):
+            continue
+        anchor = element.get("anchor")
+        if (
+            isinstance(anchor, dict)
+            and set(anchor) == {"quote"}
+            and isinstance(anchor["quote"], str)
+            and len(anchor["quote"].strip()) < MIN_QUOTE_CHARS
+        ):
+            element["anchor"] = None
 
 
 def parse_spec(
@@ -129,6 +153,7 @@ def parse_spec(
     data.setdefault("glossary", [])
     if isinstance(data.get("body"), dict):
         data["body"] = tidy_body(visual_type, data["body"])
+    drop_short_quotes(data.get("elements"))
     try:
         return Spec.model_validate(data), []
     except ValidationError as error:

@@ -90,9 +90,22 @@ def test_claude_through_opendev_is_the_default_model_set(claude_settings: Settin
         # Each role falls back to the GLM / Qwen models when OpenDev is down.
         assert {c.provider for c in claude_settings.roles[role][1:]} & {"zhipu", "bailian"}
     assert claude_settings.roles["filler"][0].vision
-    assert claude_settings.roles["filler"][1].vision  # the stronger, slower Claude backup
+    assert claude_settings.roles["filler"][1].vision  # GPT-4.1 (same OpenDev key) sees the crop
     assert all(c.vision for c in claude_settings.roles["vision"])
-    assert not any(c.vision for c in claude_settings.roles["filler"] if c.provider != "opendev")
+    # Only the OpenDev models see the picture; the GLM / Qwen text models get the text alone.
+    sees = ("opendev", "opendev_openai")
+    assert not any(c.vision for c in claude_settings.roles["filler"] if c.provider not in sees)
+
+
+def test_gpt_4_1_backs_up_claude_in_every_role(claude_settings: Settings) -> None:
+    # Dec 11 2026: OpenDev failed every long Claude request (502) while GPT-4.1 on the same key
+    # answered, so GPT-4.1 is the next link after Claude, over the OpenAI-compatible API.
+    for role in ("router", "filler", "vision", "narrator"):
+        second = claude_settings.roles[role][1]
+        assert (second.provider, second.model) == ("opendev_openai", "gpt-4.1"), role
+        assert second.vision, role
+    assert claude_settings.providers["opendev_openai"].api == "openai"
+    assert claude_settings.providers["opendev"].api == "anthropic"
 
 
 def test_a_vision_role_model_that_cannot_see_fails_fast() -> None:

@@ -21,3 +21,29 @@ def test_from_to_edges_become_source_target() -> None:
     tidy = tidy_body("flow", body)
     assert tidy["loops"] == [{"source": "e5", "target": "e2", "label": "repeat"}]
     assert tidy["edges"] == [{"source": "e1", "target": "e2"}]
+
+
+def test_a_figure_callouts_spoken_line_is_dropped() -> None:
+    # GPT-4.1 (the backup to Claude) writes each callout's narration into the drawing as `say`;
+    # the narration has its own step, so the line is dropped instead of costing a repair call.
+    body = {"callouts": [{"element_id": "e1", "role": "other", "say": "Lower is better."}]}
+    assert tidy_body("figure", body)["callouts"] == [{"element_id": "e1", "role": "other"}]
+
+
+def test_a_quote_too_short_to_find_loses_its_anchor_not_the_drawing() -> None:
+    from tujie_agent.pipeline.spec_json import drop_short_quotes
+
+    # Dec 11: GPT-4.1 anchored the FFN formula's parts on "W2" and "b1"; the whole drawing failed.
+    elements = [
+        {"id": "e1", "anchor": {"quote": "W2"}},
+        {"id": "e2", "anchor": {"quote": "延迟"}},
+        {"id": "e3", "anchor": {"quote": "max(0, xW1"}},
+        {"id": "e4", "anchor": {"region": "r1", "row": 0, "col": 1, "value": "4"}},
+    ]
+    drop_short_quotes(elements)
+    assert [e["anchor"] for e in elements] == [
+        None,
+        None,
+        {"quote": "max(0, xW1"},
+        {"region": "r1", "row": 0, "col": 1, "value": "4"},
+    ]
