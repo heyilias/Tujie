@@ -188,6 +188,14 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
                 if callout.get("role") not in FIGURE_ROLES | {None}:
                     callout["role"] = "other"
                 callout.pop("say", None)
+    if visual_type == "comparison":
+        # A comparison's cells are text; a model may write a number (Dec 11 eval: 82 for "82%").
+        for dimension in body.get("dimensions") or []:
+            if isinstance(dimension, dict) and isinstance(dimension.get("values"), list):
+                dimension["values"] = [
+                    str(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else v
+                    for v in dimension["values"]
+                ]
     if visual_type == "formula" and isinstance(body.get("expression"), str):
         declared = {v.get("symbol") for v in body.get("variables") or [] if isinstance(v, dict)}
         for name in EPSILONS - declared:
@@ -203,6 +211,7 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
 
 
 MIN_QUOTE_CHARS = 3  # contracts: a QuoteAnchor's quote has minLength 3
+ANCHOR_KEYS = {"quote", "region", "box"}  # every anchor shape has one of these
 
 
 def drop_short_quotes(elements: Any) -> None:
@@ -214,12 +223,16 @@ def drop_short_quotes(elements: Any) -> None:
         if not isinstance(element, dict):
             continue
         anchor = element.get("anchor")
-        if (
-            isinstance(anchor, dict)
-            and set(anchor) == {"quote"}
-            and isinstance(anchor["quote"], str)
-            and len(anchor["quote"].strip()) < MIN_QUOTE_CHARS
-        ):
+        if not isinstance(anchor, dict):
+            continue
+        quote = anchor.get("quote")
+        short = set(anchor) == {"quote"} and (
+            not isinstance(quote, str) or len(quote.strip()) < MIN_QUOTE_CHARS
+        )
+        # An anchor of no known shape ({}, {"text": ...}): an element without a place, not a
+        # failed drawing (Dec 11 eval: Adam's formula lost to `"anchor": {}`).
+        shapeless = not (set(anchor) & ANCHOR_KEYS)
+        if short or shapeless:
             element["anchor"] = None
 
 

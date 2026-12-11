@@ -23,7 +23,7 @@ class ModelHealth:
 
     Without it, a model that is down is tried first by every role of every request, and each
     try costs its failure time (Dec 11: OpenDev's Claude answered 502 in ~2 s, 4-8 s a request).
-    If every model in a chain is cooling down, the chain tries them all anyway."""
+    A cooling model is tried last, not never."""
 
     def __init__(
         self, cooldown_s: float = 120.0, clock: Callable[[], float] = time.monotonic
@@ -39,9 +39,12 @@ class ModelHealth:
         self._down_until.pop(model, None)
 
     def live(self, clients: Sequence[ModelClient]) -> list[ModelClient]:
+        """The chain's order with the models that just failed moved last: still a last resort
+        (Dec 11 eval: GPT-4.1 timed out once, was skipped, and the next request ran out of
+        models while it was fine)."""
         now = self._clock()
         up = [c for c in clients if self._down_until.get(c.model, 0.0) <= now]
-        return up or list(clients)
+        return up + [c for c in clients if c not in up]
 
 
 class FallbackChain:

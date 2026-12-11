@@ -176,3 +176,15 @@ async def test_when_every_model_failed_the_chain_still_tries_them() -> None:
     with pytest.raises(ModelUnavailableError):
         await chain.complete(HELLO, json_output=False, timeout_s=3)
     assert (await chain.complete(HELLO, json_output=False, timeout_s=3)).text == "ok"
+
+
+async def test_a_cooling_model_is_still_the_last_resort() -> None:
+    # Dec 11 eval: GPT-4.1 timed out once; skipped outright, the next request ran out of models.
+    health = ModelHealth(cooldown_s=120, clock=lambda: 0.0)
+    gpt = FakeModelClient("gpt", ["fine"])
+    gemini = FakeModelClient("gemini", [ModelUnavailableError("503")])
+    chain = FallbackChain([gpt, gemini], health)
+    health.failed("gpt")  # cooling: tried after gemini, not dropped
+    result = await chain.complete(HELLO, json_output=False, timeout_s=3)
+    assert result.text == "fine"
+    assert result.attempts == ["gemini: model_unavailable", "gpt: ok"]

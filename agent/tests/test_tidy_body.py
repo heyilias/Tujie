@@ -107,3 +107,13 @@ def test_a_formula_with_too_many_sliders_keeps_the_first_four() -> None:
     tidy_body("formula", body)
     assert [v["symbol"] for v in body["variables"]] == ["a", "b", "c", "e"]
     assert body["expression"] == "a + b + c + 2.0 + e"
+
+
+def test_a_shapeless_anchor_is_dropped_and_comparison_numbers_become_text() -> None:
+    from tujie_agent.pipeline.spec_json import drop_short_quotes
+
+    elements = [{"id": "e1", "anchor": {}}, {"id": "e2", "anchor": {"text": "the mean"}}]
+    drop_short_quotes(elements)
+    assert [e["anchor"] for e in elements] == [None, None]
+    body = {"dimensions": [{"name": "accuracy", "values": [82, "79%"]}]}
+    assert tidy_body("comparison", body)["dimensions"][0]["values"] == ["82", "79%"]
