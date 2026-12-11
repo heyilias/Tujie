@@ -21,10 +21,10 @@ import {
   type BoardIntent,
   type Dock,
 } from "@shared/board";
-import type { FigureBody, FlowBody, FormulaBody, Spec } from "@shared/contracts";
+import type { FigureBody, FlowBody, FormulaBody, Language, Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import type { Box } from "@shared/ipc/channels";
-import { t } from "../i18n";
+import { t, type MessageKey } from "../i18n";
 import { SpecRenderer } from "../panel/SpecView";
 import { FigureSketch } from "../renderers/FigureSketch";
 import { NumbersRace } from "../renderers/NumbersRace";
@@ -715,9 +715,14 @@ export function Board(props: BoardProps) {
                   ) : null}
                 </>
               ) : content?.status === "error" ? (
-                <p className="tjb-error" role="alert">
-                  {t(language, "error")}: {content.error}
-                </p>
+                <Failed
+                  language={language}
+                  message={(content.failure?.message ?? "failGeneric") as MessageKey}
+                  retry={content.failure?.retry ?? true}
+                  detail={content.error}
+                  hotkey={init.hotkey ?? "Ctrl+Shift+E"}
+                  onRetry={() => onIntent({ kind: "retry" })}
+                />
               ) : (
                 <Waiting
                   language={language}
@@ -733,6 +738,12 @@ export function Board(props: BoardProps) {
         </main>
 
         <footer className="tjb-foot" style={noteChip ? (chipVars(noteChip) as CSSProperties) : undefined}>
+              {content?.fallback ? (
+                <button type="button" className="tjb-retry tjb-retry-small" onClick={() => onIntent({ kind: "retry" })}>
+                  <RetryIcon />
+                  {t(language, "retryDrawing")}
+                </button>
+              ) : null}
           {captions && caption && spec ? (
             <CaptionLine key={caption.clip} caption={caption.caption} cjk={language === "zh"} still={reducedMotion} />
           ) : note ? (
@@ -983,5 +994,41 @@ function ToolButton(props: {
         <path d={icon} fill={paused ? "currentColor" : undefined} />
       </svg>
     </button>
+  );
+}
+
+/** A failed explanation: one plain sentence, and either Try again or how to select again. */
+function Failed(props: {
+  language: Language;
+  message: MessageKey;
+  retry: boolean;
+  detail: string | null;
+  hotkey: string;
+  onRetry: () => void;
+}) {
+  const { language, message, retry, detail, hotkey, onRetry } = props;
+  return (
+    <div className="tjb-failed" role="alert">
+      {/* The technical detail stays out of sight: a tooltip, and the log. */}
+      <p className="tjb-error" title={detail ?? undefined}>
+        {t(language, message)}
+      </p>
+      {retry ? (
+        <button type="button" className="tjb-retry" onClick={onRetry} autoFocus>
+          <RetryIcon />
+          {t(language, "retry")}
+        </button>
+      ) : (
+        <p className="tjb-hint">{t(language, "selectAgain", { hotkey })}</p>
+      )}
+    </div>
+  );
+}
+
+function RetryIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" />
+    </svg>
   );
 }

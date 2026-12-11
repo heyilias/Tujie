@@ -13,6 +13,7 @@ import { AgentClient, NotSupportedError } from "./services/AgentClient";
 import { AudioQueue, HtmlAudioPlayer } from "./services/AudioQueue";
 import { Recorder } from "./services/Recorder";
 import { glossaryFileName, glossaryMarkdown } from "./panel/glossaryMarkdown";
+import { isFallbackCard } from "./state/friendlyError";
 import { demoEvents } from "./state/demo";
 import { DEMO_CLIP, recordedEvents } from "@shared/demoRun";
 import { glassSceneAt, revealAt, revealKey, sceneKey, type Playhead, type Reveal } from "./state/conductor";
@@ -39,6 +40,19 @@ export function App() {
   const [documentHint, setDocumentHint] = useState<string | null>(null);
   /** The selection as captured, for drawings made over it (a figure tour). */
   const [picture, setPicture] = useState<{ url: string; box: [number, number, number, number] } | null>(null);
+
+  /** Runs the last request again (the same selection, or the same follow-up): the Retry button. */
+  const lastRunRef = useRef<(() => void) | null>(null);
+  const [online, setOnline] = useState(() => navigator.onLine);
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
+    return () => {
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
+    };
+  }, []);
 
   const clientRef = useRef<AgentClient | null>(null);
   const closeStreamRef = useRef<(() => void) | null>(null);
@@ -96,14 +110,15 @@ export function App() {
   // A new selection from the hotkey.
   useEffect(() => {
     const unsubscribe = window.tujie.onSelection((selection) => {
-      dispatch({ event: "local_request_started" });
       setDemo(false);
       setGlossary([]);
       setExportStatus(null);
       setDocumentHint(selection.documentHint);
       setPicture(selection.cropPngBase64 ? { url: `data:image/png;base64,${selection.cropPngBase64}`, box: selection.screenRect } : null);
-      void runStream((agent, onEvent) =>
-        agent.explain(
+      const explain = () => {
+        dispatch({ event: "local_request_started" });
+        void runStream((agent, onEvent) =>
+          agent.explain(
           {
             screen_rect: selection.screenRect,
             crop_png_base64: selection.cropPngBase64,
@@ -115,7 +130,10 @@ export function App() {
           },
           onEvent,
         ),
-      );
+        );
+      };
+      lastRunRef.current = explain;
+      explain();
     });
     return () => {
       unsubscribe();
@@ -286,9 +304,9 @@ export function App() {
   useEffect(() => {
     if (!boardOpen) return;
     window.tujie.sendBoardContent(
-      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo }),
+      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo, online }),
     );
-  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo]);
+  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo, online]);
   useEffect(
     () =>
       window.tujie.onGlassCleared(() => {
@@ -359,6 +377,7 @@ export function App() {
       const requestId = stateRef.current.requestId;
       if (!requestId) return;
       if (requestId.startsWith("demo-")) return setNotice("demoNoFollowup");
+      lastRunRef.current = () => followup(request);
       dispatch({ event: "local_followup_started", question: request.kind === "question" ? (request.question ?? null) : null });
       void runStream((agent, onEvent) => agent.followup({ request_id: requestId, ...request }, onEvent));
     },
@@ -397,6 +416,10 @@ export function App() {
         return togglePause();
       case "replay":
         return replayBoard();
+      case "retry":
+        // Only a failed request is run again (a stray click after it recovered does nothing).
+        if (stateRef.current.status === "error" || isFallbackCard(stateRef.current.spec)) lastRunRef.current?.();
+        return;
       case "example":
         return followup({ kind: "example" });
       case "ask":

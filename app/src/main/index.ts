@@ -251,7 +251,7 @@ void app.whenReady().then(() => {
     panel.webContents.on("console-message", echo("panel"));
     board.webContents()?.on("console-message", echo("board"));
     const state = () => ({ boardOpen: board.isOpen(), board: board.bounds(), panelVisible: panel.isVisible() });
-    const start = () => void runSelfTest(selfTest, flow, state);
+    const start = () => void runSelfTest(selfTest, flow, state, () => board.webContents());
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", start);
     else start();
   } else if (settings.get().language === null) {

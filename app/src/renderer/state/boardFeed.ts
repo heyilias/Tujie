@@ -2,6 +2,7 @@
 // one clock. Pure, so the hand-off is tested without windows.
 import type { BoardClock, BoardContent } from "@shared/board";
 import type { UiLanguage } from "@shared/ipc/channels";
+import { describeFailure, isFallbackCard } from "./friendlyError";
 import type { PanelState } from "./panelState";
 
 export interface FeedOptions {
@@ -9,6 +10,8 @@ export interface FeedOptions {
   voiced: boolean;
   hoveredId: string | null;
   demo: boolean;
+  /** navigator.onLine (true when unknown). */
+  online?: boolean;
 }
 
 /** True when the voice conducts the drawing: voice is on and this answer has (or will have) one. */
@@ -35,6 +38,11 @@ export function boardContentOf(state: PanelState, options: FeedOptions): BoardCo
     hoveredId: options.hoveredId,
     question: state.question,
     error: state.error?.message ?? null,
+    failure:
+      state.status === "error" && state.error
+        ? describeFailure(state.error.code, state.error.message, options.online ?? true)
+        : null,
+    fallback: state.status === "done" && isFallbackCard(state.spec),
     demo: options.demo,
     canFollowUp: state.requestId !== null && !state.requestId.startsWith("demo-"),
   };

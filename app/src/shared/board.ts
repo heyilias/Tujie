@@ -100,6 +100,10 @@ export interface BoardContent {
   hoveredId: string | null;
   question: string | null;
   error: string | null;
+  /** What to tell the user when it failed: a message key (renderer i18n) and whether Retry can help. */
+  failure: { message: string; retry: boolean } | null;
+  /** The answer is the agent's fallback card (the model was slow or down): offer a Retry for the drawing. */
+  fallback: boolean;
   demo: boolean;
   /** Follow-ups need the agent (recorded demos cannot answer). */
   canFollowUp: boolean;
@@ -122,6 +126,8 @@ export interface BoardClock {
 export type BoardIntent =
   | { kind: "toggle-pause" }
   | { kind: "replay" }
+  /** Ask again for the request that failed (same selection, or the same follow-up). */
+  | { kind: "retry" }
   | { kind: "example" }
   | { kind: "ask"; question: string }
   | { kind: "hover"; elementId: string | null }

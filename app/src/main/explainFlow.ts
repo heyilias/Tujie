@@ -2,10 +2,10 @@
 // then open the board on that display (the highlight on the selection, the explanation card
 // beside it, the command pill) and hand the selection to the panel, which conducts it hidden:
 // it comes out only when the user asks for it from the pill. One run at a time.
-import { screen, type BrowserWindow, type Display } from "electron";
+import { Notification, screen, type BrowserWindow, type Display } from "electron";
 import type { AppConfig } from "@shared/appConfig";
 import { isUsableSelection } from "@shared/geometry";
-import { Channels, type OverlayRect, type SelectionCaptured } from "@shared/ipc/channels";
+import { Channels, type OverlayRect, type SelectionCaptured, type UiLanguage } from "@shared/ipc/channels";
 import type { Board } from "./board";
 import { captureDisplay, cropSelection } from "./capture";
 import { probeSelectedText } from "./clipboardProbe";
@@ -33,6 +33,22 @@ export interface PresetSelection {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
+/** What a failed run before the board opens tells the user (the board has its own messages). */
+export const CAPTURE_FAILED: Record<UiLanguage, { title: string; body: string }> = {
+  en: { title: "TuJie couldn't start", body: "Something went wrong while capturing the screen. Press the shortcut to try again." },
+  zh: { title: "图解没能开始", body: "截取屏幕时出了点问题。请再按一次快捷键重试。" },
+};
+
+function notifyFailure(language: UiLanguage): void {
+  try {
+    if (!Notification.isSupported()) return;
+    const { title, body } = CAPTURE_FAILED[language] ?? CAPTURE_FAILED.en;
+    new Notification({ title, body, silent: true }).show();
+  } catch (error) {
+    console.error("[explain] notification", error);
+  }
+}
+
 /** "CommandOrControl+Shift+E" → "Ctrl+Shift+E", as the pill shows it. */
 export function hotkeyLabel(accelerator: string): string {
   return accelerator.replace(/CommandOrControl|CmdOrCtrl|Control/g, "Ctrl");
@@ -50,7 +66,10 @@ export class ExplainFlow {
     try {
       return await this.explain(preset);
     } catch (error) {
+      // Before the board opens there is nowhere to show a failure, so say it in a notification
+      // rather than doing nothing (the user would think the hotkey is broken).
       console.error("[explain]", error);
+      notifyFailure(this.deps.settings.language());
       return null;
     } finally {
       this.busy = false;

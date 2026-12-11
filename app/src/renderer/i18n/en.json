@@ -76,5 +76,17 @@
   "pillCaptionsShow": "Show captions (C)",
   "pillLanguageHint": "Language: Auto follows your question; 中 or EN explains again in it",
   "pillAuto": "Auto",
-  "pillError": "Something went wrong"
+  "pillError": "Something went wrong",
+  "failOffline": "No internet connection. Check your Wi-Fi, then try again.",
+  "failStarting": "TuJie is still getting ready. Try again in a few seconds.",
+  "failSlow": "The explanation is taking too long. Try again.",
+  "failService": "The AI service isn't answering right now. Try again in a moment.",
+  "failBusy": "Too many requests right now. Wait a moment, then try again.",
+  "failConnection": "The connection dropped before the explanation finished. Try again.",
+  "failNoText": "I couldn't read anything in that area. Try selecting a little more, or a clearer part.",
+  "failNoVision": "This picture has no text I can read. Try selecting the text around it too.",
+  "failGeneric": "Something went wrong. Try again.",
+  "retry": "Try again",
+  "selectAgain": "Press {hotkey} to select again",
+  "retryDrawing": "Try again for a drawing"
 }

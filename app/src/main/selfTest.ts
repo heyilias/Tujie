@@ -8,6 +8,8 @@
 //   TUJIE_SELFTEST_RECT=x,y,w,h                         the selection, in image pixels (default: all of it)
 //   TUJIE_SELFTEST_TIMES=0.3,3,10,25                    seconds after the selection
 //   TUJIE_SELFTEST_SCALE=1                              force a display scale (e.g. 1 or 1.25)
+//   TUJIE_SELFTEST_RETRY=8                              press the card's Try again button at this second
+//   TUJIE_SELFTEST_PROBE=<js expression>                evaluated in the board at each screenshot, logged (layout checks)
 //
 // It runs in its own profile (so a running TuJie is not disturbed), asks the real agent (each run
 // costs model calls), and quits when the last screenshot is saved.
@@ -24,6 +26,10 @@ export interface SelfTestOptions {
   rect: [number, number, number, number] | null;
   times: number[];
   scale: number | null;
+  /** Press Try again on the card this many seconds after the selection (null: never). */
+  retryAt: number | null;
+  /** A JS expression evaluated in the board at each screenshot; its JSON result is logged. */
+  probe: string | null;
 }
 
 const DEFAULT_TIMES = [0.3, 3, 10, 25];
@@ -46,12 +52,15 @@ export function selfTestOptions(env: NodeJS.ProcessEnv = process.env): SelfTestO
   const rect = numbers(env.TUJIE_SELFTEST_RECT);
   const times = numbers(env.TUJIE_SELFTEST_TIMES).filter((t) => t >= 0);
   const scale = Number(env.TUJIE_SELFTEST_SCALE);
+  const retryAt = Number(env.TUJIE_SELFTEST_RETRY);
   return {
     image,
     out: env.TUJIE_SELFTEST_OUT ?? join(app.getPath("temp"), "tujie-selftest"),
     rect: rect.length === 4 ? (rect as [number, number, number, number]) : null,
     times: times.length > 0 ? times.sort((a, b) => a - b) : DEFAULT_TIMES,
     scale: Number.isFinite(scale) && scale > 0 ? scale : null,
+    probe: env.TUJIE_SELFTEST_PROBE?.trim() || null,
+    retryAt: env.TUJIE_SELFTEST_RETRY && Number.isFinite(retryAt) && retryAt >= 0 ? retryAt : null,
   };
 }
 
@@ -65,7 +74,12 @@ export function prepareSelfTest(options: SelfTestOptions): void {
   if (options.scale) app.commandLine.appendSwitch("force-device-scale-factor", String(options.scale));
 }
 
-export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, state: () => unknown = () => null): Promise<void> {
+export async function runSelfTest(
+  options: SelfTestOptions,
+  flow: ExplainFlow,
+  state: () => unknown = () => null,
+  board: () => Electron.WebContents | null = () => null,
+): Promise<void> {
   const log = (...args: unknown[]) => console.log("[selftest]", ...args);
   let page: BrowserWindow | null = null;
   try {
@@ -112,12 +126,27 @@ export async function runSelfTest(options: SelfTestOptions, flow: ExplainFlow, s
 
     const opened = await flow.run({ display, rect });
     if (opened === null) throw new Error("the explain flow did not open the board");
-    for (const t of options.times) {
+    // The moments to act on, in order: each screenshot, and the Retry press if asked for.
+    const steps = [...options.times.map((t) => ({ t, retry: false })), ...(options.retryAt === null ? [] : [{ t: options.retryAt, retry: true }])];
+    steps.sort((a, b) => a.t - b.t);
+    for (const { t, retry } of steps) {
       await wait(opened + t * 1000 - Date.now());
+      if (retry) {
+        // Clicks the real button, so the whole path runs: board → main → panel → agent.
+        const pressed = await board()?.executeJavaScript(`(() => { const b = document.querySelector(".tjb-retry"); b?.click(); return !!b; })()`);
+        log("retry", pressed ? "pressed" : "no Try again button on the card");
+        continue;
+      }
       const shot = await captureDisplay(display);
       const tag = String(t).replace(".", "_");
       const file = join(options.out, `selftest-x${scale}-${tag}s.png`);
       writeFileSync(file, shot.toPNG());
+      if (options.probe) {
+        const result: unknown = await board()
+          ?.executeJavaScript(`(() => { try { return JSON.stringify(${options.probe}); } catch (e) { return "probe failed: " + e; } })()`)
+          .catch((error: unknown) => `probe failed: ${String(error)}`);
+        log("probe", `${t}s`, result);
+      }
       log("saved", file, `(${((Date.now() - opened) / 1000).toFixed(2)} s after the selection)`, JSON.stringify(state()));
     }
   } catch (error) {

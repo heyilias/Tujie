@@ -76,5 +76,17 @@
   "pillCaptionsShow": "显示字幕 (C)",
   "pillLanguageHint": "语言：自动跟随你的问题；选 中 或 EN 会用该语言重新讲解",
   "pillAuto": "自动",
-  "pillError": "出了点问题"
+  "pillError": "出了点问题",
+  "failOffline": "没有网络连接。请检查 Wi-Fi 后重试。",
+  "failStarting": "图解还在启动中，请过几秒再试。",
+  "failSlow": "讲解花的时间太长了，请重试。",
+  "failService": "AI 服务暂时没有响应，请稍后再试。",
+  "failBusy": "现在请求太多了，请稍等片刻再试。",
+  "failConnection": "讲解还没完成连接就断开了，请重试。",
+  "failNoText": "这个区域里没有读到内容。试着多框一点，或框一个更清晰的部分。",
+  "failNoVision": "这张图里没有可以读取的文字。试着把周围的文字也框进来。",
+  "failGeneric": "出了点问题，请重试。",
+  "retry": "重试",
+  "selectAgain": "按 {hotkey} 重新框选",
+  "retryDrawing": "重试，生成图解"
 }

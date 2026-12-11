@@ -236,7 +236,16 @@ export function boardCss(theme: BoardTheme): string {
 @keyframes tjb-race-grow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
 @keyframes tjb-race-in { from { opacity:0; transform:translateY(3px); } to { opacity:1; transform:none; } }
 @media (prefers-reduced-motion: reduce) { .tjb-race, .tjb-race-track i, .tjb-race-value { animation:none; } }
-.tjb-error { font-family:var(--hand); font-size:17px; color:var(--ink); max-width:90%; text-align:center; line-height:1.5; }
+.tjb-failed { display:flex; flex-direction:column; align-items:center; gap:14px; padding:8px 0; }
+.tjb-error { font-family:var(--hand); font-size:19px; color:var(--ink); max-width:90%; margin:0; text-align:center; line-height:1.45; }
+.tjb-retry { display:inline-flex; align-items:center; gap:8px; padding:9px 18px; border:0; border-radius:10px; cursor:pointer;
+  font: 600 14px var(--sans); color:#fff; background:var(--grad); box-shadow: 0 8px 22px -10px rgba(124, 92, 255, 0.8);
+  transition: transform 140ms ease, filter 140ms ease; }
+.tjb-retry:hover { transform:translateY(-1px); filter:brightness(1.08); }
+.tjb-retry:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.tjb-retry svg { width:16px; height:16px; fill:none; stroke:currentColor; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+.tjb-retry-small { align-self:flex-start; margin-top:12px; padding:6px 12px; font-size:13px; border-radius:8px; }
+.tjb-hint { margin:0; font: 13.5px var(--sans); color:var(--ink-soft); }
 
 /* The card's tools: quiet in its corner until the pointer is on the card. */
 .tjb-bar { position:absolute; top:12px; right:12px; z-index:6; display:flex; gap:2px; padding:3px;

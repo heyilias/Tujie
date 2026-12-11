@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { describeFailure } from "../state/friendlyError";
 import type { GlossaryEntry, Language } from "@shared/contracts";
 import type { AppConfig } from "@shared/appConfig";
 import { t, type MessageKey } from "../i18n";
@@ -127,8 +128,8 @@ export function Panel(props: PanelProps) {
           /> : null}
 
         {state.status === "error" && state.error && (
-          <p role="alert" style={{ color: tokens.color.error }}>
-            {t(language, "error")}: {state.error.message}
+          <p role="alert" style={{ color: tokens.color.error }} title={state.error.message}>
+            {t(language, describeFailure(state.error.code, state.error.message, navigator.onLine).message)}
             {state.error.fallback ? <span> {t(language, "fallbackNote")}</span> : null}
           </p>
         )}
