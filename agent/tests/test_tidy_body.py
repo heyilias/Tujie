@@ -131,3 +131,21 @@ def test_a_plot_without_x_is_drawn_against_the_first_slider() -> None:
 def test_a_transpose_mark_is_dropped_from_a_formula() -> None:
     body = {"expression": "q * k' / sqrt(d)", "variables": [{"symbol": s} for s in "qkd"]}
     assert tidy_body("formula", body)["expression"] == "q * k / sqrt(d)"
+
+
+def test_a_callout_with_too_many_bars_keeps_the_first_and_last_rows() -> None:
+    bars = [{"label": f"row {i}", "expr": str(i)} for i in range(10)]
+    body = {"callouts": [{"element_id": "e1", "role": "other", "bars": bars}]}
+    kept = tidy_body("figure", body)["callouts"][0]["bars"]
+    assert [b["label"] for b in kept] == ["row 0", "row 1", "row 2", "row 7", "row 8", "row 9"]
+
+
+def test_past_seven_callouts_the_rest_are_dropped() -> None:
+    body = {"callouts": [{"element_id": f"e{i}", "role": "other"} for i in range(9)]}
+    assert len(tidy_body("figure", body)["callouts"]) == 7
+
+
+def test_past_twelve_marks_the_rest_are_dropped() -> None:
+    marks = [{"box": [0, i, 10, i + 5], "grade": "good"} for i in range(14)]
+    body = {"callouts": [{"element_id": "e1", "role": "other", "marks": marks}]}
+    assert len(tidy_body("figure", body)["callouts"][0]["marks"]) == 12

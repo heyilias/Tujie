@@ -122,3 +122,219 @@ def test_a_header_quote_a_whole_table_box_and_a_cell_box_are_placed_too() -> Non
     assert boxes["e4"][0] <= 40 and boxes["e4"][2] >= 688 and boxes["e4"][3] > 216  # the table
     e5 = boxes["e5"]
     assert e5[0] < 551 < 637 < e5[2] and 202 - 5 < e5[1] < 202 and e5[3] > 216  # its cell
+
+
+# Table 2 of the same paper (Dec 12): a two-row header ("BLEU" over EN-DE and EN-FR) and
+# exponents read as lines of their own. Every box used to land on one column: Model plus BLEU.
+TABLE_2 = [
+    (
+        (60, 44, 1028, 68),
+        "Table 2: The Transformer achieves better BLEU scores than previous state-of-the-art"
+        " models on the",
+    ),
+    (
+        (60, 72, 972, 96),
+        "English-to-German and English-to-French newstest2014 tests at a fraction"
+        " of the training cost.",
+    ),
+    ((752, 110, 974, 133), "Training Cost (FLOPs)"),
+    ((572, 112, 636, 128), "BLEU"),
+    ((132, 130, 194, 148), "Model"),
+    ((515, 152, 586, 170), "EN-DE"),
+    ((620, 152, 690, 170), "EN-FR"),
+    ((764, 152, 836, 170), "EN-DE"),
+    ((896, 152, 966, 170), "EN-FR"),
+    ((132, 184, 258, 208), "ByteNet [18]"),
+    ((524, 186, 576, 202), "23.75"),
+    ((958, 206, 974, 218), "20"),
+    ((132, 214, 368, 236), "Deep-Att + PosUnk [39]"),
+    ((630, 214, 671, 232), "39.2"),
+    ((886, 214, 958, 232), "1.0 10"),
+    ((804, 236, 842, 260), "1019"),
+    ((958, 236, 974, 246), "20"),
+    ((132, 242, 304, 266), "GNMT + RL [38]"),
+    ((524, 244, 566, 260), "24.6"),
+    ((630, 244, 683, 260), "39.92"),
+    ((752, 244, 794, 260), "2.3 •"),
+    ((886, 244, 914, 260), "1.4"),
+    ((936, 244, 958, 260), "10"),
+    ((804, 264, 841, 290), "1018"),
+    ((958, 264, 974, 276), "20"),
+    ((132, 272, 254, 294), "ConvS2S [9]"),
+    ((524, 272, 578, 290), "25.16"),
+    ((630, 272, 684, 290), "40.46"),
+    ((752, 272, 794, 290), "9.6 •"),
+    ((886, 272, 958, 290), "1.5 • 10"),
+    ((804, 294, 842, 318), "1019"),
+    ((958, 294, 974, 304), "20"),
+    ((132, 300, 224, 324), "MoE [32]"),
+    ((524, 302, 576, 318), "26.03"),
+    ((630, 302, 684, 318), "40.56"),
+    ((752, 302, 794, 318), "2.0 •"),
+    ((886, 302, 958, 318), "1.2 • 10"),
+    ((936, 329, 974, 354), "1020"),
+    ((132, 336, 470, 358), "Deep-Att + PosUnk Ensemble [39]"),
+    ((630, 336, 672, 354), "40.4"),
+    ((885, 336, 926, 354), "8.0 •"),
+    ((826, 358, 842, 368), "20"),
+    ((958, 358, 972, 368), "21"),
+    ((132, 364, 406, 388), "GNMT + RL Ensemble [38]"),
+    ((524, 366, 578, 382), "26.30"),
+    ((754, 366, 826, 382), "1.8 10"),
+    ((886, 366, 958, 382), "1.1 10"),
+    ((828, 386, 842, 398), "19"),
+    ((958, 386, 972, 398), "21"),
+    ((132, 394, 356, 416), "ConvS2S Ensemble [9]"),
+    ((524, 394, 578, 412), "26.36"),
+    ((630, 394, 684, 412), "41.29"),
+    ((752, 394, 826, 412), "7.7 10"),
+    ((886, 394, 958, 412), "1.2 • 10"),
+    ((132, 429, 384, 451), "Transformer (base model)"),
+    ((524, 430, 564, 446), "27.3"),
+    ((630, 430, 670, 446), "38.1"),
+    ((822, 430, 896, 446), "3.3 • 10"),
+    ((880, 450, 918, 476), "1019"),
+    ((132, 458, 306, 480), "Transformer (big)"),
+    ((524, 458, 566, 476), "28.4"),
+    ((828, 458, 870, 476), "2.3 •"),
+    ((630, 459, 672, 476), "41.8"),
+]
+
+
+def _table_2_spec() -> Spec:
+    def el(i: int, label: str, box: list[int]) -> dict[str, object]:
+        return {"id": f"e{i}", "label": label, "kind": "source", "anchor": {"box": box}}
+
+    return Spec.model_validate(
+        {
+            "version": 1,
+            "type": "figure",
+            "title": "Transformer tops BLEU",
+            "summary": "s",
+            "language": "en",
+            "elements": [
+                el(1, "Models compared", [120, 100, 500, 480]),
+                el(2, "BLEU columns (EN-DE, EN-FR)", [500, 100, 750, 480]),
+                el(3, "Training Cost (FLOPs) columns", [740, 100, 1000, 480]),
+                el(4, "Transformer (big): top BLEU", [120, 440, 1000, 470]),
+            ],
+            "body": {
+                "region": "r1",
+                "figure_kind": "table",
+                "callouts": [{"element_id": f"e{i}", "role": "other"} for i in range(1, 5)],
+            },
+        }
+    )
+
+
+def test_a_two_row_header_gives_its_columns_and_groups() -> None:
+    grid = build_grid([(*b, t) for b, t in TABLE_2[1:]])
+    assert grid is not None
+    assert grid.names == ["Model", "EN-DE", "EN-FR", "EN-DE", "EN-FR"]
+    assert grid.groups == {"BLEU": (1, 2), "Training Cost (FLOPs)": (3, 4)}
+    assert grid.rows[0][2] == "ByteNet [18]" and len(grid.rows) == 10  # no exponents
+
+
+def test_table_2_callouts_land_on_their_own_columns_and_row() -> None:
+    ocr = [OcrLine(text=t, box=b) for b, t in TABLE_2]
+    source = types.SimpleNamespace(screen_rect=[0, 0, 1160, 512])
+    out = snap_table_boxes(_table_2_spec(), source, ocr)  # type: ignore[arg-type]
+    boxes = {e.id: e.anchor.box for e in out.elements}  # type: ignore[union-attr]
+    assert boxes["e1"][0] < 132 and boxes["e1"][2] < 515  # the model names only
+    assert boxes["e2"][0] < 515 and 690 < boxes["e2"][2] < 752  # both BLEU columns
+    assert 690 < boxes["e3"][0] < 752 and boxes["e3"][2] > 966  # both cost columns
+    assert boxes["e4"][1] < 458 and 476 < boxes["e4"][3] < 490  # the Transformer (big) row
+    assert len({tuple(b) for b in boxes.values()}) == 4
+
+
+def test_a_label_naming_a_group_and_its_column_gets_that_column_and_marks_fill_its_cells() -> None:
+    spec = _table_2_spec()
+    elements = [
+        e.model_copy(update={"label": "BLEU EN-DE column"}) if e.id == "e2" else e
+        for e in spec.elements
+    ]
+    marks = [{"box": [500, 190 + 28 * i, 600, 210 + 28 * i], "grade": "good"} for i in range(8)]
+    callouts = [
+        {**c, "marks": marks} if c["element_id"] == "e2" else c for c in spec.body["callouts"]
+    ]
+    spec = spec.model_copy(
+        update={"elements": elements, "body": {**spec.body, "callouts": callouts}}
+    )
+    ocr = [OcrLine(text=t, box=b) for b, t in TABLE_2]
+    source = types.SimpleNamespace(screen_rect=[0, 0, 1160, 512])
+    out = snap_table_boxes(spec, source, ocr)  # type: ignore[arg-type]
+    e2 = next(e for e in out.elements if e.id == "e2").anchor.box  # type: ignore[union-attr]
+    assert e2[0] < 515 and 586 < e2[2] < 620  # EN-DE under BLEU only
+    snapped = next(c for c in out.body["callouts"] if c["element_id"] == "e2")["marks"]
+    tops = [m["box"][1] for m in snapped]
+    # The 8 BLEU EN-DE values: not the Deep-Att rows, which have none.
+    assert all(not (210 <= t <= 236 or 330 <= t <= 358) for t in tops) and len(set(tops)) == 8
+
+
+def test_a_quoted_header_word_found_twice_goes_by_the_callout_label() -> None:
+    spec = _table_2_spec()
+    elements = [
+        e.model_copy(update={"label": "Training Cost EN-DE column", "anchor": {"quote": "EN-DE"}})
+        if e.id == "e3"
+        else e
+        for e in spec.elements
+    ]
+    spec = Spec.model_validate(spec.model_copy(update={"elements": elements}).model_dump())
+    ocr = [OcrLine(text=t, box=b) for b, t in TABLE_2]
+    source = types.SimpleNamespace(screen_rect=[0, 0, 1160, 512])
+    out = snap_table_boxes(spec, source, ocr)  # type: ignore[arg-type]
+    e3 = next(e for e in out.elements if e.id == "e3").anchor.box  # type: ignore[union-attr]
+    assert 690 < e3[0] < 764 and 836 < e3[2] < 896  # under Training Cost, not under BLEU
+
+
+def test_a_row_graded_across_its_columns_gets_its_marks_on_that_row() -> None:
+    lines = [
+        ((22, 20, 400, 40), "Table 2: Full fine-tuning versus LoRA on the same 7B model."),
+        ((185, 74, 312, 92), "Full fine-tuning"),
+        ((352, 74, 445, 92), "LoRA (r = 8)"),
+        ((18, 118, 150, 136), "Trainable params"),
+        ((185, 118, 222, 136), "7.0B"),
+        ((352, 118, 392, 136), "4.2M"),
+        ((18, 160, 128, 178), "GPU memory"),
+        ((185, 160, 244, 178), "112 GB"),
+        ((352, 160, 394, 178), "18 GB"),
+    ]
+    spec = Spec.model_validate(
+        {
+            "version": 1,
+            "type": "figure",
+            "title": "LoRA",
+            "summary": "s",
+            "language": "en",
+            "elements": [
+                {
+                    "id": "e1",
+                    "label": "GPU memory: far less",
+                    "kind": "source",
+                    "anchor": {"quote": "GPU memory"},
+                },
+            ],
+            "body": {
+                "region": "r1",
+                "figure_kind": "table",
+                "callouts": [
+                    {
+                        "element_id": "e1",
+                        "role": "other",
+                        "marks": [  # the model's guess: one row too high
+                            {"box": [146, 115, 230, 146], "grade": "bad"},
+                            {"box": [401, 117, 475, 149], "grade": "good"},
+                        ],
+                    }
+                ],
+            },
+        }
+    )
+    ocr = [OcrLine(text=t, box=b) for b, t in lines]
+    source = types.SimpleNamespace(screen_rect=[0, 0, 500, 200])
+    out = snap_table_boxes(spec, source, ocr)  # type: ignore[arg-type]
+    marks = out.body["callouts"][0]["marks"]
+    assert all(m["box"][1] < 160 < 178 < m["box"][3] for m in marks)  # the GPU memory row
+    assert (
+        marks[0]["box"][0] < 185 < marks[0]["box"][2] <= marks[1]["box"][0] < 352
+    )  # one per column

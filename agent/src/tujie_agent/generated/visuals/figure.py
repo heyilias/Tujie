@@ -70,7 +70,7 @@ class FigureCallout(BaseModel):
     """
     With body.example: this column's cells as numbers, one bar per row, raced in the card while the column is said.
     """
-    marks: list[CellMark] | None = Field([], max_length=8, validate_default=True)
+    marks: list[CellMark] | None = Field([], max_length=12, validate_default=True)
     """
     A table's column (or row) graded cell by cell, shown with this callout: each cell's box and how it does on what the column measures.
     """

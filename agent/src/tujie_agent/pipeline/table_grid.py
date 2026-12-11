@@ -6,7 +6,8 @@ Transformer's Table 1: every row about 45 px too high), so the boxes sat beside 
 meant. The OCR knows where the words are: the header words give the columns, the first words of
 each line below give the rows. Each box is moved onto that grid:
 
-- a column callout (tall, or with `marks`): the header column it overlaps most, header to last row;
+- a column callout (tall, or with `marks`): the columns its label names (a group header such as
+  "BLEU", or one column's header), else the columns it covers, header to last row;
 - a row callout (wide and short): the row its label names, else the row at its relative height;
 - the row labels' callout: the first column;
 - each mark (a graded cell): its column and the n-th row (marks are listed top to bottom).
@@ -16,8 +17,11 @@ Without a usable grid (no header line with two or more columns, or no rows) noth
 
 from __future__ import annotations
 
+import re
+from collections import Counter
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from itertools import pairwise
 from typing import Any
 
 from tujie_agent.contracts import BoxAnchor, Source, Spec
@@ -30,9 +34,12 @@ CAPTION_WORDS = ("table", "tab.", "表")
 @dataclass(frozen=True)
 class Grid:
     columns: list[tuple[int, int]]  # x ranges, left to right
-    header: tuple[int, int]  # the header row's y range
-    titles: list[str]  # the header words of each column
+    header: tuple[int, int]  # the header rows' y range (all of them, when headers are grouped)
+    titles: list[str]  # each column's header words ("BLEU EN-DE" under a group header)
     rows: list[tuple[int, int, str]]  # y range and the row's first words, top to bottom
+    names: list[str] = field(default_factory=list)  # each column's own header words ("EN-DE")
+    groups: dict[str, tuple[int, int]] = field(default_factory=dict)
+    """A header over several columns ("BLEU" over EN-DE and EN-FR): first and last column."""
 
     @property
     def left(self) -> int:
@@ -47,11 +54,12 @@ class Grid:
         return self.rows[-1][1]
 
 
-def _bands(
-    lines: list[tuple[int, int, int, int, str]],
-) -> list[list[tuple[int, int, int, int, str]]]:
+Band = list[tuple[int, int, int, int, str]]
+
+
+def _bands(lines: list[tuple[int, int, int, int, str]]) -> list[Band]:
     """Lines grouped into rows of text: a line joins a band when its middle is inside it."""
-    bands: list[list[tuple[int, int, int, int, str]]] = []
+    bands: list[Band] = []
     for line in sorted(lines, key=lambda b: (b[1] + b[3]) / 2):
         middle = (line[1] + line[3]) / 2
         if bands and min(b[1] for b in bands[-1]) <= middle <= max(b[3] for b in bands[-1]):
@@ -61,35 +69,137 @@ def _bands(
     return [sorted(band, key=lambda b: b[0]) for band in bands]
 
 
+def _height(band: Band) -> int:
+    return max(b[3] for b in band) - min(b[1] for b in band)
+
+
+def _superscripts(band: Band, typical: float) -> bool:
+    """A band of exponents only (the 20 of 1.0 · 10^20, read as its own line)."""
+    return _height(band) < 0.75 * typical and all(
+        len(b[4].strip()) <= 3 and b[4].strip().isdigit() for b in band
+    )
+
+
+def _label_x(bands: list[Band]) -> int:
+    """Where the row labels start: the left edge most bands begin at."""
+    counts = Counter(round(band[0][0] / 8) for band in bands)
+    bucket = counts.most_common(1)[0][0]
+    return min(band[0][0] for band in bands if round(band[0][0] / 8) == bucket)
+
+
 def build_grid(lines: Sequence[tuple[int, int, int, int, str]]) -> Grid | None:
-    """The table's columns and rows from OCR line boxes (image pixels), or None."""
+    """The table's columns and rows from OCR line boxes (image pixels), or None.
+
+    The header may be several rows: "BLEU" over "EN-DE  EN-FR". The header row with the most
+    words gives the columns; a word in a row above it heads the columns under it (a group); a
+    first column of row labels ("Model") is added when that header row does not start there."""
     bands = _bands(list(lines))
-    start = 0
-    while start < len(bands) and len(bands[start]) == 1:
-        start += 1  # a caption or a title above the header
-    if start >= len(bands) - 1:
+    if not bands:
         return None
-    header = bands[start]
-    body = bands[start + 1 :]
+    heights = sorted(_height(band) for band in bands)
+    typical = heights[len(heights) // 2]
+    bands = [band for band in bands if not _superscripts(band, typical)]
+    start = next((i for i, band in enumerate(bands) if len(band) >= 2), None)
+    if start is None or start >= len(bands) - 1:
+        return None  # before the header: a caption or a title
+    label_x = _label_x(bands[start:])
+
+    def at_labels(x: int) -> bool:
+        return abs(x - label_x) <= 12
+
+    first_body = next(
+        (
+            i
+            for i in range(start + 1, len(bands))
+            if len(bands[i]) >= 2 and at_labels(bands[i][0][0])
+        ),
+        start + 1,
+    )
+    heads, body = bands[start:first_body], bands[first_body:]
+    leaf = max(reversed(heads), key=len)  # the lowest of the widest header rows
+    cells = [(c[0], c[2], c[4]) for c in leaf]
+    if not at_labels(leaf[0][0]):  # the row labels' column has its header elsewhere, or none
+        label_head = next((c[4] for band in heads for c in band if at_labels(c[0])), "")
+        labels_right = max(band[0][2] for band in body if at_labels(band[0][0]))
+        cells.insert(0, (label_x, min(labels_right, leaf[0][0] - 2 * PAD), label_head))
     width = max(b[2] for band in bands for b in band)
-    columns: list[tuple[int, int]] = []
-    for i, cell in enumerate(header):
-        x1 = cell[0] if i else min(cell[0], min(b[0] for band in body for b in band))
-        x2 = header[i + 1][0] - 2 * PAD if i + 1 < len(header) else width
-        columns.append((x1 - PAD, max(x2, cell[2]) + PAD))
+    left = min(label_x, min(b[0] for band in body for b in band), cells[0][0])
+    edges = [left - PAD]
+    for here, there in pairwise(cells):
+        middle = (here[1] + there[0]) // 2
+        edges.append(middle if here[1] < middle < there[0] else there[0] - PAD)
+    edges.append(max(width, cells[-1][1]) + PAD)
+    columns = [(edges[i], edges[i + 1]) for i in range(len(cells))]
+    names = [c[2] for c in cells]
+
+    # Group headers: each word of a header row above `leaf` heads the columns nearest to it.
+    groups: dict[str, tuple[int, int]] = {}
+    spans = [c for band in heads if band is not leaf for c in band if not at_labels(c[0])]
+    first_leaf = len(cells) - len(leaf)
+    owner: dict[int, str] = {}
+    for i in range(first_leaf, len(cells)):
+        centre = (cells[i][0] + cells[i][1]) / 2
+        if spans:
+            span = min(spans, key=lambda c: abs((c[0] + c[2]) / 2 - centre))
+            owner[i] = span[4]
+    for i, title in owner.items():
+        low, high = groups.get(title, (i, i))
+        groups[title] = (min(low, i), max(high, i))
+    titles = [f"{owner[i]} {name}" if i in owner else name for i, name in enumerate(names)]
+
+    # A row's height is its label's (an exponent read with its number stands taller and would
+    # reach into the row above); a row without a label at the left takes all its words.
     rows = [
-        (min(b[1] for b in band) - PAD, max(b[3] for b in band) + PAD, band[0][4]) for band in body
+        (band[0][1] - PAD, band[0][3] + PAD, band[0][4])
+        if at_labels(band[0][0])
+        else (min(b[1] for b in band) - PAD, max(b[3] for b in band) + PAD, band[0][4])
+        for band in body
     ]
-    head = (min(b[1] for b in header) - PAD, max(b[3] for b in header) + PAD)
-    return Grid(columns=columns, header=head, titles=[c[4] for c in header], rows=rows)
+    head = (min(b[1] for band in heads for b in band) - PAD, max(b[3] for b in leaf) + PAD)
+    return Grid(columns=columns, header=head, titles=titles, rows=rows, names=names, groups=groups)
 
 
 def _overlap(a: tuple[int, int], b: tuple[int, int]) -> int:
     return max(0, min(a[1], b[1]) - max(a[0], b[0]))
 
 
-def _column(grid: Grid, box: list[int]) -> int:
-    return max(range(len(grid.columns)), key=lambda i: _overlap(grid.columns[i], (box[0], box[2])))
+def _column(grid: Grid, box: list[int], among: tuple[int, int] | None = None) -> int:
+    low, high = among or (0, len(grid.columns) - 1)
+    return max(range(low, high + 1), key=lambda i: _overlap(grid.columns[i], (box[0], box[2])))
+
+
+def _bare(title: str) -> str:
+    """A header's words without its unit: "Training Cost (FLOPs)" -> "training cost"."""
+    return _norm(re.sub(r"\(.*?\)", "", title))
+
+
+def _columns_named(grid: Grid, label: str) -> tuple[int, int] | None:
+    """The columns a label names: a group ("BLEU columns") or one column ("Models compared")."""
+    text = _norm(label)
+    names = [_bare(name) for name in grid.names]
+    for title, span in grid.groups.items():
+        if len(_bare(title)) >= 3 and _bare(title) in text:
+            # "BLEU EN-DE column": the one column of the group it also names
+            inside = [i for i in range(span[0], span[1] + 1) if names[i] and names[i] in text]
+            return (inside[0], inside[0]) if len(inside) == 1 else span
+    for i, name in enumerate(names):
+        stem = name.rstrip("s")
+        if len(stem) >= 3 and names.count(name) == 1 and stem in text:
+            return (i, i)
+    return None
+
+
+def _columns_under(grid: Grid, box: list[int]) -> tuple[int, int]:
+    """The columns a tall box covers (at least half of each), else the one it overlaps most."""
+    covered = [
+        i
+        for i, column in enumerate(grid.columns)
+        if _overlap(column, (box[0], box[2])) >= 0.5 * (column[1] - column[0])
+    ]
+    if covered:
+        return (covered[0], covered[-1])
+    best = _column(grid, box)
+    return (best, best)
 
 
 def _row_named(grid: Grid, label: str) -> int | None:
@@ -114,9 +224,8 @@ def _cell(grid: Grid, col: int, row: int) -> list[int]:
     return [c[0], r[0], c[1], r[1]]
 
 
-def _column_box(grid: Grid, col: int) -> list[int]:
-    c = grid.columns[col]
-    return [c[0], grid.header[0], c[1], grid.bottom]
+def _column_box(grid: Grid, col: int, last: int | None = None) -> list[int]:
+    return [grid.columns[col][0], grid.header[0], grid.columns[last or col][1], grid.bottom]
 
 
 def _row_box(grid: Grid, row: int) -> list[int]:
@@ -141,6 +250,23 @@ def _row_of_text(grid: Grid, lines: Sequence[Line], col: int, label: str) -> int
     return None
 
 
+def _row_nearest(grid: Grid, y: float) -> int:
+    return min(
+        range(len(grid.rows)), key=lambda i: abs((grid.rows[i][0] + grid.rows[i][1]) / 2 - y)
+    )
+
+
+def _filled_rows(grid: Grid, lines: Sequence[Line], among: tuple[int, int]) -> list[int]:
+    """The rows with something written in the columns `among` (marks grade those cells)."""
+    low, high = grid.columns[among[0]][0], grid.columns[among[1]][1]
+    filled: set[int] = set()
+    for x1, y1, x2, y2, _ in lines:
+        if low <= (x1 + x2) / 2 <= high:
+            middle = (y1 + y2) / 2
+            filled.update(i for i, row in enumerate(grid.rows) if row[0] <= middle <= row[1])
+    return sorted(filled)
+
+
 def _snapped(
     grid: Grid,
     box: list[int],
@@ -152,10 +278,14 @@ def _snapped(
     """Where a model's box on the table belongs: a column, a row, the whole table or a cell."""
     wide = box[2] - box[0] > 0.6 * (grid.right - grid.left)
     tall = box[3] - box[1] > 0.5 * max(1, span[1] - span[0])
+    if marked or tall:
+        named_columns = _columns_named(grid, label)
+        if named_columns is not None:
+            return _column_box(grid, *named_columns)
     if wide and tall:
         return [grid.left, grid.header[0], grid.right, grid.bottom]
     if marked or tall:
-        return _column_box(grid, _column(grid, box))
+        return _column_box(grid, *_columns_under(grid, box))
     named = _row_named(grid, label)
     if wide:
         return _row_box(grid, named if named is not None else _row_at(grid, box, span))
@@ -187,6 +317,8 @@ def snap_table_boxes(spec: Spec, source: Source, ocr_lines: Sequence[OcrLine]) -
     callouts = [c for c in body.get("callouts", []) if isinstance(c, dict)]
     marked = {c.get("element_id") for c in callouts if c.get("marks")}
     titles = [_norm(t) for t in grid.titles]
+    names = [_norm(n) for n in grid.names]
+    groups = {_norm(t): span for t, span in grid.groups.items()}
     boxes: dict[str, list[int]] = {}
     for e in spec.elements:
         anchor = e.anchor
@@ -194,10 +326,17 @@ def snap_table_boxes(spec: Spec, source: Source, ocr_lines: Sequence[OcrLine]) -
             boxes[e.id] = list(anchor.box)
         elif anchor is not None and hasattr(anchor, "quote"):
             quote = _norm(str(anchor.quote))
-            if quote in titles and (
-                e.id in marked or e.id in {c.get("element_id") for c in callouts}
-            ):
-                boxes[e.id] = _column_box(grid, titles.index(quote))
+            if e.id in marked or e.id in {c.get("element_id") for c in callouts}:
+                is_header = quote in groups or quote in titles or quote in names
+                by_label = _columns_named(grid, e.label) if is_header else None
+                if by_label is not None:  # "Training Cost EN-DE column" quoting "EN-DE"
+                    boxes[e.id] = _column_box(grid, *by_label)
+                elif quote in groups:
+                    boxes[e.id] = _column_box(grid, *groups[quote])
+                elif quote in titles:
+                    boxes[e.id] = _column_box(grid, titles.index(quote))
+                elif quote in names and names.count(quote) == 1:
+                    boxes[e.id] = _column_box(grid, names.index(quote))
     # The model's own idea of where the table is, for rows it names by position only.
     span = (
         (min(b[1] for b in boxes.values()), max(b[3] for b in boxes.values()))
@@ -215,12 +354,37 @@ def snap_table_boxes(spec: Spec, source: Source, ocr_lines: Sequence[OcrLine]) -
     new_callouts: list[Any] = []
     for callout in body.get("callouts", []):
         element_id = callout.get("element_id") if isinstance(callout, dict) else None
-        if isinstance(callout, dict) and callout.get("marks") and element_id in new_boxes:
-            col = _column(grid, new_boxes[element_id])
-            marks = [m for m in callout["marks"] if isinstance(m, dict) and "box" in m]
+        marks = (
+            [m for m in callout.get("marks") or [] if isinstance(m, dict) and "box" in m]
+            if isinstance(callout, dict)
+            else []
+        )
+        across = len({_column(grid, list(m["box"])) for m in marks}) >= 2
+        if isinstance(callout, dict) and marks and across:
+            # A row graded across its columns (Full fine-tuning vs LoRA): each mark in its own
+            # column, all in the row the callout names, else the row nearest the marks.
+            row = _row_named(grid, labels.get(str(element_id), ""))
+            if row is None:
+                middle = sorted((m["box"][1] + m["box"][3]) / 2 for m in marks)[len(marks) // 2]
+                row = _row_nearest(grid, middle)
+            callout = {
+                **callout,
+                "marks": [
+                    {**m, "box": _cell(grid, _column(grid, list(m["box"])), row)} for m in marks
+                ],
+            }
+        elif isinstance(callout, dict) and marks and element_id in new_boxes:
+            among = _columns_under(grid, new_boxes[element_id])
+            filled = _filled_rows(grid, lines, among)
             snapped = []
             for i, mark in enumerate(marks):
-                row = i if len(marks) == len(grid.rows) else _row_at(grid, list(mark["box"]), span)
+                col = _column(grid, list(mark["box"]), among)
+                if len(marks) == len(grid.rows):
+                    row = i
+                elif len(marks) == len(filled):  # one mark per cell that has a value
+                    row = filled[i]
+                else:
+                    row = _row_at(grid, list(mark["box"]), span)
                 snapped.append({**mark, "box": _cell(grid, col, row)})
             callout = {**callout, "marks": snapped}
         new_callouts.append(callout)

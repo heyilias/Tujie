@@ -52,7 +52,7 @@
         },
         "marks": {
           "type": "array",
-          "maxItems": 8,
+          "maxItems": 12,
           "default": [],
           "description": "A table's column (or row) graded cell by cell, shown with this callout: each cell's box and how it does on what the column measures.",
           "items": { "$ref": "#/$defs/CellMark" }

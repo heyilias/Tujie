@@ -59,7 +59,7 @@ export interface FigureCallout {
   /**
    * A table's column (or row) graded cell by cell, shown with this callout: each cell's box and how it does on what the column measures.
    *
-   * @maxItems 8
+   * @maxItems 12
    */
   marks?:
     | []
@@ -70,7 +70,24 @@ export interface FigureCallout {
     | [CellMark, CellMark, CellMark, CellMark, CellMark]
     | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
     | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
-    | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark];
+    | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
+    | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
+    | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
+    | [CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark, CellMark]
+    | [
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark,
+        CellMark
+      ];
 }
 /**
  * This interface was referenced by `FigureBody`'s JSON-Schema

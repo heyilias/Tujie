@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any
 
 from tujie_agent.contracts import Spec
@@ -8,7 +9,7 @@ from tujie_agent.gateway import ModelGateway
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import SpecInvalidError, UngroundedError
 from tujie_agent.pipeline.events import EventBus
-from tujie_agent.pipeline.spec_json import parse_spec
+from tujie_agent.pipeline.spec_json import parse_spec, salvage_spec
 from tujie_agent.pipeline.steps.check import SpecChecker
 from tujie_agent.pipeline.steps.fill import FillStep
 from tujie_agent.pipeline.table_grid import snap_table_boxes
@@ -85,6 +86,8 @@ def enough_left(spec: Spec, ids: set[str]) -> bool:
     return True
 
 
+log = logging.getLogger(__name__)
+
 MAX_REPAIR_CALLS = 2
 """A second call only when the first repair is still wrong and the budget allows it (Dec 11:
 attention's repair added a symbol it never declared, and the selection became a text card)."""
@@ -122,6 +125,8 @@ class RepairStep:
             return
         if ctx.elapsed_ms() > self._budget_ms:
             ctx.notes.append(f"no repair after {ctx.elapsed_ms()} ms (budget {self._budget_ms} ms)")
+            if self._salvage(ctx):
+                return
             raise SpecInvalidError("; ".join(ctx.problems)[:500])
         for call in range(1, MAX_REPAIR_CALLS + 1):
             try:
@@ -129,6 +134,8 @@ class RepairStep:
                 return
             except (SpecInvalidError, UngroundedError):
                 if call == MAX_REPAIR_CALLS or ctx.elapsed_ms() > self._second_budget_ms:
+                    if self._salvage(ctx):
+                        return
                     raise
                 ctx.notes.append(
                     f"repair {call} still had problems: {'; '.join(ctx.problems)[:200]}"
@@ -174,6 +181,29 @@ class RepairStep:
             error = UngroundedError if result.only_ungrounded else SpecInvalidError
             raise error("; ".join(result.problems)[:500])
         ctx.notes.append("repaired")
+
+    def _salvage(self, ctx: RequestContext) -> bool:
+        """After the last repair: the drawing without the parts the format rejects, if what is
+        left passes the checks (better than the text card)."""
+        if ctx.route is None or ctx.source is None or not ctx.draft_text:
+            log.info("nothing to salvage")
+            return False
+        spec = salvage_spec(ctx.draft_text, ctx.route.visual_type, ctx.route.language)
+        if spec is None:
+            return False
+        spec = snap_table_boxes(spec, ctx.source, ctx.ocr_lines)
+        result = self._checker.check(spec, ctx.source, ctx.ocr_lines)
+        if result.problems and result.only_ungrounded:
+            failed = {r.element_id for r in result.failed}
+            trimmed = drop_elements(spec, failed) if enough_left(spec, failed) else None
+            if trimmed is not None:
+                spec, result = trimmed, self._checker.check(trimmed, ctx.source, ctx.ocr_lines)
+        if result.problems:
+            log.info("salvaged drawing still has problems: %s", "; ".join(result.problems)[:300])
+            return False
+        ctx.spec, ctx.grounding, ctx.problems = spec, result.grounding, []
+        ctx.notes.append("salvaged: the parts the format rejects were dropped")
+        return True
 
     def _trim(self, ctx: RequestContext) -> bool:
         """No model call when dropping the ungrounded elements already leaves a sound drawing."""

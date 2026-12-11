@@ -5,13 +5,21 @@ Models sometimes wrap JSON in ``` fences or add a sentence around it; both are t
 
 from __future__ import annotations
 
+import importlib
 import json
+import logging
 import re
+from collections.abc import Mapping
 from typing import Any
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from tujie_agent.contracts import Language, Spec, VisualTypeName
+
+log = logging.getLogger(__name__)
+MAX_BARS = 6  # a figure callout's bars (contracts/visuals/figure.json)
+MAX_CALLOUTS = 7  # a figure's callouts (same file)
+MAX_MARKS = 12  # a callout's graded cells (same file)
 
 
 def _scan(text: str) -> tuple[str, int | None, list[tuple[int, list[str]]], list[str], bool]:
@@ -176,18 +184,32 @@ def fix_formula_sliders(body: dict[str, Any]) -> None:
 
 
 def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
-    """Slips a model makes in the body's shape and that have one obvious meaning, put right
-    without a repair call (~20 s): a figure callout's role outside the list ("block", "step") is
-    "other"; a figure callout's spoken line (`say`, which belongs to the narration script, written
-    by its own step) is dropped, as GPT-4.1 adds it; an edge or loop written {"from", "to"} is
-    {"source", "target"}; a formula's undeclared epsilon is 1e-8. Anything else is left for the
-    checker."""
+    """Slips a model makes in the body's shape and that have one obvious meaning, put right without
+    a repair call (~20 s): a figure callout's role outside the list ("block", "step") is
+    "other"; past 7 callouts (12 marks) the rest are dropped; a callout with more than 6 bars
+    keeps its first 3 and last 3; a figure callout's spoken line (`say`, which belongs to the
+    narration script, written by its own step) is dropped, as GPT-4.1 adds it; an edge or loop
+    written {"from", "to"} is {"source", "target"}; a formula's undeclared epsilon is 1e-8.
+    Anything else is left for the checker."""
     if visual_type == "figure":
+        callouts = body.get("callouts")
+        if isinstance(callouts, list) and len(callouts) > MAX_CALLOUTS:
+            body["callouts"] = callouts[:MAX_CALLOUTS]  # the tour's first stops (Dec 12: 8)
         for callout in body.get("callouts") or []:
             if isinstance(callout, dict):
                 if callout.get("role") not in FIGURE_ROLES | {None}:
                     callout["role"] = "other"
                 callout.pop("say", None)
+                marks = callout.get("marks")
+                if isinstance(marks, list) and len(marks) > MAX_MARKS:
+                    callout["marks"] = marks[:MAX_MARKS]  # graded cells, top to bottom
+                bars = callout.get("bars")
+                if isinstance(bars, list) and len(bars) > MAX_BARS:
+                    # One bar per row of a long results table (Dec 12: Table 2's ten models,
+                    # rejected twice by the repair): the first rows (the baselines) and the
+                    # last (a paper's own models come last), in order.
+                    half = MAX_BARS // 2
+                    callout["bars"] = bars[:half] + bars[-(MAX_BARS - half) :]
     if visual_type == "comparison":
         # A comparison's cells are text; a model may write a number (Dec 11 eval: 82 for "82%").
         for dimension in body.get("dimensions") or []:
@@ -246,6 +268,94 @@ def drop_short_quotes(elements: Any) -> None:
             element["anchor"] = None
 
 
+def _prepared(text: str, visual_type: VisualTypeName, language: Language) -> dict[str, Any]:
+    data = extract_object(text)
+    data.pop("narration", None)  # written after the spec, in the same reply: not part of it
+    data.update(version=1, type=visual_type, language=language)
+    data.setdefault("glossary", [])
+    if isinstance(data.get("body"), dict):
+        data["body"] = tidy_body(visual_type, data["body"])
+    drop_short_quotes(data.get("elements"))
+    return data
+
+
+SALVAGE_ROUNDS = 16
+
+
+def _child(parent: Any, key: Any) -> tuple[bool, Any]:
+    if isinstance(parent, dict) and isinstance(key, str) and key in parent:
+        return True, parent[key]
+    if isinstance(parent, list) and isinstance(key, int) and 0 <= key < len(parent):
+        return True, parent[key]
+    return False, None
+
+
+def _drop_at(data: Any, loc: tuple[Any, ...], issue: Mapping[str, Any]) -> bool:
+    """Removes what one validation issue points at: an over-long list or text is cut to its
+    limit; anything else (an unknown field, a wrong value) is deleted, or, when a required field
+    is missing, the object that misses it. False when the path cannot be followed."""
+    if issue.get("type") == "missing":
+        loc = loc[:-1]
+    if len(loc) < 2:
+        return False
+    parent = data
+    for key in loc[:-1]:
+        found, parent = _child(parent, key)
+        if not found:
+            return False
+    last = loc[-1]
+    found, value = _child(parent, last)
+    if not found:
+        return False
+    limit = (issue.get("ctx") or {}).get("max_length")
+    if issue.get("type") == "too_long" and isinstance(limit, int) and isinstance(value, list | str):
+        parent[last] = value[:limit]
+    else:
+        del parent[last]
+    return True
+
+
+def salvage_spec(text: str, visual_type: VisualTypeName, language: Language) -> Spec | None:
+    """The last resort when repairs fail on the body's shape: drop what does not fit the format
+    (Dec 12: Table 2 lost to a callout's extra "label", or an example's "EN-DE": "BLEU") one
+    issue at a time, and keep the drawing if what is left is valid. Only the body is touched."""
+    try:
+        data = _prepared(text, visual_type, language)
+    except (ValueError, json.JSONDecodeError):
+        return None
+    body_model = _body_model(visual_type)
+    for _ in range(SALVAGE_ROUNDS):
+        try:
+            spec = Spec.model_validate(data)
+            if body_model is not None:
+                body_model.model_validate(spec.body)
+            return spec
+        except ValidationError as error:
+            issue = error.errors()[0]
+            loc = tuple(issue["loc"])
+            if error.title == getattr(body_model, "__name__", None):
+                loc = ("body", *loc)  # the body model's paths start inside the body
+            # The body: anything that does not fit goes. Elsewhere only an over-long text is cut.
+            fixable = bool(loc) and (
+                loc[0] == "body" or (loc[0] == "elements" and issue.get("type") == "too_long")
+            )
+            if not fixable or not _drop_at(data, loc, issue):
+                log.info("salvage stopped at %s: %s", loc, issue.get("msg"))
+                return None
+    return None
+
+
+def _body_model(visual_type: str) -> type[BaseModel] | None:
+    """The generated model of a visual type's body: figure -> FigureBody."""
+    try:
+        module = importlib.import_module(f"tujie_agent.generated.visuals.{visual_type}")
+    except ImportError:
+        return None
+    name = "".join(part.title() for part in visual_type.split("_")) + "Body"
+    model = getattr(module, name, None)
+    return model if isinstance(model, type) and issubclass(model, BaseModel) else None
+
+
 def parse_spec(
     text: str, visual_type: VisualTypeName, language: Language
 ) -> tuple[Spec | None, list[str]]:
@@ -254,15 +364,9 @@ def parse_spec(
     Returns (spec, []) or (None, problems) where problems say what to repair.
     """
     try:
-        data = extract_object(text)
+        data = _prepared(text, visual_type, language)
     except (ValueError, json.JSONDecodeError) as error:
         return None, [f"invalid JSON: {error}"]
-    data.pop("narration", None)  # written after the spec, in the same reply: not part of it
-    data.update(version=1, type=visual_type, language=language)
-    data.setdefault("glossary", [])
-    if isinstance(data.get("body"), dict):
-        data["body"] = tidy_body(visual_type, data["body"])
-    drop_short_quotes(data.get("elements"))
     try:
         return Spec.model_validate(data), []
     except ValidationError as error:
