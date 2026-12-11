@@ -4,6 +4,11 @@ import { tokens } from "../theme/tokens";
 import type { RendererProps } from "./types";
 
 /** The captured table itself (read locally, not by a model), with the cells that matter highlighted. */
+
+/** Cells up to this many characters never wrap. */
+const SHORT_CELL = 18;
+/** A long cell wraps at about this width (px). */
+const LONG_CELL_MAX = 220;
 export function Table({ spec, body, source, highlightedId, onHover }: RendererProps<"table">) {
   const byId = elementsById(spec);
   const region = source?.regions.find((r) => r.id === body.region);
@@ -35,7 +40,11 @@ export function Table({ spec, body, source, highlightedId, onHover }: RendererPr
                         background: hot ? tokens.color.highlightFill : elementId ? tokens.color.node : r < headerRows ? tokens.color.subtle : "transparent",
                         outline: hot ? `2px solid ${tokens.color.highlight}` : "none",
                         textAlign: "left",
-                        whiteSpace: "nowrap",
+                        // Short cells (numbers, O(n²·d)) stay on one line; long ones wrap, so a wide
+                        // table fits the card instead of running past its edge.
+                        whiteSpace: value.text.length <= SHORT_CELL ? "nowrap" : "normal",
+                        overflowWrap: "break-word",
+                        maxWidth: LONG_CELL_MAX,
                       }}
                     >
                       {value.text}

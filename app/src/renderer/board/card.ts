@@ -17,6 +17,24 @@ export interface Size {
 export const CARD_CHROME = { side: 20, head: 70, foot: 44 } as const;
 /** The scale a drawing is shown at in the card: always this, never shrunk to fit. */
 export const TEXT_SCALE = 1.16;
+/**
+ * A drawing too tall for the card is zoomed out (down to this) before the card scrolls: one look
+ * beats scrolling. At this zoom labels are still ~12 px on screen, ordinary interface text.
+ */
+export const MIN_FIT_ZOOM = 0.95;
+
+/**
+ * The zoom a drawing is shown at: TEXT_SCALE when it fits the card's body; less when it is too
+ * tall (never below MIN_FIT_ZOOM, past which the card scrolls). `natural` is the drawing's own
+ * size, `bodyHeight` the card's room for it on screen.
+ */
+export function fitZoom(natural: Size | null, bodyHeight: number): number {
+  if (!natural || natural.height <= 0 || bodyHeight <= 0) return TEXT_SCALE;
+  const fits = (bodyHeight - SLACK) / natural.height;
+  if (fits >= TEXT_SCALE) return TEXT_SCALE;
+  return Math.max(MIN_FIT_ZOOM, Math.floor(fits * 100) / 100);
+}
+
 /** The smallest text on the card, on screen (px). */
 export const MIN_TEXT = { label: 15, note: 14, title: 22 } as const;
 /** The card's own text (CSS px, unscaled): the title, the voice's note, the takeaway. */

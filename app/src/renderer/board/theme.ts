@@ -340,9 +340,14 @@ ${S} button[aria-current="true"] { background:var(--pen) !important; color:#0b12
 ${S} input[type=range] { accent-color:var(--pen); }
 ${S} .tujie-latex, ${S} .katex { color:var(--ink) !important; }
 ${S} div:has(> .tujie-latex) { background:transparent !important; font-size:28px !important; }
+/* KaTeX's display margins (1em each side) leave a big gap on a card: the box's padding is enough. */
+${S} .tujie-latex .katex-display { margin:0 !important; }
 /* A formula on a wide card: the plot beside the formula and its sliders, not under them. */
-${S}[data-type="formula"] > div { display:grid; grid-template-columns:auto auto; column-gap:24px; align-items:center; }
-${S}[data-type="formula"] > div > :not(svg) { grid-column:1; }
+/* A formula on a wide card: the plot beside the formula and its sliders, not under them. The
+   left column may shrink (min 0), so a long equation fits instead of pushing the card wide.
+   On a narrower card (data-layout="stack") the plot goes under the equation. */
+${S}[data-type="formula"] > div[data-layout="side"] { display:grid; grid-template-columns:minmax(0, 1fr) auto; column-gap:24px; align-items:center; }
+${S}[data-type="formula"] > div[data-layout="side"] > :not(svg) { grid-column:1; min-width:0; }
 ${S}[data-type="formula"] > div > svg { grid-column:2; grid-row:1 / span 4; }
 
 /* The element the voice is on: its key word on its chip (the colour its source lines are marked in). */

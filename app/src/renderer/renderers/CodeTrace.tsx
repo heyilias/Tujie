@@ -49,8 +49,9 @@ export function CodeTrace({ spec, body, source, highlightedId, onHover, focusId 
                 borderLeft: `3px solid ${isActive(number) ? tokens.color.highlight : "transparent"}`,
               }}
             >
-              <span style={{ width: 32, textAlign: "right", paddingRight: 8, color: tokens.color.muted, userSelect: "none" }}>{number}</span>
-              <span style={{ whiteSpace: "pre" }}>{line}</span>
+              <span style={{ flex: "none", width: 32, textAlign: "right", paddingRight: 8, color: tokens.color.muted, userSelect: "none" }}>{number}</span>
+              {/* A long line wraps (keeping its indentation) instead of running past the card. */}
+              <span style={{ flex: 1, minWidth: 0, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{line}</span>
             </div>
           );
         })}

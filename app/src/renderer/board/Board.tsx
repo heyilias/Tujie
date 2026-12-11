@@ -39,7 +39,7 @@ import { frameAt } from "../motion/motionAt";
 import { BOARD_END_MS } from "../state/boardFeed";
 import { HOOK_CLIP } from "../state/panelState";
 import { marksAt } from "../state/conductor";
-import { CARD_CHROME, TEXT_SCALE, cardWant, drawingRoom, grow, takeawayParts, type Size } from "./card";
+import { CARD_CHROME, TEXT_SCALE, cardWant, drawingRoom, fitZoom, grow, takeawayParts, type Size } from "./card";
 import { DrawLayer } from "./draw";
 import { LOGO_GRADIENT, Logo } from "./Logo";
 import { Pill, type PillStatus } from "./Pill";
@@ -62,7 +62,9 @@ export interface BoardProps {
 }
 
 /** Types drawn as one SVG keep their own width; the others are laid out at a reading width. */
-const SVG_TYPES = new Set(["flow", "concept_map", "formula"]);
+// Drawings that lay themselves out for `room` and may be as wide as they ask. Everything else (a
+// formula included: it shrinks its equation to fit) is held to the room's width.
+const SVG_TYPES = new Set(["flow", "concept_map"]);
 /** The outline sits this far outside the selection, so it never touches the selected text. */
 const RING_OUT = 5;
 
@@ -564,6 +566,8 @@ export function Board(props: BoardProps) {
   const title = spec?.title ?? content?.partialTitle ?? null;
   const bodyTop = CARD_CHROME.head;
   const bodyBottom = CARD_CHROME.foot;
+  // Figures draw on the page itself; their card only holds text, shown at the usual scale.
+  const zoom = figure ? TEXT_SCALE : fitZoom(naturalSize, card.height - bodyTop - bodyBottom);
 
   return (
     <div className="tjb" data-theme={theme}>
@@ -663,11 +667,12 @@ export function Board(props: BoardProps) {
         {lesson && spec && !figure ? <LessonIntro key={`i:${drawingKey}:${lesson.hook}`} lesson={lesson} introRef={introRef} /> : null}
 
         <main className="tjb-body" style={{ top: bodyTop, bottom: bodyBottom }}>
-          {/* Shown at TEXT_SCALE, never smaller (zoom, so the card scrolls if it must). */}
-          <div className="tjb-fit" style={{ zoom: TEXT_SCALE }}>
+          {/* Shown at TEXT_SCALE; a drawing too tall for the card is zoomed out a little first,
+              and only past MIN_FIT_ZOOM does the card scroll. */}
+          <div className="tjb-fit" style={{ zoom: zoom }}>
             <div
               ref={measureRef}
-              style={svgType && spec ? { display: "grid", width: "max-content", position: "relative" } : { display: "grid", width: "max-content", maxWidth: room.width, position: "relative" }}
+              style={svgType && spec ? { display: "grid", width: "max-content", position: "relative" } : { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", width: "max-content", maxWidth: room.width, position: "relative" }}
             >
               {lesson && spec && !figure ? <LessonLine key={`l:${drawingKey}:${lesson.hook}`} lesson={lesson} lineRef={lineRef} /> : null}
               {spec && content && !figure ? (
@@ -733,6 +738,12 @@ export function Board(props: BoardProps) {
                   still={reducedMotion}
                 />
               )}
+              {content?.fallback ? (
+                <button type="button" className="tjb-retry tjb-retry-small" onClick={() => onIntent({ kind: "retry" })}>
+                  <RetryIcon />
+                  {t(language, "retryDrawing")}
+                </button>
+              ) : null}
             </div>
           </div>
         </main>
@@ -811,7 +822,8 @@ function smallestText(card: HTMLElement): { px: number; text: string } | null {
     if (!text || !el || el.closest(".tjb-bar, .tjb-badge, [aria-hidden]")) continue;
     const style = getComputedStyle(el);
     if (style.display === "none" || style.visibility === "hidden") continue;
-    const zoom = el.closest(".tjb-fit") ? TEXT_SCALE : 1;
+    const fit = el.closest<HTMLElement>(".tjb-fit");
+    const zoom = fit ? Number(fit.style.zoom) || TEXT_SCALE : 1;
     const px = Math.round(parseFloat(style.fontSize) * zoom * 10) / 10;
     if (!best || px < best.px) best = { px, text: text.slice(0, 40) };
   }
