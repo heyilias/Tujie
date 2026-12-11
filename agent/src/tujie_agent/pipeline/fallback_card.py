@@ -28,7 +28,11 @@ def key_sentences(text: str) -> list[str]:
 
 
 def build_text_card(source: Source, language: Language) -> Spec | None:
-    points = key_sentences(source.text)
+    # A formula's OCR text is not shown: OCR cannot read maths ("xW1 + b1" came out as
+    # ":rVV1 -F bl", Dec 11). Without any other text there is no card (the plain failure, with
+    # Try again, says more than garbled symbols).
+    formulas = [r.text for r in source.regions if r.kind == "formula" and r.text]
+    points = [p for p in key_sentences(source.text) if not any(p in f for f in formulas)]
     if not points:
         return None
     elements = [

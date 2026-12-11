@@ -330,3 +330,36 @@ def test_a_quote_gets_its_words_and_tight_boxes_when_ocr_gives_word_boxes() -> N
     assert second_line == [100, 230, key.box[2], 250]  # ends exactly after "key,"
     for word in e1.words or []:
         assert word.box[2] - word.box[0] == 10 * len(word.text)
+
+
+def test_the_fallback_card_leaves_out_a_formulas_unreadable_ocr() -> None:
+    from tujie_agent.contracts import Source
+
+    garbled = "FFN(:r) max((), :rVV1 -F bl)VV2 -i- b2"
+    where = "Here W1 and W2 are the weights of the two layers."
+    both = Source.model_validate(
+        {
+            "source_id": "s1",
+            "origin": "ocr",
+            "screen_rect": [0, 0, 10, 20],
+            "document_id": "d",
+            "text": f"{garbled}\n{where}",
+            "regions": [
+                {"id": "r1", "kind": "formula", "box": [0, 0, 10, 10], "text": garbled},
+                {"id": "r2", "kind": "text", "box": [0, 10, 10, 20], "text": where},
+            ],
+        }
+    )
+    card = build_text_card(both, "en")
+    assert card is not None and [e.label for e in card.elements] == [where]
+    only = Source.model_validate(
+        {
+            "source_id": "s2",
+            "origin": "ocr",
+            "screen_rect": [0, 0, 10, 20],
+            "document_id": "d",
+            "text": garbled,
+            "regions": [{"id": "r1", "kind": "formula", "box": [0, 0, 10, 10], "text": garbled}],
+        }
+    )
+    assert build_text_card(only, "en") is None
