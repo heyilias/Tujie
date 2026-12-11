@@ -40,6 +40,16 @@ class TtsChain:
     def names(self) -> list[str]:
         return [name for name, _ in self._links]
 
+    def warm(self) -> None:
+        """Warms the engines that load something first (Kokoro's model); best effort."""
+        for name, engine in self._links:
+            warm = getattr(engine, "warm", None)
+            if callable(warm):
+                try:
+                    warm()
+                except Exception as error:  # a voice that cannot warm fails on its first clip
+                    log.warning("voice %s did not warm: %s", name, error)
+
     def _order(self) -> list[tuple[str, TtsEngine]]:
         now = self._clock()
         up = [link for link in self._links if self._down_until.get(link[0], 0.0) <= now]

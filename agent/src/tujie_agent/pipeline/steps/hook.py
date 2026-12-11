@@ -23,7 +23,7 @@ from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.ports.models import Message
 from tujie_agent.ports.storage import AudioRepo
-from tujie_agent.ports.voice import TtsEngine
+from tujie_agent.ports.voice import TtsEngine, urgent_voice
 
 PROMPT = "hook.v2.md"
 SOURCE_CHARS = 1200
@@ -152,7 +152,8 @@ class HookStep:
         if self._tts is None or self._audio is None:
             return
         try:
-            clip = await self._tts.synthesize(text, language)
+            with urgent_voice():  # heard first: ahead of the clips already waiting
+                clip = await self._tts.synthesize(text, language)
         except TuJieError as error:
             ctx.notes.append(f"hook not spoken ({error.code})")
             return

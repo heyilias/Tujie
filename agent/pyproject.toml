@@ -32,6 +32,10 @@ ocr = [
     "paddleocr>=3.0,<4",
     "paddlepaddle>=3.0,<4",
 ]
+kokoro = [
+    "kokoro-onnx>=0.4",
+    "misaki[zh]>=0.9",
+]
 
 [dependency-groups]
 dev = [

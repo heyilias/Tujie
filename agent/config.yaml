@@ -100,17 +100,34 @@ ocr:
   engine: windows
   lang: ch # paddle only: Chinese + English
   layout: true # paddle only: PP-DocLayout splits the crop into text / formula / table / code / figure
-  layout_model: PP-DocLayout-L
+  # S: 0.4 s a selection on CPU (median of 48, Dec 12) and found 4 of the 6 tables; L is slower.
+  # PP-OCRv5 itself reads 99.5% of characters (Windows 96%) but takes 7 s (tables 13-20 s),
+  # too slow to be the default; table boxes are snapped to Windows OCR's lines instead.
+  layout_model: PP-DocLayout-S
 
 voice:
   # Speech out, as a fallback chain (best first); engines that are not available are left out.
+  #   kokoro: Kokoro 82M int8 on the CPU: natural, offline, free, never down; needs
+  #     `uv sync --extra kokoro` and its two model files in kokoro_dir. Measured (Dec 12, laptop
+  #     CPU): 6 s of English in 2.9 s, 7.5 s of Chinese in 4.4 s; word timings estimated.
   #   edge: Microsoft Edge's neural voices (edge-tts), natural, free, with word timings; needs
   #     the network. Measured: first audio 2.6-4.6 s, a sentence in 3-5 s.
   #   qwen_opendev: qwen3-tts-flash through OpenDev (OPENDEV_*), word timings estimated.
   #     Measured: first byte ~5.5 s, a sentence ~7.7 s.
   #   windows: the voices installed in Windows, local and offline, ~0.1-0.3 s a sentence.
-  tts_chain: [edge, qwen_opendev, windows]
+  # Edge first (fastest, best), Kokoro when Edge misses its 5 s limit or there is no network,
+  # Windows only if Kokoro fails too. Before, a missed limit put one clip in the Windows voice
+  # and Edge came back 30 s later, so the voice flipped mid-explanation; now a voice that failed
+  # stays out 10 min (tts_cooldown_s), so it switches once, to Kokoro, and stays.
+  # Kokoro first is fully offline but, on this laptop on battery, only 1x real time
+  # (Dec 12, i5-1155G7: a 9 s sentence in 8.6-9.8 s, same for int8/fp16/fp32 and any threads),
+  # so a long sentence after a short one leaves a pause of up to 10 s.
+  tts_chain: [edge, kokoro, windows]
   tts_first_byte_s: { edge: 5, qwen_opendev: 8 } # no audio this long: the next engine
+  tts_cooldown_s: 600 # a voice that failed stays out 10 min, so the voice does not flip back
+  kokoro_dir: models/kokoro
+  kokoro_voices: { en: af_heart, zh: zf_xiaoxiao }
+  kokoro_speed: 1.0
   edge_voices: { en: en-US-AvaMultilingualNeural, zh: zh-CN-XiaoxiaoNeural }
   edge_rate: "-5%" # a little slower than normal, for teaching
   qwen_voices: { en: Cherry, zh: Cherry }

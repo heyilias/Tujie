@@ -28,3 +28,6 @@ eval/reports/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local model files (Kokoro voice): downloaded, not committed
+agent/models/

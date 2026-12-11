@@ -202,11 +202,14 @@ async def test_when_every_voice_fails_the_clip_fails() -> None:
 def test_config_builds_the_voice_chain_from_what_is_available(
     claude_settings: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    assert claude_settings.voice.tts_chain == ["edge", "qwen_opendev", "windows"]
+    assert claude_settings.voice.tts_chain == ["edge", "kokoro", "windows"]
+    # The Qwen voice, when a chain names it, needs the OpenDev key.
+    voice = claude_settings.voice.model_copy(update={"tts_chain": ["edge", "qwen_opendev"]})
+    settings = claude_settings.model_copy(update={"voice": voice})
     monkeypatch.setenv("OPENDEV_BASE_URL", "https://proxy.test/v1")
     monkeypatch.setenv("OPENDEV_API_KEY", "k")
-    chain = voice_chain(claude_settings)
+    chain = voice_chain(settings)
     assert isinstance(chain, TtsChain) and chain.names[:2] == ["edge", "qwen_opendev"]
     monkeypatch.setenv("OPENDEV_API_KEY", "")
-    without_key = voice_chain(claude_settings)
+    without_key = voice_chain(settings)
     assert isinstance(without_key, TtsChain) and "qwen_opendev" not in without_key.names

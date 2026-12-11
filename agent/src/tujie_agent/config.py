@@ -104,7 +104,7 @@ class OcrSettings(_Strict):
     layout_model: str = "PP-DocLayout-L"
 
 
-TtsEngineName = Literal["edge", "qwen_opendev", "windows", "bailian"]
+TtsEngineName = Literal["kokoro", "edge", "qwen_opendev", "windows", "bailian"]
 
 
 class VoiceSettings(_Strict):
@@ -113,7 +113,8 @@ class VoiceSettings(_Strict):
     bailian: CosyVoice (needs the provider's key), no word timings. Unused when `tts_chain`
     is set."""
     tts_chain: list[TtsEngineName] = []
-    """The voice as a fallback chain, best first: edge (Microsoft Edge neural voices, free,
+    """The voice as a fallback chain, best first: kokoro (Kokoro int8 on the CPU, offline, free,
+    estimated word timings), edge (Microsoft Edge neural voices, free,
     word timings), qwen_opendev (qwen3-tts-flash through OpenDev, estimated word timings),
     windows (local, offline), bailian (CosyVoice). Engines that are not available (no key, not
     installed) are left out."""
@@ -121,6 +122,10 @@ class VoiceSettings(_Strict):
     """Per engine: a clip with no audio this long goes to the next engine."""
     tts_cooldown_s: float = 30.0
     """An engine that just failed is skipped this long."""
+    kokoro_dir: str = "models/kokoro"
+    """Where kokoro-v1.0.int8.onnx and voices-v1.0.bin are (relative to the agent folder)."""
+    kokoro_voices: dict[Literal["zh", "en"], str] = {"en": "af_heart", "zh": "zf_xiaoxiao"}
+    kokoro_speed: float = 1.0
     edge_voices: dict[Literal["zh", "en"], str] = {
         "en": "en-US-AvaMultilingualNeural",
         "zh": "zh-CN-XiaoxiaoNeural",

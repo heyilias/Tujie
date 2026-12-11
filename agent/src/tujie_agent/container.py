@@ -40,12 +40,14 @@ from tujie_agent.adapters.storage import (
 from tujie_agent.adapters.voice import (
     CosyVoiceTts,
     EdgeTts,
+    KokoroTts,
     OpenAiTranscribe,
     QwenAsr,
     SpeechApiTts,
     TtsChain,
     WindowsTts,
     edge_available,
+    kokoro_available,
     windows_voices_available,
 )
 from tujie_agent.anchors import build_anchor_registry
@@ -158,7 +160,12 @@ class Container:
     """The shared provider connections; None when the models are fakes (tests)."""
 
     async def warm(self) -> dict[str, str]:
-        return await self.connections.warm() if self.connections is not None else {}
+        voice = getattr(self.adapters.tts, "warm", None)
+        voice_task = asyncio.create_task(asyncio.to_thread(voice)) if callable(voice) else None
+        results = await self.connections.warm() if self.connections is not None else {}
+        if voice_task is not None:
+            await voice_task
+        return results
 
     async def aclose(self) -> None:
         if self.connections is not None:
@@ -259,7 +266,26 @@ def voice_chain(settings: Settings) -> TtsEngine | None:
     first_byte = voice.tts_first_byte_s
     links: list[tuple[str, TtsEngine]] = []
     for name in voice.tts_chain:
-        if name == "edge":
+        if name == "kokoro":
+            model_dir = settings.resolve_path(voice.kokoro_dir)
+            if kokoro_available(model_dir):
+                links.append(
+                    (
+                        name,
+                        KokoroTts(
+                            model_dir,
+                            {k: v for k, v in voice.kokoro_voices.items()},
+                            voice.kokoro_speed,
+                        ),
+                    )
+                )
+            else:
+                log.warning(
+                    "Kokoro is not installed (uv sync --extra kokoro) or its model files are "
+                    "not in %s: the Kokoro voice is skipped",
+                    model_dir,
+                )
+        elif name == "edge":
             if edge_available():
                 engine: TtsEngine = EdgeTts(
                     dict(voice.edge_voices), voice.edge_rate, first_byte.get(name, 5.0)

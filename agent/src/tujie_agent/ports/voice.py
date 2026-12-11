@@ -1,9 +1,25 @@
 from __future__ import annotations
 
+import contextvars
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Protocol
 
 from tujie_agent.contracts import Language
+
+URGENT: contextvars.ContextVar[bool] = contextvars.ContextVar("tujie_voice_urgent", default=False)
+"""Set while the clip being asked for is heard first (the opening line): an engine that makes one
+clip at a time (Kokoro, on the CPU) makes it before the clips already waiting."""
+
+
+@contextmanager
+def urgent_voice() -> Iterator[None]:
+    token = URGENT.set(True)
+    try:
+        yield
+    finally:
+        URGENT.reset(token)
 
 
 @dataclass(frozen=True)
