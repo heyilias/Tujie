@@ -47,3 +47,13 @@ describe("formula expressions", () => {
     expect(points[0]!.x).toBeCloseTo(0.1);
   });
 });
+
+describe("functions the agent allows", () => {
+  it("sums scalars and has the hyperbolic functions", () => {
+    // Dec 11 eval: GPT-4.1 writes KL and cross-entropy as sum(...) of their terms.
+    const kl = compileSafe("sum(p * log(p / q), (1 - p) * log((1 - p) / (1 - q)))", ["p", "q"]);
+    expect(kl({ p: 0.5, q: 0.5 })).toBeCloseTo(0);
+    expect(kl({ p: 0.9, q: 0.5 })).toBeCloseTo(0.9 * Math.log(1.8) + 0.1 * Math.log(0.2));
+    expect(compileSafe("tanh(x) + sinh(x) - cosh(x)", ["x"])({ x: 0 })).toBeCloseTo(-1);
+  });
+});

@@ -117,3 +117,12 @@ def test_a_shapeless_anchor_is_dropped_and_comparison_numbers_become_text() -> N
     assert [e["anchor"] for e in elements] == [None, None]
     body = {"dimensions": [{"name": "accuracy", "values": [82, "79%"]}]}
     assert tidy_body("comparison", body)["dimensions"][0]["values"] == ["82", "79%"]
+
+
+def test_a_plot_without_x_is_drawn_against_the_first_slider() -> None:
+    body = {
+        "expression": "a * b",
+        "variables": [{"symbol": "a"}, {"symbol": "b"}],
+        "plot": {"points": 100},
+    }
+    assert tidy_body("formula", body)["plot"] == {"points": 100, "x": "a"}

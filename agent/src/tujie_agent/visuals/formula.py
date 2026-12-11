@@ -39,6 +39,7 @@ FUNCTIONS = frozenset(
         "floor",
         "ceil",
         "round",
+        "sum",
     }
 )
 CONSTANTS = frozenset({"pi", "e", "PI", "E"})

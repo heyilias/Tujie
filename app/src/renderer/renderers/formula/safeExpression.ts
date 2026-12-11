@@ -6,6 +6,8 @@ import { parse, type MathNode } from "mathjs";
 const ALLOWED_FUNCTIONS = new Set([
   "sqrt", "exp", "log", "log10", "log2", "sin", "cos", "tan", "asin", "acos", "atan",
   "abs", "pow", "min", "max", "floor", "ceil", "round",
+  // sum(a, b, c) of scalars is a + b + c; tanh, sinh, cosh as the agent allows them.
+  "sum", "tanh", "sinh", "cosh",
 ]);
 const ALLOWED_CONSTANTS = new Set(["pi", "e"]);
 // mathjs names operators by function: `a * b` is "multiply", `-a` is "unaryMinus".

@@ -201,6 +201,13 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
         for name in EPSILONS - declared:
             body["expression"] = re.sub(rf"\b{name}\b", EPSILON_VALUE, body["expression"])
         fix_formula_sliders(body)
+        plot = body.get("plot")
+        variables = body.get("variables")
+        if isinstance(plot, dict) and not plot.get("x") and isinstance(variables, list):
+            # A plot with no x (Dec 11 eval, Adam): drawn against the first slider.
+            first = next((v.get("symbol") for v in variables if isinstance(v, dict)), None)
+            if isinstance(first, str):
+                plot["x"] = first
     for key in ("edges", "loops"):
         for edge in body.get(key) or []:
             if isinstance(edge, dict):
