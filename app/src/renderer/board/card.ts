@@ -3,7 +3,7 @@
 // at TEXT_SCALE, never smaller, so its labels are >= 15 px and its notes >= 14 px on screen;
 // a drawing that would not fit changes its layout (rows, a column) for the room it is given,
 // and if it still does not fit the card scrolls. Pure (tests/boardCard.test.ts).
-import { CARD_MAX, CARD_MIN, dockCard } from "@shared/board";
+import { CARD_EDGE, CARD_GAP, CARD_MAX, CARD_MIN, dockCard } from "@shared/board";
 import type { Spec } from "@shared/contracts";
 import type { Rect } from "@shared/geometry";
 import { MIN_LABEL, MIN_NOTE, textWidth } from "../primitives/textFit";
@@ -68,10 +68,12 @@ export function cardWant(natural: Size | null, title?: string | null): Size {
 
 /**
  * The room a drawing has (its own px): the biggest card the dock would give beside `selection`
- * (or CARD_MAX, centred, with no selection), less the chrome, at TEXT_SCALE.
+ * (or CARD_MAX, centred, with no selection), less the chrome, at TEXT_SCALE. Beside a wide
+ * selection that is the short strip itself, not the strip grown over the selection: the drawing
+ * lays out as flat as it can there, so the card covers as few of the selection's lines as it can.
  */
 export function drawingRoom(selection: Rect | null, area: Rect): Size {
-  const card = selection ? dockCard(selection, CARD_MAX, area).rect : { width: Math.min(CARD_MAX.width, area.width), height: Math.min(CARD_MAX.height, area.height) };
+  const card = selection ? dockCard(selection, CARD_MAX, area, CARD_GAP, CARD_EDGE, CARD_MIN, false).rect : { width: Math.min(CARD_MAX.width, area.width), height: Math.min(CARD_MAX.height, area.height) };
   return {
     width: Math.max(120, Math.floor((card.width - CARD_CHROME.side * 2) / TEXT_SCALE)),
     height: Math.max(80, Math.floor((card.height - CARD_CHROME.head - CARD_CHROME.foot) / TEXT_SCALE)),

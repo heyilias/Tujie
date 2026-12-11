@@ -1,6 +1,7 @@
-// The explanation card docks beside the selection, never over it, and stays on the work area.
+// The explanation card docks beside the selection, over it only when a wide selection leaves no
+// room for the whole card, and stays on the work area.
 import { describe, expect, it } from "vitest";
-import { CARD_GAP, cardArea, connectorPath, dockCard, pillRect } from "@shared/board";
+import { CARD_EDGE, CARD_GAP, cardArea, connectorPath, dockCard, pillRect } from "@shared/board";
 import type { Rect } from "@shared/geometry";
 
 const work: Rect = { x: 0, y: 0, width: 1536, height: 824 };
@@ -24,13 +25,49 @@ describe("docking the card", () => {
     expect(dockCard({ x: 200, y: 420, width: 1200, height: 380 }, want, work).side).toBe("above");
   });
 
-  it("shrinks into the side with the most room when the card fits nowhere whole", () => {
+  it("shrinks into the side with the most room when the card fits nowhere whole (no overlap)", () => {
     // The user's case: a wide band across a 125% screen (1536 x 864 DIP).
     const sel = { x: 26, y: 298, width: 1230, height: 440 };
-    const dock = dockCard(sel, want, work);
+    const dock = dockCard(sel, want, work, undefined, undefined, undefined, false);
     expect(["above", "right"]).toContain(dock.side);
     expect(overlaps(dock.rect, sel)).toBe(false);
     expect(inside(dock.rect, work)).toBe(true);
+  });
+
+  it("beside a full-width selection, slides over its edge just enough to show the whole card", () => {
+    // A paragraph across the page: the strip below is far shorter than the card.
+    const area: Rect = { x: 0, y: 0, width: 1240, height: 646 };
+    const sel = { x: 110, y: 110, width: 908, height: 269 };
+    const tall = { width: 560, height: 440 };
+    const dock = dockCard(sel, tall, area);
+    expect(dock.side).toBe("below");
+    expect(dock.rect).toMatchObject(tall);
+    expect(inside(dock.rect, area)).toBe(true);
+    // Its bottom sits on the strip's floor, so it covers only as much of the selection as it must.
+    expect(dock.rect.y + dock.rect.height).toBe(area.height - CARD_EDGE);
+    expect(dock.rect.y).toBeLessThan(sel.y + sel.height);
+    expect(dock.rect.y).toBeGreaterThan(sel.y);
+    // It no longer needs the connector: it touches the selection.
+    expect(connectorPath(sel, dock)).toBeNull();
+    // A selection at the bottom of the screen gets the card above, slid down over its top.
+    const low = { x: 40, y: 420, width: 1160, height: 200 };
+    const up = dockCard(low, tall, area);
+    expect(up.side).toBe("above");
+    expect(up.rect).toMatchObject(tall);
+    expect(up.rect.y).toBe(CARD_EDGE);
+    expect(inside(up.rect, area)).toBe(true);
+    // Without overlap (the drawing's room), the card is the short strip.
+    const strip = dockCard(sel, tall, area, undefined, undefined, undefined, false);
+    expect(strip.rect.height).toBe(area.height - CARD_EDGE - (sel.y + sel.height + CARD_GAP));
+    expect(overlaps(strip.rect, sel)).toBe(false);
+  });
+
+  it("never overlaps a selection that leaves room for the card whole", () => {
+    const area: Rect = { x: 0, y: 0, width: 1240, height: 646 };
+    const sel = { x: 110, y: 110, width: 908, height: 120 };
+    const dock = dockCard(sel, { width: 560, height: 260 }, area);
+    expect(dock.side).toBe("below");
+    expect(overlaps(dock.rect, sel)).toBe(false);
   });
 
   it("never covers the selection and stays on the work area", () => {

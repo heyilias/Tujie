@@ -327,10 +327,13 @@ export interface Dock {
 const SIDES: Exclude<DockSide, "inside">[] = ["right", "left", "below", "above"];
 
 /**
- * Where the card goes: beside the selection, never over it, inside `area`. The first side
- * (right, left, below, above) where the whole card fits wins; else the side that shows the most
- * of it (the card shrinks to that room). Only a selection that leaves no room on any side gets
- * the card inside it, at its bottom right.
+ * Where the card goes: beside the selection, inside `area`. The first side (right, left, below,
+ * above) where the whole card fits wins; else the side that shows the most of it. A wide
+ * selection (a paragraph across the page) leaves only short strips above and below it: there the
+ * card, when `overlap` is on, keeps its height and slides up over the selection's lower lines
+ * (or down over its upper ones) only as far as it needs, since a short card would scroll; the
+ * words stay on the page underneath. Without `overlap` it shrinks to the strip. Only a selection
+ * that leaves no room on any side gets the card inside it, at its bottom right.
  */
 export function dockCard(
   selection: Rect,
@@ -339,6 +342,7 @@ export function dockCard(
   gap: number = CARD_GAP,
   edge: number = CARD_EDGE,
   min: { width: number; height: number } = CARD_MIN,
+  overlap = true,
 ): Dock {
   const a = { x: area.x + edge, y: area.y + edge, r: area.x + area.width - edge, b: area.y + area.height - edge };
   const s = { x: selection.x, y: selection.y, r: selection.x + selection.width, b: selection.y + selection.height };
@@ -370,7 +374,11 @@ export function dockCard(
     const y = clamp(s.b - edge - height, a.y, a.b - height);
     return { side: "inside", rect: { x: Math.round(x), y: Math.round(y), width: Math.round(width), height: Math.round(height) } };
   }
-  const room = rooms[side];
+  let room = rooms[side];
+  if (overlap && (side === "below" || side === "above") && room.height < h) {
+    // The strip is too short for the whole card: grow it into the selection, toward the far edge.
+    room = side === "below" ? { ...room, y: a.b - h, height: h } : { ...room, height: h };
+  }
   const width = Math.min(w, room.width);
   const height = Math.min(h, room.height);
   let x: number;
@@ -402,6 +410,8 @@ export function connectorPath(selection: Rect, dock: Dock): { d: string; from: [
     return { from, to, d: `M${r1(from[0])} ${r1(from[1])} C${r1(from[0] + dx)} ${r1(from[1])} ${r1(to[0] - dx)} ${r1(to[1])} ${r1(to[0])} ${r1(to[1])}` };
   }
   if (dock.side === "below" || dock.side === "above") {
+    // A card slid over the selection (a wide one, see dockCard) touches it already: no line.
+    if (dock.side === "below" ? c.y < s.y + s.height : c.y + c.height > s.y) return null;
     const x1 = mid(s.x, s.x + s.width, c.x + Math.min(c.width / 2, 60), Math.min(12, s.width / 2));
     const y1 = dock.side === "below" ? s.y + s.height : s.y;
     const y2 = dock.side === "below" ? c.y : c.y + c.height;
