@@ -6,7 +6,8 @@
   "expected_visual": "text_card",
   "acceptable_visuals": [
     "table",
-    "comparison"
+    "comparison",
+    "figure"
   ],
   "language": "en",
   "key_terms": [
@@ -38,7 +39,7 @@
     880,
     640
   ],
-  "notes": "figure: only short labels and a caption; no BoxAnchor yet, so text_card is expected",
+  "notes": "figure: only short labels and a caption; text_card predates the figure tour",
   "render": {
     "size": [
       640,

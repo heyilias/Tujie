@@ -44,9 +44,13 @@ _PUNCT = str.maketrans({"“": '"', "”": '"', "‘": "'", "’": "'", "–": "
 
 LOW_COVERAGE = 0.5
 LOW_OCR = 0.9
-REGION_KIND = {"table": "table", "code": "code"}
-"""Content kinds whose region kind ingest should detect (tables and code have their own
-readers and visual types; the others are read as text, or formula with a layout model)."""
+REGION_KIND: dict[str, tuple[str, ...]] = {"table": ("table", "figure"), "code": ("code",)}
+"""Content kinds whose region kind ingest should detect, and the region kinds that count (tables
+and code have their own readers and visual types; the others are read as text, or formula with a
+layout model). A table screenshot read as a `figure` region is the intended route, not a miss:
+with `features.table_tour` (on in agent/config.yaml) ingest makes it a figure on purpose, so the
+filler tours the table picture and reads the cells from it (see `_table_picture` in
+agent/src/tujie_agent/pipeline/steps/ingest.py). Read as text, a table is still a miss."""
 
 
 # ---------------------------------------------------------------- text helpers
@@ -346,10 +350,10 @@ def score_item(label: Label, run: Mapping[str, Any]) -> ItemScore:
     score.region_kinds = [str(r.get("kind")) for r in source.get("regions", []) or []]
     wanted = REGION_KIND.get(label.kind)
     if wanted is not None and source:
-        score.kind_detected = wanted in score.region_kinds
+        score.kind_detected = any(kind in wanted for kind in score.region_kinds)
         if not score.kind_detected:
             read_as = ", ".join(score.region_kinds) or "none"
-            score.problems.append(f"read as {read_as}, not {wanted}")
+            score.problems.append(f"read as {read_as}, not {' or '.join(wanted)}")
     if label.ocr_scored and source.get("origin") == "ocr":
         text = str(source.get("text", ""))
         score.ocr_accuracy = char_accuracy(text, label.source_text)

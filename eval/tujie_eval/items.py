@@ -6,6 +6,16 @@ for the eval) and are attached to generic method names, never to real published 
 `expected` is the visual type a careful TA would pick with the types TuJie has; `also` lists the
 types that are a defensible second choice. `terms` are the concepts a good explanation names
 (each a list of synonyms, Chinese included where the answer may be in Chinese).
+
+`figure` (the tour drawn on the selection's own picture: labels and callouts on it) is acceptable
+wherever ingest reads the crop as a figure region on purpose:
+- Tables: with `features.table_tour` (on in agent/config.yaml), a table screenshot is made a
+  figure region (`tables_as_figures` / `_table_picture` in
+  agent/src/tujie_agent/pipeline/steps/ingest.py), because OCR mangles a table's maths and drops
+  cells; the filler reads the cells from the picture. `table` stays the expected type (it is what
+  pasted table text gets), `figure` is the screenshot route.
+- Charts, and posts whose picture is a chart: a figure region is routed straight to `figure`
+  (route.py: "a figure is explained on the figure"), with the text card only as the fallback.
 """
 
 from __future__ import annotations
@@ -925,13 +935,14 @@ item(
 )
 
 # ============================================================== tables
+# Screenshots of tables are toured as figures (`features.table_tour`): `figure` is acceptable.
 
 item(
     "table-ablation",
     "table",
     "results",
     "table",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["ablation"],
         ["attention"],
@@ -959,7 +970,7 @@ item(
     "table",
     "results",
     "table",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["baseline"],
         ["pretraining"],
@@ -988,7 +999,7 @@ item(
     "table",
     "results",
     "comparison",
-    ["table"],
+    ["table", "figure"],
     [
         ["LoRA", "low-rank"],
         ["full fine-tuning", "full"],
@@ -1015,7 +1026,7 @@ item(
     "table",
     "results",
     "table",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["参数量", "parameters"],
         ["准确率", "accuracy"],
@@ -1041,7 +1052,7 @@ item(
     "table",
     "results",
     "table",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["placebo"],
         ["dose"],
@@ -1066,7 +1077,7 @@ item(
     "table",
     "reference",
     "table",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["time complexity", "O("],
         ["self-attention"],
@@ -1239,13 +1250,15 @@ item(
 )
 
 # ============================================================== charts (figures)
+# A chart is a figure region and gets the figure tour (labels on the chart): `figure` is
+# acceptable. The expected types predate the tour and are kept for the text-only route.
 
 item(
     "chart-scaling",
     "chart",
     "figure",
     "text_card",
-    ["table", "comparison"],
+    ["table", "comparison", "figure"],
     [
         ["model size", "parameters", "size"],
         ["accuracy"],
@@ -1265,7 +1278,7 @@ item(
         "(synthetic data).",
     ),
     ocr_scored=False,
-    notes="figure: only short labels and a caption; no BoxAnchor yet, so text_card is expected",
+    notes="figure: only short labels and a caption; text_card predates the figure tour",
 )
 
 item(
@@ -1273,7 +1286,7 @@ item(
     "chart",
     "figure",
     "text_card",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["training loss", "train"],
         ["validation loss", "validation"],
@@ -1301,7 +1314,7 @@ item(
     "chart",
     "figure",
     "comparison",
-    ["text_card", "table"],
+    ["text_card", "table", "figure"],
     [["Method A"], ["Method B"], ["dataset"], ["higher", "outperform", "better"], ["accuracy"]],
     lambda: render.figure(
         Chart(
@@ -1321,7 +1334,7 @@ item(
     "chart",
     "figure",
     "text_card",
-    ["comparison", "table"],
+    ["comparison", "table", "figure"],
     [
         ["延迟", "latency"],
         ["批大小", "batch size", "batch"],
@@ -1411,7 +1424,7 @@ item(
     "social",
     "claim",
     "text_card",
-    ["comparison"],
+    ["comparison", "figure"],
     [
         ["开源", "open-source", "open source"],
         ["闭源", "closed"],

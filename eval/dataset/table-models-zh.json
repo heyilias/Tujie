@@ -5,7 +5,8 @@
   "topic": "results",
   "expected_visual": "table",
   "acceptable_visuals": [
-    "comparison"
+    "comparison",
+    "figure"
   ],
   "language": "zh",
   "key_terms": [

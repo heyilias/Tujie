@@ -5,7 +5,8 @@
   "topic": "figure",
   "expected_visual": "text_card",
   "acceptable_visuals": [
-    "comparison"
+    "comparison",
+    "figure"
   ],
   "language": "en",
   "key_terms": [

@@ -6,7 +6,8 @@
   "expected_visual": "comparison",
   "acceptable_visuals": [
     "text_card",
-    "table"
+    "table",
+    "figure"
   ],
   "language": "en",
   "key_terms": [

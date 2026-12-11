@@ -5,7 +5,8 @@
   "topic": "claim",
   "expected_visual": "text_card",
   "acceptable_visuals": [
-    "comparison"
+    "comparison",
+    "figure"
   ],
   "language": "zh",
   "key_terms": [

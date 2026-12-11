@@ -20,7 +20,10 @@ VISUAL_TYPES = (
     "table",
     "code_trace",
     "text_card",
+    "figure",
 )
+"""The agent's visual types. `figure` is the tour drawn on the selection's own picture: labels and
+callouts on a chart, or on a table screenshot (`features.table_tour`)."""
 ContentKind = Literal["paragraph", "equation", "table", "code", "chart", "social"]
 CONTENT_KINDS: tuple[str, ...] = ("paragraph", "equation", "table", "code", "chart", "social")
 SCREEN_ORIGIN = (240, 180)

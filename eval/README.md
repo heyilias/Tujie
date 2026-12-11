@@ -92,7 +92,7 @@ Every metric is derived from the recorded events, with its denominator shown (`n
 | Anchors grounded on first try | Anchors found / anchors checked, from the `check` note "N of M anchors not found". |
 | Repaired by the model | The `repair` step made a successful model call. |
 | Text-card fallback | The answer is the no-model text card (trace note "... showing a text card", or the card's own title and summary). |
-| Tables / code read as such | For tables and code: ingest produced a `table` / `code` region. A miss limits routing, since a visual type accepts only some region kinds. |
+| Tables / code read as such | For tables and code: ingest produced a `table` / `code` region; for a table, a `figure` region counts too (the table tour, see below). A miss limits routing, since a visual type accepts only some region kinds. |
 | Key-term coverage | Share of the label's key-term groups (synonyms, any one counts) named in the explanation's own words: title, summary, element labels and `term_en`, glossary, body strings and the narration (`say`, `note`). Anchors and the source words read aloud are left out, and a fallback card counts 0: quoting the source is not explaining it. A term matches at the start of a word, so stems like `normaliz` match. "Drawn answers only" leaves the fallbacks out. |
 | OCR character accuracy | 1 − CER between `spec_final.source.text` and the label's `source_text` (the exact text drawn), whitespace ignored, NFKC. Mean per item and micro (all edits / all characters). Only for crops whose Source came from OCR; charts and posts with charts are not scored (their labels have no reading order). |
 | Latency p50 / p95 | Per milestone: `routed`, first `spec_partial`, `spec_final`, first `audio`, `done`. The server's `done.timings` when the agent sends them ("server"), else arrival at the client, in ms after the POST ("client"); `done` falls back to `done.total_ms`. Linear-interpolated percentiles over the items that reached the milestone. |
@@ -112,6 +112,16 @@ social), `topic`, `expected_visual`, `acceptable_visuals`, `language`, `key_term
 agent\.venv\Scripts\python eval\build_dataset.py          # re-render
 agent\.venv\Scripts\python eval\build_dataset.py --check  # exit 1 if the files are stale
 ```
+
+Tables and charts drawn as `figure` are intended, not routing mistakes. With
+`features.table_tour` (on in `agent/config.yaml`), ingest makes a table screenshot a `figure`
+region on purpose (`tables_as_figures` / `_table_picture` in
+`agent/src/tujie_agent/pipeline/steps/ingest.py`): OCR mangles a table's maths and drops cells,
+so the filler tours the table picture (labels and callouts on it) and reads the cells from the
+image. Charts are figure regions too, and a figure region is routed straight to the `figure`
+tour. So `figure` is in `acceptable_visuals` for the table and chart items (and the post whose
+picture is a chart), while `expected_visual` keeps the type for the text route (`table` for
+pasted table text). The ingest metric accepts a `figure` region for a table for the same reason.
 
 ## Checks
 

@@ -305,5 +305,9 @@ def test_tables_and_code_must_be_read_as_such() -> None:
     table = label(kind="table", expected_visual="table", acceptable_visuals=[])
     assert score_item(table, run_with(["table"])).kind_detected is True
     missed = score_item(table, run_with(["text"]))
-    assert missed.kind_detected is False and "read as text, not table" in missed.problems
+    assert missed.kind_detected is False and "read as text, not table or figure" in missed.problems
+    # The table tour: ingest makes a table screenshot a figure region on purpose.
+    assert score_item(table, run_with(["figure"])).kind_detected is True
+    code = label(kind="code", expected_visual="code_trace", acceptable_visuals=[])
+    assert score_item(code, run_with(["figure"])).kind_detected is False
     assert score_item(label(), run_with(["text"])).kind_detected is None
