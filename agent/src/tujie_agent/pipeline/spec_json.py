@@ -53,12 +53,57 @@ def _close(stack: list[str]) -> str:
     return "".join(reversed(stack))
 
 
+_HEX4 = re.compile(r"[0-9a-fA-F]{4}")
+# LaTeX commands that start like a JSON escape (\\n, \\r, \\t) and are not a line break or a tab.
+_LATEX_NRT = re.compile(
+    r"(?:nabla|neq|nu|not|ne|newline|rho|right|rangle|rceil|rfloor|rbrace|tau|theta|times|text"
+    r"|tilde|top|tanh|tan|tfrac|textbf|textrm|to|triangle)(?![A-Za-z])"
+)
+
+
+def escape_latex(text: str) -> str:
+    """A reply that wrote LaTeX into JSON strings without doubling its backslashes (`\\sqrt`,
+    `\\beta`), made valid: a backslash that does not start a JSON escape is doubled, and so is
+    `\\b` or `\\f` followed by a letter (`\\beta`, `\\frac`), and `\\n`, `\\r`, `\\t` that start a
+    known LaTeX command (`\\nabla`, `\\rho`, `\\theta`): LaTeX, not a control character.
+    Used only once a reply has failed to parse (Dec 11: GPT-4.1's repair of Adam's formula,
+    "Invalid \\escape")."""
+    out: list[str] = []
+    i = 0
+    while i < len(text):
+        char = text[i]
+        if char == "\\" and i + 1 < len(text):
+            following = text[i + 1]
+            after = text[i + 2] if i + 2 < len(text) else ""
+            if following in '"\\/' or (following == "u" and _HEX4.match(text, i + 2)):
+                out.append(text[i : i + 2])
+                i += 2
+                continue
+            if (following in "bf" and not after.isalpha()) or (
+                following in "nrt" and not _LATEX_NRT.match(text, i + 1)
+            ):
+                out.append(text[i : i + 2])
+                i += 2
+                continue
+            out.append("\\\\")
+            i += 1
+            continue
+        out.append(char)
+        i += 1
+    return "".join(out)
+
+
 def extract_object(text: str) -> dict[str, Any]:
     """The first complete JSON object in `text`. Raises ValueError if there is none."""
     s, end, _, _, _ = _scan(text)
     if end is None:
         raise ValueError("the reply has no complete JSON object")
-    value = json.loads(s[:end])
+    try:
+        value = json.loads(s[:end])
+    except json.JSONDecodeError as error:
+        if "escape" not in error.msg:
+            raise
+        value = json.loads(escape_latex(s[:end]))
     if not isinstance(value, dict):
         raise ValueError("the reply is not a JSON object")
     return value

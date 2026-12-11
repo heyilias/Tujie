@@ -58,3 +58,22 @@ def test_an_undeclared_epsilon_is_its_usual_small_value() -> None:
     # A declared epsilon (a slider) is left alone.
     body = {"expression": "x + eps", "variables": [{"symbol": "x"}, {"symbol": "eps"}]}
     assert tidy_body("formula", body)["expression"] == "x + eps"
+
+
+def test_latex_written_into_json_without_doubled_backslashes_still_parses() -> None:
+    from tujie_agent.pipeline.spec_json import extract_object
+
+    # Dec 11: GPT-4.1's repair of Adam's update ("Invalid \escape"), so the drawing was lost.
+    reply = (
+        r'{"latex": "\theta_t = \theta_{t-1} - \alpha \hat{m}_t / (\sqrt{\hat{v}_t} + \epsilon)",'
+    )
+    reply += r' "note": "line one\nline two", "q": "say \"hi\""}'
+    data = extract_object(reply)
+    assert (
+        data["latex"]
+        == r"\theta_t = \theta_{t-1} - \alpha \hat{m}_t / (\sqrt{\hat{v}_t} + \epsilon)"
+    )
+    assert data["note"] == "line one\nline two"
+    assert data["q"] == 'say "hi"'
+    # A reply that parses is left as it is.
+    assert extract_object('{"a": "tab\\there"}') == {"a": "tab\there"}
