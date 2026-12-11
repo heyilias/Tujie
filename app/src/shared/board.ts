@@ -300,8 +300,10 @@ export function sourceBoxesFor(
 
 // ---- the card beside the selection, and the pill ----------------------------------------------
 
-/** The explanation card's size: fitted to its drawing, within these (DIP). */
-export const CARD_MAX = { width: 640, height: 600 } as const;
+/** The explanation card's size: fitted to its drawing, within these (DIP). The height is never
+ * more than the screen has beside the selection (the dock clamps it): a tall flow or concept map
+ * beside a centred PDF page is narrow, and 600 made it scroll where the screen had room. */
+export const CARD_MAX = { width: 640, height: 820 } as const;
 export const CARD_MIN = { width: 300, height: 170 } as const;
 /** Between the selection and the card. */
 export const CARD_GAP = 22;
