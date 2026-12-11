@@ -137,6 +137,9 @@ class VoiceSettings(_Strict):
     """Speaking rate of the Windows voices (0.5-6.0; 1.0 is normal)."""
     provider: str = "bailian"
     asr_model: str = "qwen3-asr-flash"
+    asr_backup_provider: str = "opendev_openai"
+    """Speech in when `provider` has no key: an OpenAI-style /audio/transcriptions."""
+    asr_backup_model: str = "whisper-1"
     tts_model: str = "cosyvoice-v2"
     voices: dict[Literal["zh", "en"], str] = {"zh": "longxiaochun_v2", "en": "longxiaochun_v2"}
     sample_rate: int = 22050

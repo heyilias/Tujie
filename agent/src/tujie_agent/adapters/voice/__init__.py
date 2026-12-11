@@ -6,6 +6,7 @@ from tujie_agent.adapters.voice.dashscope import CosyVoiceTts, QwenAsr, pcm_to_w
 from tujie_agent.adapters.voice.edge import EdgeTts, edge_available
 from tujie_agent.adapters.voice.fake import FakeAsr, FakeTts
 from tujie_agent.adapters.voice.speech_api import SpeechApiTts
+from tujie_agent.adapters.voice.transcribe import OpenAiTranscribe
 from tujie_agent.adapters.voice.windows import WindowsTts, windows_voices_available
 
 __all__ = [
@@ -13,6 +14,7 @@ __all__ = [
     "EdgeTts",
     "FakeAsr",
     "FakeTts",
+    "OpenAiTranscribe",
     "QwenAsr",
     "SpeechApiTts",
     "TtsChain",

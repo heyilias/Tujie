@@ -40,6 +40,7 @@ from tujie_agent.adapters.storage import (
 from tujie_agent.adapters.voice import (
     CosyVoiceTts,
     EdgeTts,
+    OpenAiTranscribe,
     QwenAsr,
     SpeechApiTts,
     TtsChain,
@@ -237,7 +238,17 @@ def real_adapters(settings: Settings) -> Adapters:
             model=voice.asr_model,
             timeout_s=voice.asr_timeout_s,
         )
-    if not api_key:
+    if adapters.asr is None and voice.asr_backup_provider:
+        backup_url, backup_key = _provider_url_and_key(settings, voice.asr_backup_provider)
+        if backup_url and backup_key:
+            adapters.asr = OpenAiTranscribe(
+                base_url=backup_url,
+                api_key=backup_key,
+                model=voice.asr_backup_model,
+                timeout_s=voice.asr_timeout_s,
+            )
+            log.info("no %s key: voice input uses %s", voice.provider, voice.asr_backup_model)
+    if adapters.asr is None:
         log.warning("no %s key: voice input is off", voice.provider)
     return adapters
 
