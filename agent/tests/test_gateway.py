@@ -10,6 +10,7 @@ from tujie_agent.gateway import (
     CostingClient,
     FallbackChain,
     ModelGateway,
+    ModelHealth,
     RetryingClient,
     TimeoutClient,
 )
@@ -149,3 +150,29 @@ async def test_a_stream_that_drops_after_text_is_not_retried() -> None:
         async for item in RetryingClient(late).stream(HELLO, timeout_s=5):
             seen.append(item)
     assert (seen, late.calls) == (["half"], 1)
+
+
+async def test_a_model_that_just_failed_is_skipped_by_every_chain() -> None:
+    # Dec 11: Claude on OpenDev failed every request in ~2 s; each role of each request paid it.
+    now = [0.0]
+    health = ModelHealth(cooldown_s=120, clock=lambda: now[0])
+    claude = FakeModelClient("claude", [ModelUnavailableError("502"), "back"])
+    gpt = FakeModelClient("gpt", ["one", "two", "three"])
+    router = FallbackChain([claude, gpt], health)
+    filler = FallbackChain([claude, gpt], health)
+
+    assert (await router.complete(HELLO, json_output=False, timeout_s=3)).text == "one"
+    assert (await filler.complete(HELLO, json_output=False, timeout_s=3)).text == "two"
+    assert len(claude.calls) == 1  # skipped by the second chain
+
+    now[0] = 121.0  # cooled down: tried again first
+    assert (await router.complete(HELLO, json_output=False, timeout_s=3)).text == "back"
+
+
+async def test_when_every_model_failed_the_chain_still_tries_them() -> None:
+    health = ModelHealth(cooldown_s=120, clock=lambda: 0.0)
+    only = FakeModelClient("only", [ModelUnavailableError("502"), "ok"])
+    chain = FallbackChain([only], health)
+    with pytest.raises(ModelUnavailableError):
+        await chain.complete(HELLO, json_output=False, timeout_s=3)
+    assert (await chain.complete(HELLO, json_output=False, timeout_s=3)).text == "ok"

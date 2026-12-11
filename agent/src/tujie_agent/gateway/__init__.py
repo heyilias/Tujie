@@ -6,12 +6,13 @@ Each decorator does one job and can be tested alone. Adapters only talk to their
 """
 
 from tujie_agent.gateway.decorators import CostingClient, PriceTable, RetryingClient, TimeoutClient
-from tujie_agent.gateway.gateway import FallbackChain, ModelGateway
+from tujie_agent.gateway.gateway import FallbackChain, ModelGateway, ModelHealth
 
 __all__ = [
     "CostingClient",
     "FallbackChain",
     "ModelGateway",
+    "ModelHealth",
     "PriceTable",
     "RetryingClient",
     "TimeoutClient",

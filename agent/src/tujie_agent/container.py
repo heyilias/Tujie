@@ -53,6 +53,7 @@ from tujie_agent.gateway import (
     CostingClient,
     FallbackChain,
     ModelGateway,
+    ModelHealth,
     RetryingClient,
     TimeoutClient,
 )
@@ -296,6 +297,7 @@ def voice_chain(settings: Settings) -> TtsEngine | None:
 def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGateway:
     prices = {model: (p[0], p[1]) for model, p in settings.prices_cny_per_million.items()}
     chains: dict[Role, FallbackChain] = {}
+    health = ModelHealth(cooldown_s=settings.model_cooldown_s)  # shared: one outage, all roles
     for role, choices in settings.roles.items():
         first_token_s = settings.first_token_timeouts_s.get(role)
         # A timeout is not retried: the next model of the chain is tried instead (speed).
@@ -312,7 +314,7 @@ def build_gateway(settings: Settings, client_factory: ClientFactory) -> ModelGat
             )
             for choice in choices
         ]
-        chains[role] = FallbackChain(clients)
+        chains[role] = FallbackChain(clients, health)
     return ModelGateway(
         chains, settings.timeouts_s, settings.stream_timeouts_s, settings.hedge_after_s
     )

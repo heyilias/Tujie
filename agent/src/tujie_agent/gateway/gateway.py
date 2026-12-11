@@ -18,13 +18,40 @@ def estimate_tokens(text: str) -> int:
     return cjk + (len(text) - cjk + 3) // 4
 
 
-class FallbackChain:
-    """Tries each client in order until one succeeds."""
+class ModelHealth:
+    """Models that just failed, skipped by every chain for `cooldown_s`.
 
-    def __init__(self, clients: Sequence[ModelClient]) -> None:
+    Without it, a model that is down is tried first by every role of every request, and each
+    try costs its failure time (Dec 11: OpenDev's Claude answered 502 in ~2 s, 4-8 s a request).
+    If every model in a chain is cooling down, the chain tries them all anyway."""
+
+    def __init__(
+        self, cooldown_s: float = 120.0, clock: Callable[[], float] = time.monotonic
+    ) -> None:
+        self._cooldown_s = cooldown_s
+        self._clock = clock
+        self._down_until: dict[str, float] = {}
+
+    def failed(self, model: str) -> None:
+        self._down_until[model] = self._clock() + self._cooldown_s
+
+    def succeeded(self, model: str) -> None:
+        self._down_until.pop(model, None)
+
+    def live(self, clients: Sequence[ModelClient]) -> list[ModelClient]:
+        now = self._clock()
+        up = [c for c in clients if self._down_until.get(c.model, 0.0) <= now]
+        return up or list(clients)
+
+
+class FallbackChain:
+    """Tries each client in order until one succeeds, skipping those that just failed."""
+
+    def __init__(self, clients: Sequence[ModelClient], health: ModelHealth | None = None) -> None:
         if not clients:
             raise ValueError("a fallback chain needs at least one client")
         self._clients = list(clients)
+        self._health = health or ModelHealth(cooldown_s=0.0)
 
     @property
     def models(self) -> list[str]:
@@ -35,15 +62,17 @@ class FallbackChain:
     ) -> Completion:
         attempts: list[str] = []
         last: TuJieError | None = None
-        for client in self._clients:
+        for client in self._health.live(self._clients):
             try:
                 result = await client.complete(
                     messages, json_output=json_output, timeout_s=timeout_s
                 )
             except (ModelTimeoutError, ModelUnavailableError) as error:
                 attempts.append(f"{client.model}: {error.code}")
+                self._health.failed(client.model)
                 last = error
                 continue
+            self._health.succeeded(client.model)
             return replace(result, attempts=[*attempts, f"{client.model}: ok"])
         assert last is not None
         raise last
@@ -65,18 +94,20 @@ class FallbackChain:
         """
         attempts: list[str] = []
         last: TuJieError | None = None
-        clients = list(self._clients)
+        clients = self._health.live(self._clients)
         if hedge_s is not None and len(clients) >= 2:
             first, second, clients = clients[0], clients[1], clients[2:]
             try:
                 return await self._race(
-                    first, second, messages, timeout_s, on_text, hedge_s, attempts
+                    first, second, messages, timeout_s, on_text, hedge_s, attempts, self._health
                 )
             except _BothFailed as both:
                 last = both.error
         for client in clients:
             try:
-                return await _one(client, messages, timeout_s, on_text, attempts, claim=None)
+                return await _one(
+                    client, messages, timeout_s, on_text, attempts, None, self._health
+                )
             except _NoText as failed:
                 last = failed.error
                 continue
@@ -92,6 +123,7 @@ class FallbackChain:
         on_text: OnText,
         hedge_s: float,
         attempts: list[str],
+        health: ModelHealth,
     ) -> Completion:
         claimed: list[ModelClient] = []
         tasks: dict[asyncio.Task[Completion], ModelClient] = {}
@@ -106,7 +138,9 @@ class FallbackChain:
             return claimed[0] is client
 
         def start(client: ModelClient) -> None:
-            task = asyncio.create_task(_one(client, messages, timeout_s, on_text, attempts, claim))
+            task = asyncio.create_task(
+                _one(client, messages, timeout_s, on_text, attempts, claim, health)
+            )
             tasks[task] = client
 
         start(first)
@@ -163,6 +197,7 @@ async def _one(
     on_text: OnText,
     attempts: list[str],
     claim: Callable[[ModelClient], bool] | None,
+    health: ModelHealth,
 ) -> Completion:
     """One client's stream, its text passed on (once it has `claim`ed the answer, in a race)."""
     started = time.perf_counter()
@@ -181,8 +216,10 @@ async def _one(
     except (ModelTimeoutError, ModelUnavailableError) as error:
         attempts.append(f"{client.model}: {error.code}")
         if chunks:
-            raise
+            raise  # cut mid-answer: not a sign the model is down
+        health.failed(client.model)
         raise _NoText(error) from error
+    health.succeeded(client.model)
     text = "".join(chunks)
     if usage is None:
         prompt = "".join(m.content for m in messages)
