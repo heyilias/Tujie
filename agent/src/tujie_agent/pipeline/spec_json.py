@@ -6,6 +6,7 @@ Models sometimes wrap JSON in ``` fences or add a sentence around it; both are t
 from __future__ import annotations
 
 import json
+import re
 from typing import Any
 
 from pydantic import ValidationError
@@ -93,6 +94,11 @@ def complete_elements(partial: dict[str, Any]) -> int:
 
 FIGURE_ROLES = {"axis", "legend", "series", "panel", "region", "label", "trend", "other"}
 EDGE_KEYS = {"from": "source", "to": "target"}
+# The small constant that keeps a division safe (Adam's epsilon), written as a name but not made
+# a slider: it is its usual value. Dec 11: GPT-4.1 left `epsilon` undeclared; the repair made it a
+# fifth variable (four at most) and the whole formula became a text card.
+EPSILONS = frozenset({"epsilon", "eps"})
+EPSILON_VALUE = "1e-8"
 
 
 def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -100,13 +106,18 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
     without a repair call (~20 s): a figure callout's role outside the list ("block", "step") is
     "other"; a figure callout's spoken line (`say`, which belongs to the narration script, written
     by its own step) is dropped, as GPT-4.1 adds it; an edge or loop written {"from", "to"} is
-    {"source", "target"}. Anything else is left for the checker."""
+    {"source", "target"}; a formula's undeclared epsilon is 1e-8. Anything else is left for the
+    checker."""
     if visual_type == "figure":
         for callout in body.get("callouts") or []:
             if isinstance(callout, dict):
                 if callout.get("role") not in FIGURE_ROLES | {None}:
                     callout["role"] = "other"
                 callout.pop("say", None)
+    if visual_type == "formula" and isinstance(body.get("expression"), str):
+        declared = {v.get("symbol") for v in body.get("variables") or [] if isinstance(v, dict)}
+        for name in EPSILONS - declared:
+            body["expression"] = re.sub(rf"\b{name}\b", EPSILON_VALUE, body["expression"])
     for key in ("edges", "loops"):
         for edge in body.get(key) or []:
             if isinstance(edge, dict):

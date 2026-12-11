@@ -47,3 +47,14 @@ def test_a_quote_too_short_to_find_loses_its_anchor_not_the_drawing() -> None:
         {"quote": "max(0, xW1"},
         {"region": "r1", "row": 0, "col": 1, "value": "4"},
     ]
+
+
+def test_an_undeclared_epsilon_is_its_usual_small_value() -> None:
+    body = {
+        "expression": "m / (sqrt(v) + epsilon)",
+        "variables": [{"symbol": "m"}, {"symbol": "v"}],
+    }
+    assert tidy_body("formula", body)["expression"] == "m / (sqrt(v) + 1e-8)"
+    # A declared epsilon (a slider) is left alone.
+    body = {"expression": "x + eps", "variables": [{"symbol": "x"}, {"symbol": "eps"}]}
+    assert tidy_body("formula", body)["expression"] == "x + eps"
