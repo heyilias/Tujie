@@ -2,7 +2,7 @@
 // TuJie is doing (reading, drawing, a waveform while it speaks), and the controls: ask (mic),
 // the voice (speaker: pause, resume, replay), captions on or off (CC), the language (Auto follows
 // the question; 中 or EN re-explains in it), the details panel, and close.
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { BoardIntent } from "@shared/board";
 import type { Rect } from "@shared/geometry";
 import { t } from "../i18n";
@@ -20,6 +20,8 @@ export interface PillProps {
   captions: boolean;
   onCaptions: () => void;
   onIntent: (intent: BoardIntent) => void;
+  /** The app's language choice, so the lit button matches what new selections use. */
+  choice?: "auto" | "zh" | "en";
 }
 
 const BARS = 30;
@@ -75,7 +77,10 @@ export function Pill(props: PillProps) {
   const { rect, language, status, onIntent } = props;
   const [askOpen, setAskOpen] = useState(false);
   const [question, setQuestion] = useState("");
-  const [choice, setChoice] = useState<"auto" | "zh" | "en">("auto");
+  const [choice, setChoice] = useState<"auto" | "zh" | "en">(props.choice ?? "auto");
+  useEffect(() => {
+    if (props.choice) setChoice(props.choice);
+  }, [props.choice]);
 
   const speaker = () => {
     if (status === "speaking" || status === "paused") onIntent({ kind: "toggle-pause" });

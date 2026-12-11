@@ -43,6 +43,10 @@ export function App() {
 
   /** Runs the last request again (the same selection, or the same follow-up): the Retry button. */
   const lastRunRef = useRef<((fresh?: boolean) => void) | null>(null);
+  /** The bar's language: Auto, or 中 / EN, which every new selection then uses (Dec 11: after 中
+   *  the next selection still came out in English while 中 stayed lit). */
+  const [languageChoice, setLanguageChoice] = useState<"auto" | "zh" | "en">("auto");
+  const languageChoiceRef = useRef<"auto" | "zh" | "en">("auto");
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -124,9 +128,9 @@ export function App() {
             crop_png_base64: selection.cropPngBase64,
             clipboard_text: selection.clipboardText,
             document_hint: selection.documentHint,
-            // Follow the question's language (English by default). Only an explicit switch
-            // (the language button, a `language` follow-up) overrides it, never the saved preference.
-            language_override: null,
+            // Auto follows the question's language (English by default); 中 / EN on the bar
+            // is kept for every new selection until Auto is picked again.
+            language_override: languageChoiceRef.current === "auto" ? null : languageChoiceRef.current,
             fresh,
           },
           onEvent,
@@ -305,9 +309,9 @@ export function App() {
   useEffect(() => {
     if (!boardOpen) return;
     window.tujie.sendBoardContent(
-      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo, online }),
+      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo, online, languageChoice }),
     );
-  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo, online]);
+  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo, online, languageChoice]);
   useEffect(
     () =>
       window.tujie.onGlassCleared(() => {
@@ -441,7 +445,9 @@ export function App() {
       case "mic":
         return void toggleMic();
       case "language": {
-        // "auto" follows the question's language (every request does); zh/en re-explain in it.
+        // "auto" follows the question's language; zh/en re-explain in it, and new selections too.
+        languageChoiceRef.current = intent.language;
+        setLanguageChoice(intent.language);
         if (intent.language === "auto") return;
         const next: UiLanguage = intent.language;
         void window.tujie.setSettings({ language: next }).then(setSettings);

@@ -85,6 +85,8 @@ export interface BoardContent {
   spec: Spec | null;
   /** The title and element labels streamed so far, before the spec is final: written on at once. */
   partialTitle: string | null;
+  /** The bar's language choice: Auto, or 中 / EN, which new selections then use too. */
+  languageChoice?: "auto" | "zh" | "en";
   partialLabels: string[];
   source: Source | null;
   grounding: GroundingResult[];
@@ -128,10 +130,10 @@ export type BoardIntent =
   | { kind: "replay" }
   /** Ask again for the request that failed (same selection, or the same follow-up). */
   | { kind: "retry" }
-  | { kind: "example" }
-  | { kind: "ask"; question: string }
   /** Draw the same selection again, skipping and replacing the cached drawing. */
   | { kind: "redraw" }
+  | { kind: "example" }
+  | { kind: "ask"; question: string }
   | { kind: "hover"; elementId: string | null }
   | { kind: "panel" }
   /** The pill's mic: ask out loud (push-to-talk, in the panel). */

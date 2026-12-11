@@ -12,6 +12,8 @@ export interface FeedOptions {
   demo: boolean;
   /** navigator.onLine (true when unknown). */
   online?: boolean;
+  /** The bar's language choice (Auto when not given). */
+  languageChoice?: "auto" | "zh" | "en";
 }
 
 /** True when the voice conducts the drawing: voice is on and this answer has (or will have) one. */
@@ -26,6 +28,7 @@ export function boardContentOf(state: PanelState, options: FeedOptions): BoardCo
     // The board speaks the explanation's language; before there is one, the app's (English by default).
     uiLanguage: state.spec?.language ?? state.language ?? options.uiLanguage ?? "en",
     spec: state.spec,
+    languageChoice: options.languageChoice ?? "auto",
     partialTitle: typeof state.partialSpec?.title === "string" ? state.partialSpec.title : null,
     partialLabels: (state.partialSpec?.elements ?? []).map((e) => e?.label).filter((l): l is string => typeof l === "string"),
     source: state.source,

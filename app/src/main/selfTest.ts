@@ -10,6 +10,8 @@
 //   TUJIE_SELFTEST_SCALE=1                              force a display scale (e.g. 1 or 1.25)
 //   TUJIE_SELFTEST_RETRY=8                              press the card's Try again button at this second
 //   TUJIE_SELFTEST_PROBE=<js expression>                evaluated in the board at each screenshot, logged (layout checks)
+//   TUJIE_SELFTEST_LANG=4:zh                            press the bar's language button (auto, zh, en) at this second
+//   TUJIE_SELFTEST_AGAIN=30                             make the same selection again at this second
 //
 // It runs in its own profile (so a running TuJie is not disturbed), asks the real agent (each run
 // costs model calls), and quits when the last screenshot is saved.
@@ -28,6 +30,10 @@ export interface SelfTestOptions {
   scale: number | null;
   /** Press Try again on the card this many seconds after the selection (null: never). */
   retryAt: number | null;
+  /** Press the bar's language button at this second. */
+  languageAt: { t: number; language: "auto" | "zh" | "en" } | null;
+  /** Make the same selection again this many seconds after the first (null: never). */
+  againAt: number | null;
   /** A JS expression evaluated in the board at each screenshot; its JSON result is logged. */
   probe: string | null;
 }
@@ -53,6 +59,8 @@ export function selfTestOptions(env: NodeJS.ProcessEnv = process.env): SelfTestO
   const times = numbers(env.TUJIE_SELFTEST_TIMES).filter((t) => t >= 0);
   const scale = Number(env.TUJIE_SELFTEST_SCALE);
   const retryAt = Number(env.TUJIE_SELFTEST_RETRY);
+  const againAt = Number(env.TUJIE_SELFTEST_AGAIN);
+  const [langT, lang] = (env.TUJIE_SELFTEST_LANG ?? "").split(":");
   return {
     image,
     out: env.TUJIE_SELFTEST_OUT ?? join(app.getPath("temp"), "tujie-selftest"),
@@ -61,6 +69,9 @@ export function selfTestOptions(env: NodeJS.ProcessEnv = process.env): SelfTestO
     scale: Number.isFinite(scale) && scale > 0 ? scale : null,
     probe: env.TUJIE_SELFTEST_PROBE?.trim() || null,
     retryAt: env.TUJIE_SELFTEST_RETRY && Number.isFinite(retryAt) && retryAt >= 0 ? retryAt : null,
+    languageAt:
+      (lang === "auto" || lang === "zh" || lang === "en") && Number.isFinite(Number(langT)) ? { t: Number(langT), language: lang } : null,
+    againAt: env.TUJIE_SELFTEST_AGAIN && Number.isFinite(againAt) && againAt > 0 ? againAt : null,
   };
 }
 
@@ -127,10 +138,30 @@ export async function runSelfTest(
     const opened = await flow.run({ display, rect });
     if (opened === null) throw new Error("the explain flow did not open the board");
     // The moments to act on, in order: each screenshot, and the Retry press if asked for.
-    const steps = [...options.times.map((t) => ({ t, retry: false })), ...(options.retryAt === null ? [] : [{ t: options.retryAt, retry: true }])];
+    type Step = { t: number; retry?: boolean; language?: "auto" | "zh" | "en"; again?: boolean };
+    const steps: Step[] = [
+      ...options.times.map((t) => ({ t })),
+      ...(options.retryAt === null ? [] : [{ t: options.retryAt, retry: true }]),
+      ...(options.languageAt === null ? [] : [{ t: options.languageAt.t, language: options.languageAt.language }]),
+      ...(options.againAt === null ? [] : [{ t: options.againAt, again: true }]),
+    ];
     steps.sort((a, b) => a.t - b.t);
-    for (const { t, retry } of steps) {
+    const order = ["auto", "zh", "en"];
+    for (const { t, retry, language, again } of steps) {
       await wait(opened + t * 1000 - Date.now());
+      if (language) {
+        const index = order.indexOf(language);
+        const pressed = await board()?.executeJavaScript(
+          `(() => { const b = document.querySelectorAll(".tjb-langopt")[${index}]; b?.click(); return !!b; })()`,
+        );
+        log("language", language, pressed ? "pressed" : "no language button");
+        continue;
+      }
+      if (again) {
+        await flow.run({ display, rect });
+        log("again", "the same selection made again");
+        continue;
+      }
       if (retry) {
         // Clicks the real button, so the whole path runs: board → main → panel → agent.
         const pressed = await board()?.executeJavaScript(`(() => { const b = document.querySelector(".tjb-retry"); b?.click(); return !!b; })()`);

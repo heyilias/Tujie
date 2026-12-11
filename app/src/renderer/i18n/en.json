@@ -75,7 +75,7 @@
   "pillCaptions": "Captions",
   "pillCaptionsHide": "Hide captions (C)",
   "pillCaptionsShow": "Show captions (C)",
-  "pillLanguageHint": "Language: Auto follows your question; 中 or EN explains again in it",
+  "pillLanguageHint": "Language: Auto follows your question; 中 or EN explains again in it, and the next selections too",
   "pillAuto": "Auto",
   "pillError": "Something went wrong",
   "failOffline": "No internet connection. Check your Wi-Fi, then try again.",

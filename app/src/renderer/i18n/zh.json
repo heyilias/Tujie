@@ -75,7 +75,7 @@
   "pillCaptions": "字幕",
   "pillCaptionsHide": "隐藏字幕 (C)",
   "pillCaptionsShow": "显示字幕 (C)",
-  "pillLanguageHint": "语言：自动跟随你的问题；选 中 或 EN 会用该语言重新讲解",
+  "pillLanguageHint": "语言：自动跟随你的问题；选 中 或 EN 会用该语言重新讲解，之后的选择也用它",
   "pillAuto": "自动",
   "pillError": "出了点问题",
   "failOffline": "没有网络连接。请检查 Wi-Fi 后重试。",

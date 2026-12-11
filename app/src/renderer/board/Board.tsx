@@ -803,6 +803,7 @@ export function Board(props: BoardProps) {
         captions={captions}
         onCaptions={toggleCaptions}
         onIntent={onIntent}
+        choice={content?.languageChoice}
       />
     </div>
   );
@@ -965,8 +966,8 @@ const ICONS: Record<BoardAction | "play", string> = {
   "toggle-pause": "M9 6v12M15 6v12",
   play: "M8 5.5v13l10.5-6.5z",
   replay: "M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4.5v3.8h3.8",
-  example: "M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z",
   redraw: "M4.5 19.5l1-4L15.8 5.2l3 3L8.5 18.5zM13.5 7.5l3 3",
+  example: "M9.5 18h5M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.6.5 1.1 1.3 1.1 2.2h5c0-.9.5-1.7 1.1-2.2A6 6 0 0 0 12 3z",
   ask: "M5 5.5h14v10H10l-4.5 3.5V15.5H5z",
   panel: "M4 5h16v14H4zM14.5 5v14",
   theme: "M12 3.5a8.5 8.5 0 1 0 0 17zM12 3.5a8.5 8.5 0 0 1 0 17",
@@ -976,8 +977,8 @@ const ICONS: Record<BoardAction | "play", string> = {
 const LABELS: Record<BoardAction, Parameters<typeof t>[1]> = {
   "toggle-pause": "boardPause",
   replay: "boardReplay",
-  example: "example",
   redraw: "boardRedraw",
+  example: "example",
   ask: "boardAsk",
   panel: "boardPanel",
   theme: "boardTheme",
