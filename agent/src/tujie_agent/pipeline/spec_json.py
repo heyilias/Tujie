@@ -144,6 +144,35 @@ EDGE_KEYS = {"from": "source", "to": "target"}
 # fifth variable (four at most) and the whole formula became a text card.
 EPSILONS = frozenset({"epsilon", "eps"})
 EPSILON_VALUE = "1e-8"
+MAX_FORMULA_VARIABLES = 4  # contracts: a formula has at most four sliders
+
+
+def fix_formula_sliders(body: dict[str, Any]) -> None:
+    """More sliders than a formula may have: the extra variables become their default values in
+    the expression (epsilon first, then the last ones; never the plot's x). The maths is the
+    same, with fewer knobs. Dec 11: GPT-4.1 gave Adam's update five; the repair call that should
+    fix it took ~20 s and failed about half the time."""
+    variables = body.get("variables")
+    if not isinstance(variables, list) or len(variables) <= MAX_FORMULA_VARIABLES:
+        return
+    plot = body.get("plot")
+    keep = plot.get("x") if isinstance(plot, dict) else None
+    while len(variables) > MAX_FORMULA_VARIABLES:
+        candidates = [
+            v
+            for v in variables
+            if isinstance(v, dict)
+            and isinstance(v.get("symbol"), str)
+            and isinstance(v.get("default"), (int, float))
+            and v.get("symbol") != keep
+        ]
+        if not candidates:
+            return
+        eps = [v for v in candidates if v["symbol"] in EPSILONS]
+        drop = eps[0] if eps else candidates[-1]
+        value = repr(float(drop["default"]))
+        body["expression"] = re.sub(rf"\b{re.escape(drop['symbol'])}\b", value, body["expression"])
+        variables.remove(drop)
 
 
 def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
@@ -163,6 +192,7 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
         declared = {v.get("symbol") for v in body.get("variables") or [] if isinstance(v, dict)}
         for name in EPSILONS - declared:
             body["expression"] = re.sub(rf"\b{name}\b", EPSILON_VALUE, body["expression"])
+        fix_formula_sliders(body)
     for key in ("edges", "loops"):
         for edge in body.get(key) or []:
             if isinstance(edge, dict):

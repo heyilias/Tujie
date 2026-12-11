@@ -77,3 +77,33 @@ def test_latex_written_into_json_without_doubled_backslashes_still_parses() -> N
     assert data["q"] == 'say "hi"'
     # A reply that parses is left as it is.
     assert extract_object('{"a": "tab\\there"}') == {"a": "tab\there"}
+
+
+def test_a_formula_with_too_many_sliders_keeps_the_first_four() -> None:
+    def var(symbol: str, default: float) -> dict[str, object]:
+        return {"symbol": symbol, "element_id": symbol, "min": 0, "max": 1, "default": default}
+
+    # Dec 11: GPT-4.1 gave Adam's update five sliders (four at most).
+    body = {
+        "expression": "theta - alpha * m / (sqrt(v) + epsilon)",
+        "variables": [
+            var("theta", 1),
+            var("alpha", 0.001),
+            var("epsilon", 1e-8),
+            var("m", 0.1),
+            var("v", 0.01),
+        ],
+        "plot": {"x": "v"},
+    }
+    tidy_body("formula", body)
+    assert [v["symbol"] for v in body["variables"]] == ["theta", "alpha", "m", "v"]
+    assert body["expression"] == "theta - alpha * m / (sqrt(v) + 1e-08)"
+
+    body = {
+        "expression": "a + b + c + d + e",
+        "variables": [var(s, 2) for s in "abcde"],
+        "plot": {"x": "e"},
+    }
+    tidy_body("formula", body)
+    assert [v["symbol"] for v in body["variables"]] == ["a", "b", "c", "e"]
+    assert body["expression"] == "a + b + c + 2.0 + e"
