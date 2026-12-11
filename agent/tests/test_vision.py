@@ -81,12 +81,12 @@ def _final(recorder: EventRecorder) -> SpecFinalEvent:
 # --- the Claude model set -----------------------------------------------------------------
 
 
-def test_claude_through_opendev_is_the_default_model_set(claude_settings: Settings) -> None:
-    assert claude_settings.models == "claude"
+def test_gpt_4_1_through_opendev_is_the_default_model_set(claude_settings: Settings) -> None:
+    assert claude_settings.models == "gpt"
     assert claude_settings.default_language == "en"
     for role in ("router", "filler", "vision", "narrator"):
         first = claude_settings.roles[role][0]
-        assert first.provider == "opendev", role
+        assert (first.provider, first.model) == ("opendev_openai", "gpt-4.1"), role
         # Each role falls back to the GLM / Qwen models when OpenDev is down.
         assert {c.provider for c in claude_settings.roles[role][1:]} & {"zhipu", "bailian"}
     assert claude_settings.roles["filler"][0].vision
@@ -97,13 +97,15 @@ def test_claude_through_opendev_is_the_default_model_set(claude_settings: Settin
     assert not any(c.vision for c in claude_settings.roles["filler"] if c.provider not in sees)
 
 
-def test_gpt_4_1_backs_up_claude_in_every_role(claude_settings: Settings) -> None:
+def test_gemini_then_claude_back_up_gpt_4_1_in_every_role(claude_settings: Settings) -> None:
     # Dec 11 2026: OpenDev failed every long Claude request (502) while GPT-4.1 on the same key
-    # answered, so GPT-4.1 is the next link after Claude, over the OpenAI-compatible API.
+    # answered, so GPT-4.1 leads, Gemini 3 Flash (another vendor) is next, and Claude stays in
+    # the chain for when the proxy recovers.
     for role in ("router", "filler", "vision", "narrator"):
-        second = claude_settings.roles[role][1]
-        assert (second.provider, second.model) == ("opendev_openai", "gpt-4.1"), role
-        assert second.vision, role
+        chain = claude_settings.roles[role]
+        assert chain[1].model == "gemini-3-flash-preview-nothinking", role
+        assert chain[1].vision, role
+        assert any(c.model.startswith("claude-") for c in chain), role
     assert claude_settings.providers["opendev_openai"].api == "openai"
     assert claude_settings.providers["opendev"].api == "anthropic"
 
@@ -112,7 +114,7 @@ def test_a_vision_role_model_that_cannot_see_fails_fast() -> None:
     import yaml
 
     data = yaml.safe_load((AGENT_DIR / "config.yaml").read_text(encoding="utf-8"))
-    data["model_sets"]["claude"]["vision"] = [{"provider": "zhipu", "model": "glm-4-flash"}]
+    data["model_sets"]["gpt"]["vision"] = [{"provider": "zhipu", "model": "glm-4-flash"}]
     with pytest.raises(ValueError, match="not marked `vision: true`"):
         Settings.model_validate(data)
 

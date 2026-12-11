@@ -152,7 +152,9 @@ providers:
 # `claude` (the default) is Claude through OpenDev (OPENDEV_BASE_URL, OPENDEV_API_KEY), falling
 # back to GLM / Qwen. `glm` is for testing with one key (ZHIPU_API_KEY). With no key at all the
 # agent still starts, and every selection is shown as a grounded text card.
-models: claude
+# `gpt` (the default since Dec 11 2026) puts GPT-4.1 first: OpenDev still answered every real
+# Claude request with 502 that night. Set `claude` again once Claude answers.
+models: gpt
 
 # Time limits for one model set that replace those in timeouts_s.
 # GLM answers the router in 3-5 s (measured), so its 3 s budget always timed out.
@@ -163,6 +165,10 @@ model_set_timeouts_s:
     router: 6
     filler: 12 # a filler call that is not streamed
     vision: 10 # read_formula: LaTeX of a formula crop
+  gpt: # gpt-4.1: ~3 s to the first token, ~5 s for a short reply (Dec 11)
+    router: 6
+    filler: 12
+    vision: 10
 
 # Each role is a fallback chain: the first model is tried first.
 # `vision: true` marks a model that can see images: only those are sent the selection's picture
@@ -204,6 +210,32 @@ model_sets:
       - { provider: opendev_openai, model: gpt-4.1, vision: true }
       - { provider: opendev_openai, model: gemini-3-flash-preview-nothinking, vision: true }
       - { provider: opendev, model: claude-sonnet-5-5, vision: true }
+      - { provider: zhipu, model: glm-4-flash }
+      - { provider: bailian, model: qwen-turbo }
+  gpt: # the claude set with GPT-4.1 first and Claude kept as a later backup
+    router:
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
+      - { provider: opendev_openai, model: gemini-3-flash-preview-nothinking, vision: true }
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: zhipu, model: glm-4-flash }
+      - { provider: bailian, model: qwen-turbo }
+    filler:
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
+      - { provider: opendev_openai, model: gemini-3-flash-preview-nothinking, vision: true }
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: zhipu, model: glm-4-plus }
+      - { provider: bailian, model: qwen-max }
+    vision:
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
+      - { provider: opendev_openai, model: gemini-3-flash-preview-nothinking, vision: true }
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
+      - { provider: zhipu, model: glm-4v-flash, vision: true }
+      - { provider: bailian, model: qwen-vl-plus, vision: true }
+    narrator:
+      - { provider: opendev_openai, model: gpt-4.1, vision: true }
+      - { provider: opendev_openai, model: gemini-3-flash-preview-nothinking, vision: true }
+      - { provider: opendev, model: claude-sonnet-4-6, vision: true }
       - { provider: zhipu, model: glm-4-flash }
       - { provider: bailian, model: qwen-turbo }
   # ZHIPU_MODEL in .env, when set, replaces the models marked `model_env: ZHIPU_MODEL` below.

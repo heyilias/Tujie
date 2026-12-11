@@ -81,8 +81,8 @@ def test_roles_come_from_the_chosen_model_set(
 ) -> None:
     from tujie_agent.config import AGENT_DIR, load_settings
 
-    assert settings.models == "claude"  # the default: Claude through OpenDev
-    assert settings.roles["filler"][0].provider == "opendev"
+    assert settings.models == "gpt"  # the default: GPT-4.1 through OpenDev
+    assert settings.roles["filler"][0].provider == "opendev_openai"
     monkeypatch.setenv("TUJIE_MODELS", "glm")
     glm = load_settings(AGENT_DIR / "config.yaml")
     assert {c.provider for chain in glm.roles.values() for c in chain} == {"zhipu"}
@@ -91,7 +91,7 @@ def test_roles_come_from_the_chosen_model_set(
     assert production.roles["filler"][0].model == "claude-sonnet-5-5"
     # A set's own limits replace the default ones; the production set keeps the defaults.
     assert glm.timeouts_s["router"] == settings.model_set_timeouts_s["glm"]["router"]
-    claude_limits = settings.model_set_timeouts_s["claude"]
+    claude_limits = settings.model_set_timeouts_s["gpt"]
     assert settings.timeouts_s == {**production.timeouts_s, **claude_limits}
     assert production.timeouts_s["router"] == 3
     assert production.timeouts_s["filler"] == glm.timeouts_s["filler"]
