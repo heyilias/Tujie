@@ -42,7 +42,7 @@ export function App() {
   const [picture, setPicture] = useState<{ url: string; box: [number, number, number, number] } | null>(null);
 
   /** Runs the last request again (the same selection, or the same follow-up): the Retry button. */
-  const lastRunRef = useRef<(() => void) | null>(null);
+  const lastRunRef = useRef<((fresh?: boolean) => void) | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   useEffect(() => {
     const update = () => setOnline(navigator.onLine);
@@ -115,7 +115,7 @@ export function App() {
       setExportStatus(null);
       setDocumentHint(selection.documentHint);
       setPicture(selection.cropPngBase64 ? { url: `data:image/png;base64,${selection.cropPngBase64}`, box: selection.screenRect } : null);
-      const explain = () => {
+      const explain = (fresh = false) => {
         dispatch({ event: "local_request_started" });
         void runStream((agent, onEvent) =>
           agent.explain(
@@ -127,6 +127,7 @@ export function App() {
             // Follow the question's language (English by default). Only an explicit switch
             // (the language button, a `language` follow-up) overrides it, never the saved preference.
             language_override: null,
+            fresh,
           },
           onEvent,
         ),
@@ -416,6 +417,10 @@ export function App() {
         return togglePause();
       case "replay":
         return replayBoard();
+      case "redraw":
+        // A drawing that came out wrong: draw it again, past the cache (which it then replaces).
+        if (stateRef.current.status !== "error") lastRunRef.current?.(true);
+        return;
       case "retry":
         // Only a failed request is run again (a stray click after it recovered does nothing).
         if (stateRef.current.status === "error" || isFallbackCard(stateRef.current.spec)) lastRunRef.current?.();

@@ -54,6 +54,14 @@ describe("keys", () => {
     expect(keyAction("x", false)).toBeNull();
   });
 
+  it("D draws the card again, only once it is drawn and idle", () => {
+    expect(keyAction("d", false)).toBe("redraw");
+    const enabled = (o: Parameters<typeof toolbarButtons>[0]) =>
+      toolbarButtons(o).filter((b) => b.enabled).map((b) => b.action);
+    expect(enabled({ hasSpec: true, busy: false, canFollowUp: true })).toContain("redraw");
+    expect(enabled({ hasSpec: true, busy: true, canFollowUp: true })).not.toContain("redraw");
+  });
+
   it("leaves typing alone (only Esc still closes)", () => {
     expect(keyAction(" ", true)).toBeNull();
     expect(keyAction("r", true)).toBeNull();

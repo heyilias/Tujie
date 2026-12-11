@@ -53,6 +53,11 @@
           ],
           "default": null,
           "description": "Window title, used to group selections by document."
+        },
+        "fresh": {
+          "type": "boolean",
+          "default": false,
+          "description": "Draw again instead of reusing a cached drawing; the new one replaces it."
         }
       }
     },

@@ -7,7 +7,7 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.ports.storage import CacheRepo
 
-CACHE_VERSION = "5"  # bump when prompts or the spec format change, so old answers are not reused
+CACHE_VERSION = "6"  # bump when prompts or the spec format change, so old answers are not reused
 
 
 def cache_key(ctx: RequestContext) -> str | None:
@@ -40,6 +40,9 @@ class CacheLookupStep:
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         ctx.cache_key = cache_key(ctx)
         if ctx.cache_key is None or ctx.spec is not None:
+            return
+        if getattr(ctx.request, "fresh", False):
+            ctx.notes.append("redraw asked: cache skipped")
             return
         cached = self._cache.get(ctx.cache_key)
         if cached is not None:

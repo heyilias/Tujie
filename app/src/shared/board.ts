@@ -130,6 +130,8 @@ export type BoardIntent =
   | { kind: "retry" }
   | { kind: "example" }
   | { kind: "ask"; question: string }
+  /** Draw the same selection again, skipping and replacing the cached drawing. */
+  | { kind: "redraw" }
   | { kind: "hover"; elementId: string | null }
   | { kind: "panel" }
   /** The pill's mic: ask out loud (push-to-talk, in the panel). */

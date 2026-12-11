@@ -9,6 +9,7 @@ that it was a cache hit (that costs only the narration, which is not cached).
 Run from agent/, with the agent running (its token in TUJIE_TOKEN or the repo's .env):
     uv run python scripts/warm_demo_cache.py demo/*.png
     uv run python scripts/warm_demo_cache.py --language zh --verify ../eval/dataset/para-rag.png
+    uv run python scripts/warm_demo_cache.py --fresh --verify demo/attention.png  # redraw one
 
 The cache key is the selection's text as OCR reads it (plus, for a figure, the picture's
 bytes), the type, the language and the level: warm the exact crops the demo will select. A
@@ -56,13 +57,19 @@ def png_rect(image: bytes) -> list[int]:
 
 
 async def explain(
-    http: httpx.AsyncClient, url: str, token: str, image: bytes, language: str | None
+    http: httpx.AsyncClient,
+    url: str,
+    token: str,
+    image: bytes,
+    language: str | None,
+    fresh: bool = False,
 ) -> dict[str, Any]:
     """One selection to its `done` (or `error`): spec_final ms, cache hit, cost."""
     body = {
         "screen_rect": png_rect(image),
         "crop_png_base64": base64.b64encode(image).decode(),
         "language_override": language,
+        "fresh": fresh,
     }
     started = time.perf_counter()
     response = await http.post(f"{url}/explain", json=body, headers={"X-TuJie-Token": token})
@@ -94,6 +101,9 @@ async def main() -> int:
     parser.add_argument("--url", default="http://127.0.0.1:8765")
     parser.add_argument("--language", choices=["en", "zh"], default=None)
     parser.add_argument("--verify", action="store_true", help="send each crop again")
+    parser.add_argument(
+        "--fresh", action="store_true", help="draw again past the cache (replaces a bad drawing)"
+    )
     parser.add_argument("--timeout", type=float, default=120.0)
     args = parser.parse_args()
     token = read_token()
@@ -108,7 +118,14 @@ async def main() -> int:
             for name in passes:
                 try:
                     async with asyncio.timeout(args.timeout):
-                        result = await explain(http, args.url, token, image, args.language)
+                        result = await explain(
+                            http,
+                            args.url,
+                            token,
+                            image,
+                            args.language,
+                            fresh=args.fresh and name == "warm",
+                        )
                 except (TimeoutError, httpx.HTTPError, OSError, ValueError) as error:
                     result = {"status": "error", "error": f"{type(error).__name__}: {error}"}
                 ok = result["status"] == "done" and (name == "warm" or result["cache_hit"])

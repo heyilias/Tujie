@@ -29,6 +29,10 @@ export interface ExplainRequest {
    * Window title, used to group selections by document.
    */
   document_hint?: string | null;
+  /**
+   * Draw again instead of reusing a cached drawing; the new one replaces it.
+   */
+  fresh?: boolean;
 }
 /**
  * This interface was referenced by `Api`'s JSON-Schema

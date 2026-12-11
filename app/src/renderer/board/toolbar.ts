@@ -3,7 +3,7 @@
 // the inline Ask box is open or the narration is paused, and maps keys to actions.
 // Keys are Linear/Raycast style: single letters, no modifiers, ignored while typing.
 
-export type BoardAction = "toggle-pause" | "replay" | "example" | "ask" | "panel" | "theme" | "close";
+export type BoardAction = "toggle-pause" | "replay" | "redraw" | "example" | "ask" | "panel" | "theme" | "close";
 
 export interface ToolbarState {
   /** The pointer is over the board. */
@@ -55,6 +55,8 @@ export function keyAction(key: string, typing: boolean): BoardAction | null {
       return "toggle-pause";
     case "r":
       return "replay";
+    case "d":
+      return "redraw";
     case "p":
       return "panel";
     case "e":
@@ -73,6 +75,7 @@ export function keyAction(key: string, typing: boolean): BoardAction | null {
 export const KEY_HINT: Record<BoardAction, string> = {
   "toggle-pause": "Space",
   replay: "R",
+  redraw: "D",
   example: "E",
   ask: "A",
   panel: "P",
@@ -91,6 +94,8 @@ export function toolbarButtons(options: { hasSpec: boolean; busy: boolean; canFo
   return [
     { action: "toggle-pause", enabled: hasSpec },
     { action: "replay", enabled: hasSpec },
+    // A fresh drawing that replaces the cached one (a wrong drawing would otherwise come back).
+    { action: "redraw", enabled: hasSpec && !busy },
     { action: "example", enabled: hasSpec && !busy && canFollowUp },
     { action: "ask", enabled: hasSpec && !busy && canFollowUp },
     { action: "panel", enabled: true },

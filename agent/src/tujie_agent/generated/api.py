@@ -60,6 +60,10 @@ class ExplainRequest(BaseModel):
     """
     Window title, used to group selections by document.
     """
+    fresh: bool | None = False
+    """
+    Draw again instead of reusing a cached drawing; the new one replaces it.
+    """
 
 
 class FollowupRequest(BaseModel):

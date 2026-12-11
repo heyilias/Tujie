@@ -504,3 +504,18 @@ async def test_early_clips_start_on_each_element_written_in_full() -> None:
     await asyncio.sleep(0)
     assert len(tts.calls) == EARLY_READS == 4  # e3 has no source words
     assert [text for text, _ in tts.calls] == ["the logits", "the outputs", "quote 4", "quote 5"]
+
+
+async def test_a_redraw_skips_the_cache_and_replaces_its_drawing(live_settings: Settings) -> None:
+    # The router's model also writes the voice script: enough replies for both, three times.
+    replies = _replies(
+        live_settings, router=[ROUTE_FLOW] * 6, filler=[ATTENTION_SPEC, ATTENTION_SPEC]
+    )
+    container, clients = offline_container(live_settings, replies)
+    await _run(container, _request())
+    again, _ = await _run(container, _request(fresh=True))
+    assert _final(again).spec.type == "flow"
+    assert len(clients[role_model(live_settings, "filler")].calls) == 2  # drawn again
+    assert "redraw asked: cache skipped" in _notes(again)
+    third, _ = await _run(container, _request())
+    assert "cache hit" in _notes(third)  # the new drawing is the cached one now
