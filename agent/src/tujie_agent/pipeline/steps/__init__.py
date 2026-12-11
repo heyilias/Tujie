@@ -56,6 +56,7 @@ class StepDeps:
     cache: CacheRepo | None = None
     tts_cny_per_10k_chars: float = 0.0
     repair_budget_s: float = 20.0
+    second_repair_budget_s: float = 30.0
     skip_router_for: frozenset[str] = frozenset()
     router_budget_s: float | None = None
     crop_to_filler: bool = False
@@ -138,7 +139,11 @@ def build_step_registry() -> Registry[str, StepFactory]:
     registry.register(
         "repair",
         lambda d: RepairStep(
-            d.need(d.gateway, "a gateway"), d.fill(), d.checker, d.repair_budget_s
+            d.need(d.gateway, "a gateway"),
+            d.fill(),
+            d.checker,
+            d.repair_budget_s,
+            d.second_repair_budget_s,
         ),
     )
     registry.register("publish", lambda d: PublishStep())

@@ -379,6 +379,7 @@ def build_container(
         ),
         source_chars=settings.limits.source_chars,
         repair_budget_s=settings.limits.repair_budget_s,
+        second_repair_budget_s=settings.limits.second_repair_budget_s,
         skip_router_for=frozenset(settings.routing.skip_router_for),
         router_budget_s=settings.routing.router_budget_s,
         fixtures_dir=settings.resolve_path(fixtures) if fixtures else None,

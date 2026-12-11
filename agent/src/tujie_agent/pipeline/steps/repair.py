@@ -84,8 +84,13 @@ def enough_left(spec: Spec, ids: set[str]) -> bool:
     return True
 
 
+MAX_REPAIR_CALLS = 2
+"""A second call only when the first repair is still wrong and the budget allows it (Dec 11:
+attention's repair added a symbol it never declared, and the selection became a text card)."""
+
+
 class RepairStep:
-    """At most one repair call to the strong model, told exactly what failed (the parser error,
+    """At most two repair calls to the strong model, told exactly what failed (the parser error,
     the body problems, the quotes not found). If anchors still fail afterwards, the failing
     elements are dropped when the drawing still holds together; otherwise the error goes to the
     fallback policy, which shows a text card."""
@@ -93,12 +98,18 @@ class RepairStep:
     name = "repair"
 
     def __init__(
-        self, gateway: ModelGateway, fill: FillStep, checker: SpecChecker, budget_s: float = 20.0
+        self,
+        gateway: ModelGateway,
+        fill: FillStep,
+        checker: SpecChecker,
+        budget_s: float = 20.0,
+        second_budget_s: float = 30.0,
     ) -> None:
         self._gateway = gateway
         self._fill = fill
         self._checker = checker
         self._budget_ms = int(budget_s * 1000)
+        self._second_budget_ms = int(second_budget_s * 1000)
 
     async def run(self, ctx: RequestContext, bus: EventBus) -> None:
         if not ctx.problems or ctx.repaired:
@@ -111,6 +122,19 @@ class RepairStep:
         if ctx.elapsed_ms() > self._budget_ms:
             ctx.notes.append(f"no repair after {ctx.elapsed_ms()} ms (budget {self._budget_ms} ms)")
             raise SpecInvalidError("; ".join(ctx.problems)[:500])
+        for call in range(1, MAX_REPAIR_CALLS + 1):
+            try:
+                await self._repair_once(ctx)
+                return
+            except (SpecInvalidError, UngroundedError):
+                if call == MAX_REPAIR_CALLS or ctx.elapsed_ms() > self._second_budget_ms:
+                    raise
+                ctx.notes.append(
+                    f"repair {call} still had problems: {'; '.join(ctx.problems)[:200]}"
+                )
+
+    async def _repair_once(self, ctx: RequestContext) -> None:
+        assert ctx.route is not None and ctx.source is not None
         messages = self._fill.messages(ctx)
         messages += [
             Message(role="assistant", content=ctx.draft_text or "(no reply)"),
@@ -133,6 +157,7 @@ class RepairStep:
         ctx.draft_text = completion.text
         spec, problems = parse_spec(completion.text, ctx.route.visual_type, ctx.route.language)
         if spec is None:
+            ctx.problems = problems
             raise SpecInvalidError("; ".join(problems))
         result = self._checker.check(spec, ctx.source, ctx.ocr_lines)
         if result.problems and result.only_ungrounded:

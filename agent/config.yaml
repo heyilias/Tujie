@@ -56,6 +56,7 @@ grounding:
 limits:
   source_chars: 1500
   repair_budget_s: 20 # no repair call this late into a request; the fallback card instead
+  second_repair_budget_s: 30 # a second repair call, when the first was still wrong, only this early
 
 # Speed: a selection that is mostly one table / code / formula region, with no question, is
 # routed by its kind (no router call, ~2 s saved). [] always asks the router.

@@ -82,6 +82,8 @@ class Limits(_Strict):
     # Past this many seconds into a request, a broken spec is not sent back for repair: the
     # fallback card is shown at once rather than after another slow model call.
     repair_budget_s: float = Field(20.0, gt=0)
+    second_repair_budget_s: float = Field(30.0, gt=0)
+    """A second repair call only this early, when the first repair was still wrong."""
 
 
 class RoutingSettings(_Strict):

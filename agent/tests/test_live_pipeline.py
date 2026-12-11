@@ -227,9 +227,28 @@ async def test_invalid_json_is_repaired_with_the_parser_error(live_settings: Set
     assert "invalid JSON" in clients[role_model(live_settings, "filler")].calls[1][-1].content
 
 
+async def test_a_second_repair_call_fixes_what_the_first_got_wrong(
+    live_settings: Settings,
+) -> None:
+    replies = _replies(
+        live_settings,
+        router=[ROUTE_FLOW],
+        filler=[_invented_spec(), "{still not json", ATTENTION_SPEC],
+    )
+    container, clients = offline_container(live_settings, replies)
+    recorder, _ = await _run(container, _request())
+    assert _final(recorder).spec.type == "flow"
+    calls = clients[role_model(live_settings, "filler")].calls
+    assert len(calls) == 3
+    assert "invalid JSON" in calls[2][-1].content  # told what the first repair got wrong
+    assert "repair 1 still had problems" in _notes(recorder)
+
+
 async def test_a_failed_repair_falls_back_to_a_grounded_text_card(live_settings: Settings) -> None:
     replies = _replies(
-        live_settings, router=[ROUTE_FLOW], filler=[_invented_spec(), _invented_spec()]
+        live_settings,
+        router=[ROUTE_FLOW],
+        filler=[_invented_spec(), _invented_spec(), _invented_spec()],
     )
     container, _ = offline_container(live_settings, replies)
     recorder, ctx = await _run(container, _request())
