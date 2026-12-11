@@ -88,6 +88,7 @@ export function boardClockOf(input: ClockInput): BoardClock {
 export function clockChanged(previous: BoardClock | null, next: BoardClock): boolean {
   if (!previous) return true;
   if (next.playing || next.voice?.playing) return true;
+  if (next.mic || previous.mic) return true; // the listening waveform moves every frame
   return (
     previous.playing !== next.playing ||
     Math.abs(previous.ms - next.ms) > 1 ||

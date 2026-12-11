@@ -60,6 +60,7 @@ function BoardApp() {
     shown.voice = monotonic(shown.voice, voiceNow(clockRef.current, now));
     return { draw: shown.draw ?? 0, voice: shown.voice };
   }, []);
+  const mic = useCallback((): number[] | null => clockRef.current.mic ?? null, []);
   const toggleTheme = () => {
     const next = otherTheme(theme);
     localStorage.setItem(THEME_KEY, next);
@@ -72,6 +73,7 @@ function BoardApp() {
       init={init}
       content={content}
       time={time}
+      mic={mic}
       playing={playing}
       theme={theme}
       reducedMotion={reducedMotion}

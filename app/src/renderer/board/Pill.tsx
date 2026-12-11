@@ -2,7 +2,7 @@
 // TuJie is doing (reading, drawing, a waveform while it speaks), and the controls: ask (mic),
 // the voice (speaker: pause, resume, replay), captions on or off (CC), the language (Auto follows
 // the question; 中 or EN re-explains in it), the details panel, and close.
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { BoardIntent } from "@shared/board";
 import type { Rect } from "@shared/geometry";
 import { t } from "../i18n";
@@ -22,6 +22,45 @@ export interface PillProps {
   onIntent: (intent: BoardIntent) => void;
   /** The app's language choice, so the lit button matches what new selections use. */
   choice?: "auto" | "zh" | "en";
+  /** While a question is being recorded: the voice's level per bar (0..1), read every frame. */
+  mic?: () => number[] | null;
+}
+
+/** A bar's height while listening, as a share of the full height: never quite flat. */
+const MIC_FLOOR = 0.12;
+
+/**
+ * Watches the microphone's levels every frame: true while a question is being recorded, and the
+ * bars (by ref) follow the voice, rising fast and falling slowly so speech reads smoothly.
+ */
+function useListening(mic: (() => number[] | null) | undefined) {
+  const [listening, setListening] = useState(false);
+  const bars = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    if (!mic) return;
+    const heights = new Array<number>(BARS).fill(MIC_FLOOR);
+    let on = false;
+    let frame = 0;
+    const tick = () => {
+      const levels = mic();
+      if (!!levels !== on) {
+        on = !!levels;
+        setListening(on);
+      }
+      if (levels) {
+        for (let i = 0; i < BARS; i++) {
+          const target = Math.max(MIC_FLOOR, levels[i] ?? 0);
+          const now = heights[i]!;
+          heights[i] = now + (target - now) * (target > now ? 0.55 : 0.15);
+          bars.current[i]?.style.setProperty("transform", `scaleY(${heights[i]!.toFixed(3)})`);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [mic]);
+  return { listening, bars };
 }
 
 const BARS = 30;
@@ -75,6 +114,7 @@ function Icon({ d }: { d: string }) {
 
 export function Pill(props: PillProps) {
   const { rect, language, status, onIntent } = props;
+  const { listening, bars } = useListening(props.mic);
   const [askOpen, setAskOpen] = useState(false);
   const [question, setQuestion] = useState("");
   const [choice, setChoice] = useState<"auto" | "zh" | "en">(props.choice ?? "auto");
@@ -111,7 +151,19 @@ export function Pill(props: PillProps) {
     <>
       <div className="tjb-pill" style={place} data-hit role="toolbar" aria-label="TuJie">
         <Logo size={26} title="TuJie" />
-        {wave && !text ? (
+        {listening ? (
+          <div className="tjb-wave listen" role="status" aria-label={t(language, "listening")}>
+            {HEIGHTS.map((_, i) => (
+              <i
+                key={i}
+                ref={(el) => {
+                  bars.current[i] = el;
+                }}
+                style={{ background: gradientAt(i / (BARS - 1)) }}
+              />
+            ))}
+          </div>
+        ) : wave && !text ? (
           <div className={`tjb-wave${status === "speaking" ? " on" : ""}`} aria-hidden>
             {HEIGHTS.map((h, i) => (
               <i
@@ -128,7 +180,7 @@ export function Pill(props: PillProps) {
           className="tjb-pbtn"
           title={t(language, "pillMic")}
           aria-label={t(language, "pillMic")}
-          aria-pressed={askOpen}
+          aria-pressed={askOpen || listening}
           aria-disabled={!props.canAsk}
           onClick={() => props.canAsk && setAskOpen((open) => !open)}
         >

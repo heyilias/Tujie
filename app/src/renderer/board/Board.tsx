@@ -52,6 +52,8 @@ export interface BoardProps {
   content: BoardContent | null;
   /** The board's times now (the steady pen's, and the voice's once it plays), read every frame. */
   time: () => BoardTimes;
+  /** While the user asks by voice: the microphone's level per waveform bar, read every frame. */
+  mic?: () => number[] | null;
   playing: boolean;
   theme: BoardTheme;
   reducedMotion: boolean;
@@ -804,6 +806,7 @@ export function Board(props: BoardProps) {
         onCaptions={toggleCaptions}
         onIntent={onIntent}
         choice={content?.languageChoice}
+        mic={props.mic}
       />
     </div>
   );

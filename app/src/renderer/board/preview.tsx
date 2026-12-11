@@ -205,6 +205,19 @@ function Preview() {
   const [reduced, setReduced] = useState(false);
   const [centred, setCentred] = useState(false);
   const [withVoice, setWithVoice] = useState(true);
+  // A voice question, simulated: the pill's waveform as if the microphone heard speech.
+  const listeningRef = useRef(false);
+  const [listening, setListening] = useState(false);
+  const mic = useCallback((): number[] | null => {
+    if (!listeningRef.current) return null;
+    const t = performance.now() / 1000;
+    // Syllables (~4 a second) under a slower phrase envelope; lower bands (the middle) louder.
+    const loud = (0.35 + 0.65 * Math.abs(Math.sin(t * Math.PI * 4.2))) * (0.75 + 0.25 * Math.sin(t * 1.3));
+    return Array.from({ length: 30 }, (_, i) => {
+      const edge = Math.abs(i - 14.5) / 14.5;
+      return Math.max(0, Math.min(1, loud * (1 - edge * 0.7) * (0.8 + 0.2 * Math.sin(i * 2.1 + t * 9))));
+    });
+  }, []);
   const [open, setOpen] = useState(true);
   const [log, setLog] = useState<string[]>([]);
   // The eval crops are drawn onto the page: they load first.
@@ -441,6 +454,18 @@ function Preview() {
             <input type="checkbox" checked={withVoice} onChange={(e) => setWithVoice(e.target.checked)} /> conducted by the recorded voice
           </label>
         ) : null}
+        <label>
+          <input
+            type="checkbox"
+            checked={listening}
+            data-testid="listening"
+            onChange={(e) => {
+              listeningRef.current = e.target.checked;
+              setListening(e.target.checked);
+            }}
+          />{" "}
+          a voice question (simulated microphone)
+        </label>
         <div style={{ display: "flex", gap: 6 }}>
           <button type="button" onClick={play} data-testid="play">
             {playing ? "Pause" : "Play"}
@@ -513,6 +538,7 @@ function Preview() {
               init={init}
               content={shownContent}
               time={time}
+              mic={mic}
               playing={playing}
               theme={theme}
               reducedMotion={reduced}

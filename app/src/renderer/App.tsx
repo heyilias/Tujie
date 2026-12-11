@@ -270,7 +270,8 @@ export function App() {
           if (lastHeadRef.current) voice = { ms: playheadMs(s.narration, head), playing: now !== null && !queue?.isPaused() };
         }
       }
-      const clock = boardClockOf({ now: Date.now(), steady, voiced, voice, ended });
+      const mic = recorderRef.current?.levels() ?? null;
+      const clock = { ...boardClockOf({ now: Date.now(), steady, voiced, voice, ended }), ...(mic ? { mic } : {}) };
       if (boardOpenRef.current) {
         scene = null;
         if (clockChanged(lastClockRef.current, clock)) {

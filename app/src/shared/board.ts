@@ -122,6 +122,8 @@ export interface BoardClock {
   playing: boolean;
   at: number;
   voice: { ms: number; playing: boolean } | null;
+  /** While the microphone records a question: the voice's level per waveform bar (0..1). */
+  mic?: number[] | null;
 }
 
 /** board → main (and on to the panel): what the user asked for. */

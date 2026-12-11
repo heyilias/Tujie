@@ -270,6 +270,8 @@ export function boardCss(theme: BoardTheme): string {
 .tjb-wave i { flex:none; width:3px; height:5px; border-radius:2px; }
 .tjb-wave.on i { animation: tjb-wave 820ms ease-in-out infinite alternate; }
 @keyframes tjb-wave { from { height:4px; } to { height:var(--h); } }
+/* Listening: the bars follow the microphone (their scale is set every frame). */
+.tjb-wave.listen i { height:24px; transform:scaleY(0.12); transform-origin:center; will-change:transform; }
 .tjb-pbtn { all:unset; flex:none; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; color:#c9cdd6; cursor:pointer; }
 .tjb-pbtn:hover { background:rgba(255, 255, 255, 0.09); color:#fff; }
 .tjb-pbtn[aria-pressed="true"] { color:#fff; background:rgba(124, 92, 255, 0.28); }

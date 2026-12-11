@@ -114,3 +114,12 @@ describe("the panel → board feed", () => {
     expect(clockChanged(stopped, { ...stopped, voice: { ms: 10, playing: true } })).toBe(true);
   });
 });
+
+describe("the listening waveform", () => {
+  const still = { ms: 100, playing: false, at: 0, voice: null };
+  it("sends every frame while the microphone records, and once more when it stops", () => {
+    expect(clockChanged(still, { ...still, mic: [0.2, 0.5] })).toBe(true);
+    expect(clockChanged({ ...still, mic: [0.2, 0.5] }, still)).toBe(true);
+    expect(clockChanged(still, { ...still })).toBe(false);
+  });
+});
