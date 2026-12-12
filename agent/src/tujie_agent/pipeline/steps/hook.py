@@ -21,6 +21,7 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import TuJieError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.prompts import PromptLibrary
+from tujie_agent.pipeline.spoken_math import speakable
 from tujie_agent.ports.models import Message
 from tujie_agent.ports.storage import AudioRepo
 from tujie_agent.ports.voice import TtsEngine, urgent_voice
@@ -151,9 +152,10 @@ class HookStep:
         )
         if self._tts is None or self._audio is None:
             return
+        said = speakable(text, language)  # "σ" as "sigma": the captions show what is heard
         try:
             with urgent_voice():  # heard first: ahead of the clips already waiting
-                clip = await self._tts.synthesize(text, language)
+                clip = await self._tts.synthesize(said, language)
         except TuJieError as error:
             ctx.notes.append(f"hook not spoken ({error.code})")
             return
@@ -163,7 +165,7 @@ class HookStep:
                 event="hook",
                 request_id=ctx.request_id,
                 language=language,
-                text=text,
+                text=said,
                 url=f"/audio/{audio_id}",
                 duration_ms=clip.duration_ms,
                 marks=[WordMark(ms=w.ms, start=w.start, end=w.end) for w in clip.words],

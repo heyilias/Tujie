@@ -26,7 +26,8 @@ from tujie_agent.pipeline.events import EventBus, Subscriber
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.pipeline.spec_json import extract_object
-from tujie_agent.pipeline.words import word_spans
+from tujie_agent.pipeline.spoken_math import looks_like_equation, speakable, speakable_words
+from tujie_agent.pipeline.words import join_words, word_spans
 from tujie_agent.ports.models import Message
 from tujie_agent.ports.storage import AudioRepo
 from tujie_agent.ports.voice import SpeechClip, SpokenWord, TtsEngine
@@ -56,8 +57,25 @@ class Segment:
 
 def reads_aloud(item: ScriptSegment, language: Language) -> bool:
     """The source words are read aloud only in the explanation's language: an English paper
-    explained in Chinese is all Chinese (its words still light up on the page as it is said)."""
-    return bool(item.read) and (item.read_language or language) == language
+    explained in Chinese is all Chinese (its words still light up on the page as it is said).
+    An equation's OCR text is not read at all: symbol by symbol (and often garbled) it is noise,
+    and the explanation after it says what it means."""
+    return (
+        bool(item.read)
+        and (item.read_language or language) == language
+        and not looks_like_equation(item.read)
+    )
+
+
+def spoken_read(
+    text: str, words: tuple[str, ...], language: Language
+) -> tuple[str, tuple[str, ...]]:
+    """A read clip's text with its notation said in words ("p_c" → "p sub c"), and its screen
+    words to match, word by word, so the highlights still line up."""
+    if not words:
+        return speakable(text, language), ()
+    said = tuple(speakable_words(list(words), language))
+    return join_words(list(said)), said
 
 
 def clips_from_script(script: list[ScriptSegment], language: Language) -> list[Segment]:
@@ -66,18 +84,12 @@ def clips_from_script(script: list[ScriptSegment], language: Language) -> list[S
     clips: list[Segment] = []
     for item in script:
         if reads_aloud(item, language):
-            words = tuple(w.text for w in item.words or [])
-            clips.append(
-                Segment(
-                    item.element_id,
-                    item.read[:MAX_SEGMENT_CHARS],
-                    item.read_language or language,
-                    "read",
-                    words,
-                )
-            )
+            read_in = item.read_language or language
+            text, words = spoken_read(item.read, tuple(w.text for w in item.words or []), read_in)
+            clips.append(Segment(item.element_id, text[:MAX_SEGMENT_CHARS], read_in, "read", words))
         if item.say:
-            clips.append(Segment(item.element_id, item.say[:MAX_SEGMENT_CHARS], language, "say"))
+            said = speakable(item.say, language)
+            clips.append(Segment(item.element_id, said[:MAX_SEGMENT_CHARS], language, "say"))
     return clips
 
 
@@ -153,7 +165,7 @@ def segments_from_reply(text: str, spec: Spec) -> list[Segment]:
         element_id, said = str(item.get("element_id", "")), str(item.get("text", "")).strip()
         if element_id in known and element_id not in used and said:
             used.add(element_id)
-            segments.append(Segment(element_id, said[:MAX_SEGMENT_CHARS]))
+            segments.append(Segment(element_id, speakable(said, spec.language)[:MAX_SEGMENT_CHARS]))
     order = body_order(spec)
     return sorted(segments, key=lambda s: order.index(s.element_id))
 
@@ -254,8 +266,10 @@ class NarrateStep:
                 if not isinstance(element, dict) or len(started) >= EARLY_READS:
                     continue
                 element_id, quote = str(element.get("id", "")), _quote(element)
-                if element_id in started or quote is None:
+                if element_id in started or quote is None or looks_like_equation(quote):
                     continue
+                # Said as its read clip will be, so that clip finds this one.
+                quote = spoken_read(quote, tuple(quote.split()), language)[0]
                 started.add(element_id)
                 key = clip_key(quote, language)
                 if key not in ctx.early_clips:
@@ -297,7 +311,8 @@ class NarrateStep:
                 written = await feed.written(element_id)
                 if not written.say:
                     return None
-                return Segment(element_id, written.say[:MAX_SEGMENT_CHARS], language, "say")
+                said = speakable(written.say, language)
+                return Segment(element_id, said[:MAX_SEGMENT_CHARS], language, "say")
 
             clips.append((2 * index + 1, say))
         return clips
