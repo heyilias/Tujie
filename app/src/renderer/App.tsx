@@ -15,7 +15,7 @@ import { Recorder } from "./services/Recorder";
 import { glossaryFileName, glossaryMarkdown } from "./panel/glossaryMarkdown";
 import { isFallbackCard } from "./state/friendlyError";
 import { demoEvents } from "./state/demo";
-import { DEMO_CLIP, recordedEvents } from "@shared/demoRun";
+import { DEMO_CLIP, clipType, recordedEvents } from "@shared/demoRun";
 import { glassSceneAt, revealAt, revealKey, sceneKey, type Playhead, type Reveal } from "./state/conductor";
 import { groundingFor, initialPanelState, reducePanel } from "./state/panelState";
 import type { BoardClock, BoardIntent } from "@shared/board";
@@ -172,7 +172,7 @@ export function App() {
       setDocumentHint(null);
       demoClipsRef.current.forEach((url) => URL.revokeObjectURL(url));
       demoClipsRef.current = (replay.clips ?? []).map((bytes) =>
-        URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: "audio/wav" })),
+        URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: clipType(bytes as Uint8Array) })),
       );
       setGlassWipedFor(null);
       dispatch({ event: "local_request_started" });

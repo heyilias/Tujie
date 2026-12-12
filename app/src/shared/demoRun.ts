@@ -33,3 +33,12 @@ export function recordedEvents(events: StreamEvent[], requestId: string): Stream
 
 /** Audio events of a recording point at `demo-clip:<n>`, the n-th clip sent along with it. */
 export const DEMO_CLIP = "demo-clip:";
+
+/** A recorded clip's type from its first bytes: WAV ("RIFF", Kokoro and Windows voices) or MP3
+ * (Edge's voice: an ID3 tag or an MPEG frame sync). */
+export function clipType(bytes: Uint8Array): string {
+  const head = String.fromCharCode(...bytes.subarray(0, 4));
+  if (head === "RIFF") return "audio/wav";
+  if (head.startsWith("ID3") || (bytes[0] === 0xff && ((bytes[1] ?? 0) & 0xe0) === 0xe0)) return "audio/mpeg";
+  return "audio/wav";
+}

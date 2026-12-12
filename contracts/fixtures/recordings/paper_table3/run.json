@@ -1,0 +1,1374 @@
+{
+ "width": 670,
+ "height": 525,
+ "events": [
+  {
+   "event": "routed",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "protocol_version": 1,
+   "visual_type": "figure",
+   "language": "en"
+  },
+  {
+   "event": "spec_final",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "spec": {
+    "version": 1,
+    "type": "figure",
+    "language": "en",
+    "title": "Transformer architecture ablations and scale",
+    "summary": "The 'big' Transformer outperforms all variations with the lowest perplexity and highest BLEU, but it requires significantly more parameters and training steps.",
+    "elements": [
+     {
+      "id": "e1",
+      "label": "Rows: architectural variations",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        19,
+        109,
+        152,
+        513
+       ]
+      }
+     },
+     {
+      "id": "e2",
+      "label": "PPL (dev): lower is better",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        470,
+        109,
+        523,
+        513
+       ]
+      }
+     },
+     {
+      "id": "e3",
+      "label": "BLEU (dev): higher is better",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        523,
+        109,
+        584,
+        513
+       ]
+      }
+     },
+     {
+      "id": "e4",
+      "label": "params ×10^6: model size",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        584,
+        109,
+        645,
+        513
+       ]
+      }
+     },
+     {
+      "id": "e5",
+      "label": "'big' model: best BLEU and PPL",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        19,
+        496,
+        645,
+        513
+       ]
+      }
+     },
+     {
+      "id": "e6",
+      "label": "Cost: largest parameter count",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        584,
+        496,
+        645,
+        513
+       ]
+      }
+     }
+    ],
+    "glossary": [
+     {
+      "en": "BLEU",
+      "zh": "BLEU分数"
+     },
+     {
+      "en": "perplexity",
+      "zh": "困惑度"
+     }
+    ],
+    "body": {
+     "region": "r1",
+     "figure_kind": "table",
+     "callouts": [
+      {
+       "element_id": "e1",
+       "role": "other"
+      },
+      {
+       "element_id": "e2",
+       "role": "other",
+       "marks": [
+        {
+         "box": [
+          470,
+          185,
+          523,
+          203
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          470,
+          202,
+          523,
+          220
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          470,
+          219,
+          523,
+          237
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          470,
+          249,
+          523,
+          269
+         ],
+         "grade": "good"
+        },
+        {
+         "box": [
+          470,
+          278,
+          523,
+          295
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          470,
+          295,
+          523,
+          313
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          470,
+          313,
+          523,
+          331
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          470,
+          329,
+          523,
+          347
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          470,
+          365,
+          523,
+          383
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          470,
+          381,
+          523,
+          399
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          470,
+          403,
+          523,
+          421
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          470,
+          419,
+          523,
+          438
+         ],
+         "grade": "bad"
+        }
+       ]
+      },
+      {
+       "element_id": "e3",
+       "role": "other",
+       "marks": [
+        {
+         "box": [
+          523,
+          185,
+          584,
+          203
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          523,
+          202,
+          584,
+          220
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          523,
+          219,
+          584,
+          237
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          523,
+          249,
+          584,
+          269
+         ],
+         "grade": "good"
+        },
+        {
+         "box": [
+          523,
+          278,
+          584,
+          295
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          523,
+          295,
+          584,
+          313
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          523,
+          313,
+          584,
+          331
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          523,
+          329,
+          584,
+          347
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          523,
+          365,
+          584,
+          383
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          523,
+          381,
+          584,
+          399
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          523,
+          403,
+          584,
+          421
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          523,
+          419,
+          584,
+          438
+         ],
+         "grade": "mid"
+        }
+       ]
+      },
+      {
+       "element_id": "e4",
+       "role": "other",
+       "marks": [
+        {
+         "box": [
+          584,
+          185,
+          645,
+          203
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          202,
+          645,
+          220
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          219,
+          645,
+          237
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          249,
+          645,
+          269
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          278,
+          645,
+          295
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          295,
+          645,
+          313
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          313,
+          645,
+          331
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          584,
+          329,
+          645,
+          347
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          365,
+          645,
+          383
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          381,
+          645,
+          399
+         ],
+         "grade": "mid"
+        },
+        {
+         "box": [
+          584,
+          403,
+          645,
+          421
+         ],
+         "grade": "bad"
+        },
+        {
+         "box": [
+          584,
+          419,
+          645,
+          438
+         ],
+         "grade": "mid"
+        }
+       ]
+      },
+      {
+       "element_id": "e5",
+       "role": "region"
+      },
+      {
+       "element_id": "e6",
+       "role": "region"
+      }
+     ],
+     "takeaway": "e5",
+     "example": {
+      "vars": {
+       "N": 6,
+       "d_model": 1024,
+       "d_ff": 4096,
+       "h": 16,
+       "P_drop": 0.3,
+       "steps": 300000
+      },
+      "note": "For a 1,000-word sentence and a large-scale Transformer model."
+     }
+    }
+   },
+   "grounding": [
+    {
+     "element_id": "e1",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       19,
+       109,
+       152,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e2",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       470,
+       109,
+       523,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e3",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       523,
+       109,
+       584,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e4",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       584,
+       109,
+       645,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e5",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       19,
+       496,
+       645,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e6",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       584,
+       496,
+       645,
+       513
+      ]
+     ],
+     "words": [],
+     "reason": null
+    }
+   ],
+   "source": {
+    "source_id": "8634bd4587293b2ae7566efef5429dd23624ff19598f36b8e45ec63a7443425e",
+    "origin": "ocr",
+    "text": "Table 3: Variations on the Transformer architecture. Unlisted values are identical to those of the base model. All metrics are on the English-to-German translation development set, newstest2013. Listed perplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to per-word perplexities. train PPL BLEU params dff h dk drop steps (dev) (dev) x 106 base 6 512 2048 8 64 64 0.1 0.1 100K 4.92 25.8 65 1 512 512 5.29 24.9 4 128 128 5.00 25.5 16 32 32 4.91 25.8 32 16 16 5.01 25.4 16 5.16 25.1 58 (B) 32 5.01 25.4 60 2 6.11 23.7 36 4 5.19 25.3 50 8 4.88 25.5 80 256 32 32 5.75 24.5 28 1024 128 128 4.66 26.0 168 1024 5.12 25.4 53 4096 4.75 26.2 90 0.0 5.77 24.6 0.2 4.95 25.5 (D) 0.0 4.67 25.3 0.2 5.47 25.7 (E) positional embedding instead of sinusoids 4.92 25.7 bi 6 1024 4096 16 0.3 300K 4.33 26.4 213",
+    "regions": [
+     {
+      "id": "r1",
+      "kind": "figure",
+      "box": [
+       0,
+       0,
+       670,
+       525
+      ],
+      "supported": true,
+      "text": "Table 3: Variations on the Transformer architecture. Unlisted values are identical to those of the base model. All metrics are on the English-to-German translation development set, newstest2013. Listed perplexities are per-wordpiece, according to our byte-pair encoding, and should not be compared to per-word perplexities. train PPL BLEU params dff h dk drop steps (dev) (dev) x 106 base 6 512 2048 8 64 64 0.1 0.1 100K 4.92 25.8 65 1 512 512 5.29 24.9 4 128 128 5.00 25.5 16 32 32 4.91 25.8 32 16 16 5.01 25.4 16 5.16 25.1 58 (B) 32 5.01 25.4 60 2 6.11 23.7 36 4 5.19 25.3 50 8 4.88 25.5 80 256 32 32 5.75 24.5 28 1024 128 128 4.66 26.0 168 1024 5.12 25.4 53 4096 4.75 26.2 90 0.0 5.77 24.6 0.2 4.95 25.5 (D) 0.0 4.67 25.3 0.2 5.47 25.7 (E) positional embedding instead of sinusoids 4.92 25.7 bi 6 1024 4096 16 0.3 300K 4.33 26.4 213",
+      "latex": null,
+      "cells": null,
+      "lines": null,
+      "language": null
+     }
+    ],
+    "screen_rect": [
+     0,
+     0,
+     670,
+     525
+    ],
+    "document_id": "1ce6afdc09cc3a53",
+    "question": null
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e1",
+   "url": "clips/clip0.wav",
+   "duration_ms": 5866,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 381,
+     "start": 5,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 622,
+     "start": 9,
+     "end": 15,
+     "words": []
+    },
+    {
+     "ms": 1044,
+     "start": 16,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1285,
+     "start": 20,
+     "end": 32,
+     "words": []
+    },
+    {
+     "ms": 2068,
+     "start": 33,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2611,
+     "start": 42,
+     "end": 45,
+     "words": []
+    },
+    {
+     "ms": 2852,
+     "start": 46,
+     "end": 51,
+     "words": []
+    },
+    {
+     "ms": 3214,
+     "start": 52,
+     "end": 62,
+     "words": []
+    },
+    {
+     "ms": 3877,
+     "start": 63,
+     "end": 67,
+     "words": []
+    },
+    {
+     "ms": 4178,
+     "start": 68,
+     "end": 73,
+     "words": []
+    },
+    {
+     "ms": 4540,
+     "start": 74,
+     "end": 80,
+     "words": []
+    },
+    {
+     "ms": 4961,
+     "start": 81,
+     "end": 83,
+     "words": []
+    },
+    {
+     "ms": 5142,
+     "start": 84,
+     "end": 95,
+     "words": []
+    }
+   ],
+   "text": "Each row tweaks the Transformer, changing key model parameters like size, depth, or embeddings."
+  },
+  {
+   "event": "script",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "language": "en",
+   "segments": [
+    {
+     "element_id": "e1",
+     "read": "",
+     "read_language": null,
+     "say": "Each row tweaks the Transformer, changing key model parameters like size, depth, or embeddings.",
+     "note": "Design changes",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e1"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e2",
+     "read": "",
+     "read_language": null,
+     "say": "Perplexity on the validation set measures how well the model predicts the next word—lower is better.",
+     "note": "PPL↓ means better model",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e2"
+      ],
+      "label": "lower = better"
+     }
+    },
+    {
+     "element_id": "e3",
+     "read": "",
+     "read_language": null,
+     "say": "BLEU score tells us translation quality—higher is better, as it matches more correct words.",
+     "note": "BLEU↑ is better",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e3"
+      ],
+      "label": "higher = better"
+     }
+    },
+    {
+     "element_id": "e4",
+     "read": "",
+     "read_language": null,
+     "say": "The 'params' column counts how many trainable weights each model has—bigger numbers mean much more compute needed.",
+     "note": "Params = model size",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e4"
+      ],
+      "label": "bigger = more compute"
+     }
+    },
+    {
+     "element_id": "e5",
+     "read": "",
+     "read_language": null,
+     "say": "The largest 'big' model achieves the best results on both BLEU and perplexity, standing out in bold.",
+     "note": "Best accuracy",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e5"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e6",
+     "read": "",
+     "read_language": null,
+     "say": "But this comes at a cost: the 'big' model uses over three times more parameters than the base.",
+     "note": "Much larger cost",
+     "words": [],
+     "motion": {
+      "action": "compare",
+      "targets": [
+       "e5",
+       "e6"
+      ],
+      "label": "size trade-off"
+     }
+    }
+   ],
+   "lesson": {
+    "hook": "This table sums up different ways researchers changed the Transformer model to see how performance and complexity are affected. Let's find out which changes helped translation the most and what trade-offs showed up.",
+    "analogy": "This is like using a bigger, more precise engine that consumes a lot more fuel."
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e2",
+   "url": "clips/clip1.wav",
+   "duration_ms": 6101,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 735,
+     "start": 11,
+     "end": 13,
+     "words": []
+    },
+    {
+     "ms": 914,
+     "start": 14,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1153,
+     "start": 18,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1808,
+     "start": 29,
+     "end": 32,
+     "words": []
+    },
+    {
+     "ms": 2047,
+     "start": 33,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2583,
+     "start": 42,
+     "end": 45,
+     "words": []
+    },
+    {
+     "ms": 2822,
+     "start": 46,
+     "end": 50,
+     "words": []
+    },
+    {
+     "ms": 3120,
+     "start": 51,
+     "end": 54,
+     "words": []
+    },
+    {
+     "ms": 3358,
+     "start": 55,
+     "end": 60,
+     "words": []
+    },
+    {
+     "ms": 3716,
+     "start": 61,
+     "end": 69,
+     "words": []
+    },
+    {
+     "ms": 4252,
+     "start": 70,
+     "end": 73,
+     "words": []
+    },
+    {
+     "ms": 4491,
+     "start": 74,
+     "end": 78,
+     "words": []
+    },
+    {
+     "ms": 4789,
+     "start": 79,
+     "end": 89,
+     "words": []
+    },
+    {
+     "ms": 5445,
+     "start": 90,
+     "end": 92,
+     "words": []
+    },
+    {
+     "ms": 5624,
+     "start": 93,
+     "end": 100,
+     "words": []
+    }
+   ],
+   "text": "Perplexity on the validation set measures how well the model predicts the next word—lower is better."
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e3",
+   "url": "clips/clip2.wav",
+   "duration_ms": 5546,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 377,
+     "start": 5,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 733,
+     "start": 11,
+     "end": 16,
+     "words": []
+    },
+    {
+     "ms": 1090,
+     "start": 17,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1268,
+     "start": 20,
+     "end": 31,
+     "words": []
+    },
+    {
+     "ms": 1981,
+     "start": 32,
+     "end": 46,
+     "words": []
+    },
+    {
+     "ms": 2872,
+     "start": 47,
+     "end": 49,
+     "words": []
+    },
+    {
+     "ms": 3050,
+     "start": 50,
+     "end": 57,
+     "words": []
+    },
+    {
+     "ms": 3525,
+     "start": 58,
+     "end": 60,
+     "words": []
+    },
+    {
+     "ms": 3704,
+     "start": 61,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3882,
+     "start": 64,
+     "end": 71,
+     "words": []
+    },
+    {
+     "ms": 4357,
+     "start": 72,
+     "end": 76,
+     "words": []
+    },
+    {
+     "ms": 4654,
+     "start": 77,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 5130,
+     "start": 85,
+     "end": 91,
+     "words": []
+    }
+   ],
+   "text": "BLEU score tells us translation quality—higher is better, as it matches more correct words."
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e4",
+   "url": "clips/clip3.wav",
+   "duration_ms": 6528,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 3,
+     "words": []
+    },
+    {
+     "ms": 304,
+     "start": 4,
+     "end": 12,
+     "words": []
+    },
+    {
+     "ms": 808,
+     "start": 13,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1201,
+     "start": 20,
+     "end": 26,
+     "words": []
+    },
+    {
+     "ms": 1593,
+     "start": 27,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 1818,
+     "start": 31,
+     "end": 35,
+     "words": []
+    },
+    {
+     "ms": 2098,
+     "start": 36,
+     "end": 45,
+     "words": []
+    },
+    {
+     "ms": 2659,
+     "start": 46,
+     "end": 53,
+     "words": []
+    },
+    {
+     "ms": 3107,
+     "start": 54,
+     "end": 58,
+     "words": []
+    },
+    {
+     "ms": 3388,
+     "start": 59,
+     "end": 64,
+     "words": []
+    },
+    {
+     "ms": 3724,
+     "start": 65,
+     "end": 75,
+     "words": []
+    },
+    {
+     "ms": 4341,
+     "start": 76,
+     "end": 83,
+     "words": []
+    },
+    {
+     "ms": 4789,
+     "start": 84,
+     "end": 88,
+     "words": []
+    },
+    {
+     "ms": 5070,
+     "start": 89,
+     "end": 93,
+     "words": []
+    },
+    {
+     "ms": 5350,
+     "start": 94,
+     "end": 98,
+     "words": []
+    },
+    {
+     "ms": 5630,
+     "start": 99,
+     "end": 106,
+     "words": []
+    },
+    {
+     "ms": 6079,
+     "start": 107,
+     "end": 114,
+     "words": []
+    }
+   ],
+   "text": "The 'params' column counts how many trainable weights each model has—bigger numbers mean much more compute needed."
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e5",
+   "url": "clips/clip4.wav",
+   "duration_ms": 5866,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 3,
+     "words": []
+    },
+    {
+     "ms": 309,
+     "start": 4,
+     "end": 11,
+     "words": []
+    },
+    {
+     "ms": 767,
+     "start": 12,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1111,
+     "start": 18,
+     "end": 23,
+     "words": []
+    },
+    {
+     "ms": 1454,
+     "start": 24,
+     "end": 32,
+     "words": []
+    },
+    {
+     "ms": 1970,
+     "start": 33,
+     "end": 36,
+     "words": []
+    },
+    {
+     "ms": 2199,
+     "start": 37,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2486,
+     "start": 42,
+     "end": 49,
+     "words": []
+    },
+    {
+     "ms": 2944,
+     "start": 50,
+     "end": 52,
+     "words": []
+    },
+    {
+     "ms": 3116,
+     "start": 53,
+     "end": 57,
+     "words": []
+    },
+    {
+     "ms": 3402,
+     "start": 58,
+     "end": 62,
+     "words": []
+    },
+    {
+     "ms": 3689,
+     "start": 63,
+     "end": 66,
+     "words": []
+    },
+    {
+     "ms": 3918,
+     "start": 67,
+     "end": 78,
+     "words": []
+    },
+    {
+     "ms": 4605,
+     "start": 79,
+     "end": 87,
+     "words": []
+    },
+    {
+     "ms": 5121,
+     "start": 88,
+     "end": 91,
+     "words": []
+    },
+    {
+     "ms": 5350,
+     "start": 92,
+     "end": 94,
+     "words": []
+    },
+    {
+     "ms": 5522,
+     "start": 95,
+     "end": 100,
+     "words": []
+    }
+   ],
+   "text": "The largest 'big' model achieves the best results on both BLEU and perplexity, standing out in bold."
+  },
+  {
+   "event": "audio",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "element_id": "e6",
+   "url": "clips/clip5.wav",
+   "duration_ms": 5397,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 3,
+     "words": []
+    },
+    {
+     "ms": 303,
+     "start": 4,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 583,
+     "start": 9,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 919,
+     "start": 15,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1087,
+     "start": 18,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1199,
+     "start": 20,
+     "end": 25,
+     "words": []
+    },
+    {
+     "ms": 1535,
+     "start": 26,
+     "end": 29,
+     "words": []
+    },
+    {
+     "ms": 1759,
+     "start": 30,
+     "end": 35,
+     "words": []
+    },
+    {
+     "ms": 2094,
+     "start": 36,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2430,
+     "start": 42,
+     "end": 46,
+     "words": []
+    },
+    {
+     "ms": 2710,
+     "start": 47,
+     "end": 51,
+     "words": []
+    },
+    {
+     "ms": 2990,
+     "start": 52,
+     "end": 57,
+     "words": []
+    },
+    {
+     "ms": 3326,
+     "start": 58,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3661,
+     "start": 64,
+     "end": 68,
+     "words": []
+    },
+    {
+     "ms": 3941,
+     "start": 69,
+     "end": 79,
+     "words": []
+    },
+    {
+     "ms": 4557,
+     "start": 80,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 4837,
+     "start": 85,
+     "end": 88,
+     "words": []
+    },
+    {
+     "ms": 5061,
+     "start": 89,
+     "end": 94,
+     "words": []
+    }
+   ],
+   "text": "But this comes at a cost: the 'big' model uses over three times more parameters than the base."
+  },
+  {
+   "event": "done",
+   "request_id": "4ed58016c6d84716ba31f6c2d8be5daf",
+   "total_ms": 29912,
+   "total_cost_cny": 0.19571,
+   "timings": {
+    "routed_ms": 294,
+    "hook_ms": 4306,
+    "first_partial_ms": 4066,
+    "spec_final_ms": 15567,
+    "first_script_ms": 16482,
+    "first_audio_ms": 18722,
+    "done_ms": 29912
+   }
+  }
+ ]
+}

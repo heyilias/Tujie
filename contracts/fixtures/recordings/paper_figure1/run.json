@@ -1,0 +1,1377 @@
+{
+ "width": 400,
+ "height": 575,
+ "events": [
+  {
+   "event": "routed",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "protocol_version": 1,
+   "visual_type": "figure",
+   "language": "en"
+  },
+  {
+   "event": "spec_final",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "spec": {
+    "version": 1,
+    "type": "figure",
+    "language": "en",
+    "title": "Transformer model architecture",
+    "summary": "The Transformer routes input embeddings through encoder and decoder stacks using multi-head attention and feedforward layers, to predict output probabilities.",
+    "elements": [
+     {
+      "id": "e1",
+      "label": "Input Embedding + Positional Encoding",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        95,
+        439,
+        180,
+        474
+       ]
+      }
+     },
+     {
+      "id": "e2",
+      "label": "Encoder stack (Nx)",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        64,
+        213,
+        190,
+        395
+       ]
+      }
+     },
+     {
+      "id": "e3",
+      "label": "Decoder stack (Nx)",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        210,
+        128,
+        334,
+        395
+       ]
+      }
+     },
+     {
+      "id": "e4",
+      "label": "Multi-Head Attention + Add & Norm",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        220,
+        229,
+        305,
+        264
+       ]
+      }
+     },
+     {
+      "id": "e5",
+      "label": "Masked Multi-Head Attention",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        220,
+        314,
+        305,
+        362
+       ]
+      }
+     },
+     {
+      "id": "e6",
+      "label": "Feed Forward + Add & Norm",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        95,
+        242,
+        180,
+        277
+       ]
+      }
+     },
+     {
+      "id": "e7",
+      "label": "Output probabilities (Softmax)",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "box": [
+        220,
+        68,
+        305,
+        85
+       ]
+      }
+     }
+    ],
+    "glossary": [
+     {
+      "en": "multi-head attention",
+      "zh": "多头注意力"
+     },
+     {
+      "en": "positional encoding",
+      "zh": "位置编码"
+     },
+     {
+      "en": "feed forward",
+      "zh": "前馈网络"
+     }
+    ],
+    "body": {
+     "region": "r1",
+     "figure_kind": "diagram",
+     "callouts": [
+      {
+       "element_id": "e1",
+       "role": "label"
+      },
+      {
+       "element_id": "e2",
+       "role": "region"
+      },
+      {
+       "element_id": "e3",
+       "role": "region"
+      },
+      {
+       "element_id": "e4",
+       "role": "other"
+      },
+      {
+       "element_id": "e5",
+       "role": "other"
+      },
+      {
+       "element_id": "e6",
+       "role": "other"
+      },
+      {
+       "element_id": "e7",
+       "role": "label"
+      }
+     ],
+     "takeaway": "e7"
+    }
+   },
+   "grounding": [
+    {
+     "element_id": "e1",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       95,
+       439,
+       180,
+       474
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e2",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       64,
+       213,
+       190,
+       395
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e3",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       210,
+       128,
+       334,
+       395
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e4",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       220,
+       229,
+       305,
+       264
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e5",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       220,
+       314,
+       305,
+       362
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e6",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       95,
+       242,
+       180,
+       277
+      ]
+     ],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e7",
+     "ok": true,
+     "char_range": null,
+     "boxes": [
+      [
+       220,
+       68,
+       305,
+       85
+      ]
+     ],
+     "words": [],
+     "reason": null
+    }
+   ],
+   "source": {
+    "source_id": "cb937e4726984bb6db98406d9672da7a6f28726c0479d7e8969b921aa80b2e0f",
+    "origin": "ocr",
+    "text": "Output Probabilities Softmax Linear Add & Norm Feed Forward Add & Norm Add & Norm Multi-Head Feed Attention Forward Nx Add 8 Norm Nx Add & Norm Masked Multi-Head Multi-Head Attention Attention Positional Positional Encoding Encoding Input Output Embedding Embedding Inputs Outputs (shifted right) Figure 1: The Transformer - model architecture.",
+    "regions": [
+     {
+      "id": "r1",
+      "kind": "figure",
+      "box": [
+       0,
+       0,
+       400,
+       575
+      ],
+      "supported": true,
+      "text": "Output Probabilities Softmax Linear Add & Norm Feed Forward Add & Norm Add & Norm Multi-Head Feed Attention Forward Nx Add 8 Norm Nx Add & Norm Masked Multi-Head Multi-Head Attention Attention Positional Positional Encoding Encoding Input Output Embedding Embedding Inputs Outputs (shifted right) Figure 1: The Transformer - model architecture.",
+      "latex": null,
+      "cells": null,
+      "lines": null,
+      "language": null
+     }
+    ],
+    "screen_rect": [
+     0,
+     0,
+     400,
+     575
+    ],
+    "document_id": "198d0f11b92484c7",
+    "question": null
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e1",
+   "url": "clips/clip0.wav",
+   "duration_ms": 7232,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 6,
+     "words": []
+    },
+    {
+     "ms": 477,
+     "start": 7,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 704,
+     "start": 11,
+     "end": 16,
+     "words": []
+    },
+    {
+     "ms": 1044,
+     "start": 17,
+     "end": 26,
+     "words": []
+    },
+    {
+     "ms": 1612,
+     "start": 27,
+     "end": 31,
+     "words": []
+    },
+    {
+     "ms": 1896,
+     "start": 32,
+     "end": 39,
+     "words": []
+    },
+    {
+     "ms": 2350,
+     "start": 40,
+     "end": 44,
+     "words": []
+    },
+    {
+     "ms": 2634,
+     "start": 45,
+     "end": 55,
+     "words": []
+    },
+    {
+     "ms": 3258,
+     "start": 56,
+     "end": 65,
+     "words": []
+    },
+    {
+     "ms": 3826,
+     "start": 66,
+     "end": 71,
+     "words": []
+    },
+    {
+     "ms": 4166,
+     "start": 72,
+     "end": 77,
+     "words": []
+    },
+    {
+     "ms": 4507,
+     "start": 78,
+     "end": 81,
+     "words": []
+    },
+    {
+     "ms": 4734,
+     "start": 82,
+     "end": 87,
+     "words": []
+    },
+    {
+     "ms": 5075,
+     "start": 88,
+     "end": 92,
+     "words": []
+    },
+    {
+     "ms": 5358,
+     "start": 93,
+     "end": 99,
+     "words": []
+    },
+    {
+     "ms": 5756,
+     "start": 100,
+     "end": 108,
+     "words": []
+    },
+    {
+     "ms": 6267,
+     "start": 109,
+     "end": 111,
+     "words": []
+    },
+    {
+     "ms": 6437,
+     "start": 112,
+     "end": 115,
+     "words": []
+    },
+    {
+     "ms": 6664,
+     "start": 116,
+     "end": 125,
+     "words": []
+    }
+   ],
+   "text": "Inputs are first converted into vectors with positional encoding, which tells the model each word’s position in the sequence."
+  },
+  {
+   "event": "script",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "language": "en",
+   "segments": [
+    {
+     "element_id": "e1",
+     "read": "",
+     "read_language": null,
+     "say": "Inputs are first converted into vectors with positional encoding, which tells the model each word’s position in the sequence.",
+     "note": "Input + position",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e1"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e2",
+     "read": "",
+     "read_language": null,
+     "say": "These vectors travel through the encoder stack—several layers where multi-head attention lets each word attend to others, followed by feedforward networks.",
+     "note": "Encode, attend, pass on",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e2"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e3",
+     "read": "",
+     "read_language": null,
+     "say": "At the same time, the decoder stack takes previous outputs and, with similar layers, generates the next word, using information from both the previous outputs and the encoder.",
+     "note": "Decode, combine info",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e3"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e4",
+     "read": "",
+     "read_language": null,
+     "say": "Multi-head attention allows the model to consider multiple relationships between words at once, like consulting several perspectives.",
+     "note": "Look many ways",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e4"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e5",
+     "read": "",
+     "read_language": null,
+     "say": "Masked attention in the decoder ensures it only looks at earlier words when predicting the next token, preventing cheating with future words.",
+     "note": "Block future info",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e5"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e6",
+     "read": "",
+     "read_language": null,
+     "say": "Feed forward networks after attention further process each word separately, refining and transforming the representations.",
+     "note": "Refine each word",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e6"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e7",
+     "read": "",
+     "read_language": null,
+     "say": "Finally, the decoder’s outputs go through a Linear layer and Softmax, producing output probabilities for the next word in the sequence.",
+     "note": "Softmax = prediction",
+     "words": [],
+     "motion": {
+      "action": "focus",
+      "targets": [
+       "e7"
+      ],
+      "label": null
+     }
+    }
+   ],
+   "lesson": {
+    "hook": "This is a visual diagram of the Transformer model, showing how information moves through its main parts. Let's walk through each block to see how they connect and what each one does.",
+    "analogy": "Like relaying information through expert teams, each layer analyzes and refines the input before passing it onward."
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e2",
+   "url": "clips/clip1.wav",
+   "duration_ms": 9514,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 5,
+     "words": []
+    },
+    {
+     "ms": 442,
+     "start": 6,
+     "end": 13,
+     "words": []
+    },
+    {
+     "ms": 926,
+     "start": 14,
+     "end": 20,
+     "words": []
+    },
+    {
+     "ms": 1349,
+     "start": 21,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1833,
+     "start": 29,
+     "end": 32,
+     "words": []
+    },
+    {
+     "ms": 2075,
+     "start": 33,
+     "end": 40,
+     "words": []
+    },
+    {
+     "ms": 2559,
+     "start": 41,
+     "end": 54,
+     "words": []
+    },
+    {
+     "ms": 3406,
+     "start": 55,
+     "end": 61,
+     "words": []
+    },
+    {
+     "ms": 3829,
+     "start": 62,
+     "end": 67,
+     "words": []
+    },
+    {
+     "ms": 4192,
+     "start": 68,
+     "end": 78,
+     "words": []
+    },
+    {
+     "ms": 4857,
+     "start": 79,
+     "end": 88,
+     "words": []
+    },
+    {
+     "ms": 5462,
+     "start": 89,
+     "end": 93,
+     "words": []
+    },
+    {
+     "ms": 5764,
+     "start": 94,
+     "end": 98,
+     "words": []
+    },
+    {
+     "ms": 6066,
+     "start": 99,
+     "end": 103,
+     "words": []
+    },
+    {
+     "ms": 6369,
+     "start": 104,
+     "end": 110,
+     "words": []
+    },
+    {
+     "ms": 6792,
+     "start": 111,
+     "end": 113,
+     "words": []
+    },
+    {
+     "ms": 6974,
+     "start": 114,
+     "end": 121,
+     "words": []
+    },
+    {
+     "ms": 7457,
+     "start": 122,
+     "end": 130,
+     "words": []
+    },
+    {
+     "ms": 8002,
+     "start": 131,
+     "end": 133,
+     "words": []
+    },
+    {
+     "ms": 8183,
+     "start": 134,
+     "end": 145,
+     "words": []
+    },
+    {
+     "ms": 8909,
+     "start": 146,
+     "end": 155,
+     "words": []
+    }
+   ],
+   "text": "These vectors travel through the encoder stack—several layers where multi-head attention lets each word attend to others, followed by feedforward networks."
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e3",
+   "url": "clips/clip2.wav",
+   "duration_ms": 10752,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 2,
+     "words": []
+    },
+    {
+     "ms": 261,
+     "start": 3,
+     "end": 6,
+     "words": []
+    },
+    {
+     "ms": 504,
+     "start": 7,
+     "end": 11,
+     "words": []
+    },
+    {
+     "ms": 807,
+     "start": 12,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1171,
+     "start": 18,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 1414,
+     "start": 22,
+     "end": 29,
+     "words": []
+    },
+    {
+     "ms": 1899,
+     "start": 30,
+     "end": 35,
+     "words": []
+    },
+    {
+     "ms": 2262,
+     "start": 36,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2626,
+     "start": 42,
+     "end": 50,
+     "words": []
+    },
+    {
+     "ms": 3172,
+     "start": 51,
+     "end": 58,
+     "words": []
+    },
+    {
+     "ms": 3657,
+     "start": 59,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3960,
+     "start": 64,
+     "end": 68,
+     "words": []
+    },
+    {
+     "ms": 4263,
+     "start": 69,
+     "end": 76,
+     "words": []
+    },
+    {
+     "ms": 4749,
+     "start": 77,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 5234,
+     "start": 85,
+     "end": 94,
+     "words": []
+    },
+    {
+     "ms": 5840,
+     "start": 95,
+     "end": 98,
+     "words": []
+    },
+    {
+     "ms": 6083,
+     "start": 99,
+     "end": 103,
+     "words": []
+    },
+    {
+     "ms": 6386,
+     "start": 104,
+     "end": 109,
+     "words": []
+    },
+    {
+     "ms": 6750,
+     "start": 110,
+     "end": 115,
+     "words": []
+    },
+    {
+     "ms": 7113,
+     "start": 116,
+     "end": 127,
+     "words": []
+    },
+    {
+     "ms": 7841,
+     "start": 128,
+     "end": 132,
+     "words": []
+    },
+    {
+     "ms": 8144,
+     "start": 133,
+     "end": 137,
+     "words": []
+    },
+    {
+     "ms": 8447,
+     "start": 138,
+     "end": 141,
+     "words": []
+    },
+    {
+     "ms": 8690,
+     "start": 142,
+     "end": 150,
+     "words": []
+    },
+    {
+     "ms": 9236,
+     "start": 151,
+     "end": 158,
+     "words": []
+    },
+    {
+     "ms": 9721,
+     "start": 159,
+     "end": 162,
+     "words": []
+    },
+    {
+     "ms": 9963,
+     "start": 163,
+     "end": 166,
+     "words": []
+    },
+    {
+     "ms": 10206,
+     "start": 167,
+     "end": 175,
+     "words": []
+    }
+   ],
+   "text": "At the same time, the decoder stack takes previous outputs and, with similar layers, generates the next word, using information from both the previous outputs and the encoder."
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e4",
+   "url": "clips/clip3.wav",
+   "duration_ms": 8277,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 752,
+     "start": 11,
+     "end": 20,
+     "words": []
+    },
+    {
+     "ms": 1364,
+     "start": 21,
+     "end": 27,
+     "words": []
+    },
+    {
+     "ms": 1792,
+     "start": 28,
+     "end": 31,
+     "words": []
+    },
+    {
+     "ms": 2037,
+     "start": 32,
+     "end": 37,
+     "words": []
+    },
+    {
+     "ms": 2404,
+     "start": 38,
+     "end": 40,
+     "words": []
+    },
+    {
+     "ms": 2588,
+     "start": 41,
+     "end": 49,
+     "words": []
+    },
+    {
+     "ms": 3138,
+     "start": 50,
+     "end": 58,
+     "words": []
+    },
+    {
+     "ms": 3689,
+     "start": 59,
+     "end": 72,
+     "words": []
+    },
+    {
+     "ms": 4545,
+     "start": 73,
+     "end": 80,
+     "words": []
+    },
+    {
+     "ms": 5034,
+     "start": 81,
+     "end": 86,
+     "words": []
+    },
+    {
+     "ms": 5401,
+     "start": 87,
+     "end": 89,
+     "words": []
+    },
+    {
+     "ms": 5585,
+     "start": 90,
+     "end": 95,
+     "words": []
+    },
+    {
+     "ms": 5952,
+     "start": 96,
+     "end": 100,
+     "words": []
+    },
+    {
+     "ms": 6258,
+     "start": 101,
+     "end": 111,
+     "words": []
+    },
+    {
+     "ms": 6931,
+     "start": 112,
+     "end": 119,
+     "words": []
+    },
+    {
+     "ms": 7420,
+     "start": 120,
+     "end": 133,
+     "words": []
+    }
+   ],
+   "text": "Multi-head attention allows the model to consider multiple relationships between words at once, like consulting several perspectives."
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e5",
+   "url": "clips/clip4.wav",
+   "duration_ms": 8106,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 6,
+     "words": []
+    },
+    {
+     "ms": 475,
+     "start": 7,
+     "end": 16,
+     "words": []
+    },
+    {
+     "ms": 1040,
+     "start": 17,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1210,
+     "start": 20,
+     "end": 23,
+     "words": []
+    },
+    {
+     "ms": 1436,
+     "start": 24,
+     "end": 31,
+     "words": []
+    },
+    {
+     "ms": 1888,
+     "start": 32,
+     "end": 39,
+     "words": []
+    },
+    {
+     "ms": 2340,
+     "start": 40,
+     "end": 42,
+     "words": []
+    },
+    {
+     "ms": 2510,
+     "start": 43,
+     "end": 47,
+     "words": []
+    },
+    {
+     "ms": 2793,
+     "start": 48,
+     "end": 53,
+     "words": []
+    },
+    {
+     "ms": 3132,
+     "start": 54,
+     "end": 56,
+     "words": []
+    },
+    {
+     "ms": 3301,
+     "start": 57,
+     "end": 64,
+     "words": []
+    },
+    {
+     "ms": 3753,
+     "start": 65,
+     "end": 70,
+     "words": []
+    },
+    {
+     "ms": 4093,
+     "start": 71,
+     "end": 75,
+     "words": []
+    },
+    {
+     "ms": 4375,
+     "start": 76,
+     "end": 86,
+     "words": []
+    },
+    {
+     "ms": 4997,
+     "start": 87,
+     "end": 90,
+     "words": []
+    },
+    {
+     "ms": 5223,
+     "start": 91,
+     "end": 95,
+     "words": []
+    },
+    {
+     "ms": 5506,
+     "start": 96,
+     "end": 102,
+     "words": []
+    },
+    {
+     "ms": 5901,
+     "start": 103,
+     "end": 113,
+     "words": []
+    },
+    {
+     "ms": 6523,
+     "start": 114,
+     "end": 122,
+     "words": []
+    },
+    {
+     "ms": 7032,
+     "start": 123,
+     "end": 127,
+     "words": []
+    },
+    {
+     "ms": 7314,
+     "start": 128,
+     "end": 134,
+     "words": []
+    },
+    {
+     "ms": 7710,
+     "start": 135,
+     "end": 141,
+     "words": []
+    }
+   ],
+   "text": "Masked attention in the decoder ensures it only looks at earlier words when predicting the next token, preventing cheating with future words."
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e6",
+   "url": "clips/clip5.wav",
+   "duration_ms": 7509,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 381,
+     "start": 5,
+     "end": 12,
+     "words": []
+    },
+    {
+     "ms": 865,
+     "start": 13,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 1408,
+     "start": 22,
+     "end": 27,
+     "words": []
+    },
+    {
+     "ms": 1771,
+     "start": 28,
+     "end": 37,
+     "words": []
+    },
+    {
+     "ms": 2375,
+     "start": 38,
+     "end": 45,
+     "words": []
+    },
+    {
+     "ms": 2858,
+     "start": 46,
+     "end": 53,
+     "words": []
+    },
+    {
+     "ms": 3341,
+     "start": 54,
+     "end": 58,
+     "words": []
+    },
+    {
+     "ms": 3643,
+     "start": 59,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3945,
+     "start": 64,
+     "end": 75,
+     "words": []
+    },
+    {
+     "ms": 4670,
+     "start": 76,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 5213,
+     "start": 85,
+     "end": 88,
+     "words": []
+    },
+    {
+     "ms": 5455,
+     "start": 89,
+     "end": 101,
+     "words": []
+    },
+    {
+     "ms": 6240,
+     "start": 102,
+     "end": 105,
+     "words": []
+    },
+    {
+     "ms": 6482,
+     "start": 106,
+     "end": 122,
+     "words": []
+    }
+   ],
+   "text": "Feed forward networks after attention further process each word separately, refining and transforming the representations."
+  },
+  {
+   "event": "audio",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "element_id": "e7",
+   "url": "clips/clip6.wav",
+   "duration_ms": 7722,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 585,
+     "start": 9,
+     "end": 12,
+     "words": []
+    },
+    {
+     "ms": 810,
+     "start": 13,
+     "end": 22,
+     "words": []
+    },
+    {
+     "ms": 1372,
+     "start": 23,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 1821,
+     "start": 31,
+     "end": 33,
+     "words": []
+    },
+    {
+     "ms": 1990,
+     "start": 34,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2440,
+     "start": 42,
+     "end": 43,
+     "words": []
+    },
+    {
+     "ms": 2552,
+     "start": 44,
+     "end": 50,
+     "words": []
+    },
+    {
+     "ms": 2945,
+     "start": 51,
+     "end": 56,
+     "words": []
+    },
+    {
+     "ms": 3282,
+     "start": 57,
+     "end": 60,
+     "words": []
+    },
+    {
+     "ms": 3507,
+     "start": 61,
+     "end": 69,
+     "words": []
+    },
+    {
+     "ms": 4013,
+     "start": 70,
+     "end": 79,
+     "words": []
+    },
+    {
+     "ms": 4575,
+     "start": 80,
+     "end": 86,
+     "words": []
+    },
+    {
+     "ms": 4968,
+     "start": 87,
+     "end": 100,
+     "words": []
+    },
+    {
+     "ms": 5755,
+     "start": 101,
+     "end": 104,
+     "words": []
+    },
+    {
+     "ms": 5980,
+     "start": 105,
+     "end": 108,
+     "words": []
+    },
+    {
+     "ms": 6204,
+     "start": 109,
+     "end": 113,
+     "words": []
+    },
+    {
+     "ms": 6485,
+     "start": 114,
+     "end": 118,
+     "words": []
+    },
+    {
+     "ms": 6766,
+     "start": 119,
+     "end": 121,
+     "words": []
+    },
+    {
+     "ms": 6935,
+     "start": 122,
+     "end": 125,
+     "words": []
+    },
+    {
+     "ms": 7160,
+     "start": 126,
+     "end": 135,
+     "words": []
+    }
+   ],
+   "text": "Finally, the decoder’s outputs go through a Linear layer and Softmax, producing output probabilities for the next word in the sequence."
+  },
+  {
+   "event": "done",
+   "request_id": "d08502fa50b04c4c80b3e4ef9f6b1684",
+   "total_ms": 34307,
+   "total_cost_cny": 0.134798,
+   "timings": {
+    "routed_ms": 147,
+    "hook_ms": 3702,
+    "first_partial_ms": 5925,
+    "spec_final_ms": 9323,
+    "first_script_ms": 10318,
+    "first_audio_ms": 13073,
+    "done_ms": 34307
+   }
+  }
+ ]
+}

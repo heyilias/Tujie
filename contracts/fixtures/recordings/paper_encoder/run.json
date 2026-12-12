@@ -1,0 +1,1726 @@
+{
+ "width": 660,
+ "height": 140,
+ "events": [
+  {
+   "event": "routed",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "protocol_version": 1,
+   "visual_type": "flow",
+   "language": "en"
+  },
+  {
+   "event": "spec_final",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "spec": {
+    "version": 1,
+    "type": "flow",
+    "language": "en",
+    "title": "Transformer encoder layer flow",
+    "summary": "Each encoder layer uses self-attention and feed-forward sub-layers, each with residual connection and normalization.",
+    "elements": [
+     {
+      "id": "e1",
+      "label": "Stack N=6 identical layers",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "a stack of N = 6 identical layers"
+      }
+     },
+     {
+      "id": "e2",
+      "label": "Multi-head self-attention",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "multi-head self-attention mechanism"
+      }
+     },
+     {
+      "id": "e3",
+      "label": "Feed-forward network",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "fully connected feed-forward network"
+      }
+     },
+     {
+      "id": "e4",
+      "label": "Residual connection + LayerNorm",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "residual connection [1 11 around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x -F Sublayer(x))"
+      }
+     }
+    ],
+    "glossary": [
+     {
+      "en": "self-attention",
+      "zh": "自注意力"
+     },
+     {
+      "en": "layer normalization",
+      "zh": "层归一化"
+     },
+     {
+      "en": "residual connection",
+      "zh": "残差连接"
+     }
+    ],
+    "body": {
+     "steps": [
+      "e1",
+      "e2",
+      "e4",
+      "e3",
+      "e4"
+     ],
+     "edges": [
+      {
+       "source": "e1",
+       "target": "e2"
+      },
+      {
+       "source": "e2",
+       "target": "e4"
+      },
+      {
+       "source": "e4",
+       "target": "e3"
+      },
+      {
+       "source": "e3",
+       "target": "e4"
+      }
+     ],
+     "loops": [
+      {
+       "source": "e1",
+       "target": "e4"
+      }
+     ]
+    }
+   },
+   "grounding": [
+    {
+     "element_id": "e1",
+     "ok": true,
+     "char_range": [
+      36,
+      69
+     ],
+     "boxes": [
+      [
+       286,
+       12,
+       512,
+       27
+      ]
+     ],
+     "words": [
+      {
+       "text": "a",
+       "box": [
+        286,
+        15,
+        293,
+        24
+       ]
+      },
+      {
+       "text": "stack",
+       "box": [
+        298,
+        12,
+        332,
+        24
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        336,
+        12,
+        351,
+        24
+       ]
+      },
+      {
+       "text": "N",
+       "box": [
+        356,
+        12,
+        369,
+        24
+       ]
+      },
+      {
+       "text": "=",
+       "box": [
+        377,
+        16,
+        388,
+        22
+       ]
+      },
+      {
+       "text": "6",
+       "box": [
+        395,
+        12,
+        403,
+        24
+       ]
+      },
+      {
+       "text": "identical",
+       "box": [
+        408,
+        12,
+        464,
+        24
+       ]
+      },
+      {
+       "text": "layers.",
+       "box": [
+        470,
+        12,
+        512,
+        27
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e2",
+     "ok": true,
+     "char_range": [
+      117,
+      152
+     ],
+     "boxes": [],
+     "words": [],
+     "reason": null
+    },
+    {
+     "element_id": "e3",
+     "ok": true,
+     "char_range": [
+      195,
+      231
+     ],
+     "boxes": [
+      [
+       46,
+       46,
+       295,
+       61
+      ]
+     ],
+     "words": [
+      {
+       "text": "fully",
+       "box": [
+        46,
+        46,
+        76,
+        61
+       ]
+      },
+      {
+       "text": "connected",
+       "box": [
+        80,
+        46,
+        146,
+        58
+       ]
+      },
+      {
+       "text": "feed-forward",
+       "box": [
+        151,
+        46,
+        234,
+        58
+       ]
+      },
+      {
+       "text": "network.",
+       "box": [
+        239,
+        46,
+        295,
+        58
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e4",
+     "ok": true,
+     "char_range": [
+      245,
+      411
+     ],
+     "boxes": [
+      [
+       390,
+       46,
+       648,
+       60
+      ],
+      [
+       13,
+       64,
+       647,
+       79
+      ],
+      [
+       13,
+       80,
+       218,
+       96
+      ]
+     ],
+     "words": [
+      {
+       "text": "residual",
+       "box": [
+        390,
+        46,
+        440,
+        58
+       ]
+      },
+      {
+       "text": "connection",
+       "box": [
+        444,
+        46,
+        516,
+        58
+       ]
+      },
+      {
+       "text": "[1",
+       "box": [
+        521,
+        46,
+        532,
+        60
+       ]
+      },
+      {
+       "text": "11",
+       "box": [
+        536,
+        46,
+        546,
+        60
+       ]
+      },
+      {
+       "text": "around",
+       "box": [
+        551,
+        46,
+        596,
+        58
+       ]
+      },
+      {
+       "text": "each",
+       "box": [
+        600,
+        46,
+        629,
+        58
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        634,
+        46,
+        648,
+        58
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        13,
+        64,
+        32,
+        76
+       ]
+      },
+      {
+       "text": "two",
+       "box": [
+        38,
+        66,
+        62,
+        76
+       ]
+      },
+      {
+       "text": "sub-layers,",
+       "box": [
+        67,
+        64,
+        137,
+        79
+       ]
+      },
+      {
+       "text": "followed",
+       "box": [
+        144,
+        64,
+        200,
+        76
+       ]
+      },
+      {
+       "text": "by",
+       "box": [
+        206,
+        64,
+        222,
+        79
+       ]
+      },
+      {
+       "text": "layer",
+       "box": [
+        228,
+        64,
+        260,
+        79
+       ]
+      },
+      {
+       "text": "normalization",
+       "box": [
+        264,
+        64,
+        354,
+        76
+       ]
+      },
+      {
+       "text": "[1].",
+       "box": [
+        360,
+        64,
+        382,
+        78
+       ]
+      },
+      {
+       "text": "That",
+       "box": [
+        390,
+        64,
+        420,
+        76
+       ]
+      },
+      {
+       "text": "is,",
+       "box": [
+        426,
+        64,
+        440,
+        77
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        446,
+        64,
+        466,
+        76
+       ]
+      },
+      {
+       "text": "output",
+       "box": [
+        470,
+        66,
+        512,
+        79
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        517,
+        64,
+        532,
+        76
+       ]
+      },
+      {
+       "text": "each",
+       "box": [
+        536,
+        64,
+        566,
+        76
+       ]
+      },
+      {
+       "text": "sub-layer",
+       "box": [
+        570,
+        64,
+        632,
+        79
+       ]
+      },
+      {
+       "text": "is",
+       "box": [
+        636,
+        64,
+        647,
+        76
+       ]
+      },
+      {
+       "text": "LayerNorm(x",
+       "box": [
+        13,
+        80,
+        106,
+        96
+       ]
+      },
+      {
+       "text": "-F",
+       "box": [
+        111,
+        82,
+        122,
+        94
+       ]
+      },
+      {
+       "text": "Sublayer(x)),",
+       "box": [
+        127,
+        80,
+        218,
+        96
+       ]
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "source": {
+    "source_id": "5aad7e9e3f28a751391fe8eff161fb2dcbe7aca5efc01f058dbf5e65832969fe",
+    "origin": "ocr",
+    "text": "Encoder: The encoder is composed of a stack of N = 6 identical layers. Each layer has two sub-layers. The first is a multi-head self-attention mechanism, and the second is a simple, positionwise fully connected feed-forward network. We employ a residual connection [1 11 around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x -F Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension dmodel = 512.",
+    "regions": [
+     {
+      "id": "r1",
+      "kind": "text",
+      "box": [
+       0,
+       0,
+       660,
+       140
+      ],
+      "supported": true,
+      "text": "Encoder: The encoder is composed of a stack of N = 6 identical layers. Each layer has two sub-layers. The first is a multi-head self-attention mechanism, and the second is a simple, positionwise fully connected feed-forward network. We employ a residual connection [1 11 around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x -F Sublayer(x)), where Sublayer(x) is the function implemented by the sub-layer itself. To facilitate these residual connections, all sub-layers in the model, as well as the embedding layers, produce outputs of dimension dmodel = 512.",
+      "latex": null,
+      "cells": null,
+      "lines": null,
+      "language": null
+     }
+    ],
+    "screen_rect": [
+     0,
+     0,
+     660,
+     140
+    ],
+    "document_id": "572f4fc20e590546",
+    "question": null
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e1",
+   "url": "clips/clip0.wav",
+   "duration_ms": 2666,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 1,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 232,
+     "start": 2,
+     "end": 7,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 688,
+     "start": 8,
+     "end": 10,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 916,
+     "start": 11,
+     "end": 12,
+     "words": [
+      3
+     ]
+    },
+    {
+     "ms": 1068,
+     "start": 13,
+     "end": 14,
+     "words": [
+      4
+     ]
+    },
+    {
+     "ms": 1220,
+     "start": 15,
+     "end": 16,
+     "words": [
+      5
+     ]
+    },
+    {
+     "ms": 1373,
+     "start": 17,
+     "end": 26,
+     "words": [
+      6
+     ]
+    },
+    {
+     "ms": 2133,
+     "start": 27,
+     "end": 33,
+     "words": [
+      7
+     ]
+    }
+   ],
+   "text": "a stack of N = 6 identical layers."
+  },
+  {
+   "event": "script",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "language": "en",
+   "segments": [
+    {
+     "element_id": "e1",
+     "read": "a stack of N = 6 identical layers.",
+     "read_language": "en",
+     "say": "Every input goes through six identical processing stages in the encoder stack.",
+     "note": "6× repeat: build depth",
+     "words": [
+      {
+       "text": "a",
+       "box": [
+        286,
+        15,
+        293,
+        24
+       ]
+      },
+      {
+       "text": "stack",
+       "box": [
+        298,
+        12,
+        332,
+        24
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        336,
+        12,
+        351,
+        24
+       ]
+      },
+      {
+       "text": "N",
+       "box": [
+        356,
+        12,
+        369,
+        24
+       ]
+      },
+      {
+       "text": "=",
+       "box": [
+        377,
+        16,
+        388,
+        22
+       ]
+      },
+      {
+       "text": "6",
+       "box": [
+        395,
+        12,
+        403,
+        24
+       ]
+      },
+      {
+       "text": "identical",
+       "box": [
+        408,
+        12,
+        464,
+        24
+       ]
+      },
+      {
+       "text": "layers.",
+       "box": [
+        470,
+        12,
+        512,
+        27
+       ]
+      }
+     ],
+     "motion": {
+      "action": "show",
+      "targets": [
+       "e1"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e2",
+     "read": "multi-head self-attention mechanism",
+     "read_language": "en",
+     "say": "In each stage, self-attention lets each word gather information from all other words at once.",
+     "note": "self-attention: sees all tokens",
+     "words": [],
+     "motion": {
+      "action": "flow",
+      "targets": [
+       "e1",
+       "e2"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e4",
+     "read": "residual connection [1 11 around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x -F Sublayer(x)),",
+     "read_language": "en",
+     "say": "A shortcut connection skips the sub-layer, and layer normalization keeps the scale and distribution stable.",
+     "note": "skip + normalize",
+     "words": [
+      {
+       "text": "residual",
+       "box": [
+        390,
+        46,
+        440,
+        58
+       ]
+      },
+      {
+       "text": "connection",
+       "box": [
+        444,
+        46,
+        516,
+        58
+       ]
+      },
+      {
+       "text": "[1",
+       "box": [
+        521,
+        46,
+        532,
+        60
+       ]
+      },
+      {
+       "text": "11",
+       "box": [
+        536,
+        46,
+        546,
+        60
+       ]
+      },
+      {
+       "text": "around",
+       "box": [
+        551,
+        46,
+        596,
+        58
+       ]
+      },
+      {
+       "text": "each",
+       "box": [
+        600,
+        46,
+        629,
+        58
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        634,
+        46,
+        648,
+        58
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        13,
+        64,
+        32,
+        76
+       ]
+      },
+      {
+       "text": "two",
+       "box": [
+        38,
+        66,
+        62,
+        76
+       ]
+      },
+      {
+       "text": "sub-layers,",
+       "box": [
+        67,
+        64,
+        137,
+        79
+       ]
+      },
+      {
+       "text": "followed",
+       "box": [
+        144,
+        64,
+        200,
+        76
+       ]
+      },
+      {
+       "text": "by",
+       "box": [
+        206,
+        64,
+        222,
+        79
+       ]
+      },
+      {
+       "text": "layer",
+       "box": [
+        228,
+        64,
+        260,
+        79
+       ]
+      },
+      {
+       "text": "normalization",
+       "box": [
+        264,
+        64,
+        354,
+        76
+       ]
+      },
+      {
+       "text": "[1].",
+       "box": [
+        360,
+        64,
+        382,
+        78
+       ]
+      },
+      {
+       "text": "That",
+       "box": [
+        390,
+        64,
+        420,
+        76
+       ]
+      },
+      {
+       "text": "is,",
+       "box": [
+        426,
+        64,
+        440,
+        77
+       ]
+      },
+      {
+       "text": "the",
+       "box": [
+        446,
+        64,
+        466,
+        76
+       ]
+      },
+      {
+       "text": "output",
+       "box": [
+        470,
+        66,
+        512,
+        79
+       ]
+      },
+      {
+       "text": "of",
+       "box": [
+        517,
+        64,
+        532,
+        76
+       ]
+      },
+      {
+       "text": "each",
+       "box": [
+        536,
+        64,
+        566,
+        76
+       ]
+      },
+      {
+       "text": "sub-layer",
+       "box": [
+        570,
+        64,
+        632,
+        79
+       ]
+      },
+      {
+       "text": "is",
+       "box": [
+        636,
+        64,
+        647,
+        76
+       ]
+      },
+      {
+       "text": "LayerNorm(x",
+       "box": [
+        13,
+        80,
+        106,
+        96
+       ]
+      },
+      {
+       "text": "-F",
+       "box": [
+        111,
+        82,
+        122,
+        94
+       ]
+      },
+      {
+       "text": "Sublayer(x)),",
+       "box": [
+        127,
+        80,
+        218,
+        96
+       ]
+      }
+     ],
+     "motion": {
+      "action": "flow",
+      "targets": [
+       "e2",
+       "e4"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e3",
+     "read": "fully connected feed-forward network.",
+     "read_language": "en",
+     "say": "Then, a feed-forward network updates each token individually without any mixing.",
+     "note": "token-wise update",
+     "words": [
+      {
+       "text": "fully",
+       "box": [
+        46,
+        46,
+        76,
+        61
+       ]
+      },
+      {
+       "text": "connected",
+       "box": [
+        80,
+        46,
+        146,
+        58
+       ]
+      },
+      {
+       "text": "feed-forward",
+       "box": [
+        151,
+        46,
+        234,
+        58
+       ]
+      },
+      {
+       "text": "network.",
+       "box": [
+        239,
+        46,
+        295,
+        58
+       ]
+      }
+     ],
+     "motion": {
+      "action": "flow",
+      "targets": [
+       "e4",
+       "e3"
+      ],
+      "label": null
+     }
+    }
+   ],
+   "lesson": {
+    "hook": "This paragraph describes how each layer works in the encoder part of a model, focusing on its structure and connections. Let's break down what each sub-layer does and why the dimensions matter.",
+    "analogy": "Like reviewing a document by first gathering all comments on each section, then editing each section separately."
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e1",
+   "url": "clips/clip1.wav",
+   "duration_ms": 4885,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 5,
+     "words": []
+    },
+    {
+     "ms": 444,
+     "start": 6,
+     "end": 11,
+     "words": []
+    },
+    {
+     "ms": 809,
+     "start": 12,
+     "end": 16,
+     "words": []
+    },
+    {
+     "ms": 1113,
+     "start": 17,
+     "end": 24,
+     "words": []
+    },
+    {
+     "ms": 1600,
+     "start": 25,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1843,
+     "start": 29,
+     "end": 38,
+     "words": []
+    },
+    {
+     "ms": 2452,
+     "start": 39,
+     "end": 49,
+     "words": []
+    },
+    {
+     "ms": 3121,
+     "start": 50,
+     "end": 56,
+     "words": []
+    },
+    {
+     "ms": 3546,
+     "start": 57,
+     "end": 59,
+     "words": []
+    },
+    {
+     "ms": 3729,
+     "start": 60,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3972,
+     "start": 64,
+     "end": 71,
+     "words": []
+    },
+    {
+     "ms": 4459,
+     "start": 72,
+     "end": 78,
+     "words": []
+    }
+   ],
+   "text": "Every input goes through six identical processing stages in the encoder stack."
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e2",
+   "url": "clips/clip2.wav",
+   "duration_ms": 2197,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 726,
+     "start": 11,
+     "end": 25,
+     "words": []
+    },
+    {
+     "ms": 1608,
+     "start": 26,
+     "end": 35,
+     "words": []
+    }
+   ],
+   "text": "multi-head self-attention mechanism"
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e2",
+   "url": "clips/clip3.wav",
+   "duration_ms": 5546,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 2,
+     "words": []
+    },
+    {
+     "ms": 254,
+     "start": 3,
+     "end": 7,
+     "words": []
+    },
+    {
+     "ms": 545,
+     "start": 8,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 952,
+     "start": 15,
+     "end": 29,
+     "words": []
+    },
+    {
+     "ms": 1824,
+     "start": 30,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 2115,
+     "start": 35,
+     "end": 39,
+     "words": []
+    },
+    {
+     "ms": 2405,
+     "start": 40,
+     "end": 44,
+     "words": []
+    },
+    {
+     "ms": 2696,
+     "start": 45,
+     "end": 51,
+     "words": []
+    },
+    {
+     "ms": 3103,
+     "start": 52,
+     "end": 63,
+     "words": []
+    },
+    {
+     "ms": 3801,
+     "start": 64,
+     "end": 68,
+     "words": []
+    },
+    {
+     "ms": 4092,
+     "start": 69,
+     "end": 72,
+     "words": []
+    },
+    {
+     "ms": 4324,
+     "start": 73,
+     "end": 78,
+     "words": []
+    },
+    {
+     "ms": 4673,
+     "start": 79,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 5022,
+     "start": 85,
+     "end": 87,
+     "words": []
+    },
+    {
+     "ms": 5197,
+     "start": 88,
+     "end": 93,
+     "words": []
+    }
+   ],
+   "text": "In each stage, self-attention lets each word gather information from all other words at once."
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e4",
+   "url": "clips/clip4.wav",
+   "duration_ms": 12010,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 8,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 722,
+     "start": 9,
+     "end": 19,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 1508,
+     "start": 20,
+     "end": 22,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 1723,
+     "start": 23,
+     "end": 25,
+     "words": [
+      3
+     ]
+    },
+    {
+     "ms": 1937,
+     "start": 26,
+     "end": 32,
+     "words": [
+      4
+     ]
+    },
+    {
+     "ms": 2437,
+     "start": 33,
+     "end": 37,
+     "words": [
+      5
+     ]
+    },
+    {
+     "ms": 2794,
+     "start": 38,
+     "end": 40,
+     "words": [
+      6
+     ]
+    },
+    {
+     "ms": 3008,
+     "start": 41,
+     "end": 44,
+     "words": [
+      7
+     ]
+    },
+    {
+     "ms": 3294,
+     "start": 45,
+     "end": 48,
+     "words": [
+      8
+     ]
+    },
+    {
+     "ms": 3580,
+     "start": 49,
+     "end": 60,
+     "words": [
+      9
+     ]
+    },
+    {
+     "ms": 4437,
+     "start": 61,
+     "end": 69,
+     "words": [
+      10
+     ]
+    },
+    {
+     "ms": 5080,
+     "start": 70,
+     "end": 72,
+     "words": [
+      11
+     ]
+    },
+    {
+     "ms": 5294,
+     "start": 73,
+     "end": 78,
+     "words": [
+      12
+     ]
+    },
+    {
+     "ms": 5723,
+     "start": 79,
+     "end": 92,
+     "words": [
+      13
+     ]
+    },
+    {
+     "ms": 6723,
+     "start": 93,
+     "end": 97,
+     "words": [
+      14
+     ]
+    },
+    {
+     "ms": 7080,
+     "start": 98,
+     "end": 102,
+     "words": [
+      15
+     ]
+    },
+    {
+     "ms": 7438,
+     "start": 103,
+     "end": 106,
+     "words": [
+      16
+     ]
+    },
+    {
+     "ms": 7723,
+     "start": 107,
+     "end": 110,
+     "words": [
+      17
+     ]
+    },
+    {
+     "ms": 8009,
+     "start": 111,
+     "end": 117,
+     "words": [
+      18
+     ]
+    },
+    {
+     "ms": 8509,
+     "start": 118,
+     "end": 120,
+     "words": [
+      19
+     ]
+    },
+    {
+     "ms": 8723,
+     "start": 121,
+     "end": 125,
+     "words": [
+      20
+     ]
+    },
+    {
+     "ms": 9081,
+     "start": 126,
+     "end": 135,
+     "words": [
+      21
+     ]
+    },
+    {
+     "ms": 9795,
+     "start": 136,
+     "end": 138,
+     "words": [
+      22
+     ]
+    },
+    {
+     "ms": 10009,
+     "start": 139,
+     "end": 150,
+     "words": [
+      23
+     ]
+    },
+    {
+     "ms": 10867,
+     "start": 151,
+     "end": 153,
+     "words": [
+      24
+     ]
+    },
+    {
+     "ms": 11081,
+     "start": 154,
+     "end": 166,
+     "words": [
+      25
+     ]
+    }
+   ],
+   "text": "residual connection [1 11 around each of the two sub-layers, followed by layer normalization [1]. That is, the output of each sub-layer is LayerNorm(x -F Sublayer(x)),"
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e4",
+   "url": "clips/clip5.wav",
+   "duration_ms": 6400,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 1,
+     "words": []
+    },
+    {
+     "ms": 197,
+     "start": 2,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 723,
+     "start": 11,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 1367,
+     "start": 22,
+     "end": 27,
+     "words": []
+    },
+    {
+     "ms": 1718,
+     "start": 28,
+     "end": 31,
+     "words": []
+    },
+    {
+     "ms": 1952,
+     "start": 32,
+     "end": 42,
+     "words": []
+    },
+    {
+     "ms": 2596,
+     "start": 43,
+     "end": 46,
+     "words": []
+    },
+    {
+     "ms": 2830,
+     "start": 47,
+     "end": 52,
+     "words": []
+    },
+    {
+     "ms": 3181,
+     "start": 53,
+     "end": 66,
+     "words": []
+    },
+    {
+     "ms": 4000,
+     "start": 67,
+     "end": 72,
+     "words": []
+    },
+    {
+     "ms": 4351,
+     "start": 73,
+     "end": 76,
+     "words": []
+    },
+    {
+     "ms": 4585,
+     "start": 77,
+     "end": 82,
+     "words": []
+    },
+    {
+     "ms": 4937,
+     "start": 83,
+     "end": 86,
+     "words": []
+    },
+    {
+     "ms": 5171,
+     "start": 87,
+     "end": 99,
+     "words": []
+    },
+    {
+     "ms": 5931,
+     "start": 100,
+     "end": 107,
+     "words": []
+    }
+   ],
+   "text": "A shortcut connection skips the sub-layer, and layer normalization keeps the scale and distribution stable."
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e3",
+   "url": "clips/clip6.wav",
+   "duration_ms": 2069,
+   "part": "read",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 5,
+     "words": [
+      0
+     ]
+    },
+    {
+     "ms": 402,
+     "start": 6,
+     "end": 15,
+     "words": [
+      1
+     ]
+    },
+    {
+     "ms": 940,
+     "start": 16,
+     "end": 28,
+     "words": [
+      2
+     ]
+    },
+    {
+     "ms": 1638,
+     "start": 29,
+     "end": 36,
+     "words": [
+      3
+     ]
+    }
+   ],
+   "text": "fully connected feed-forward network."
+  },
+  {
+   "event": "audio",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "element_id": "e3",
+   "url": "clips/clip7.wav",
+   "duration_ms": 5034,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 80,
+     "start": 0,
+     "end": 5,
+     "words": []
+    },
+    {
+     "ms": 446,
+     "start": 6,
+     "end": 7,
+     "words": []
+    },
+    {
+     "ms": 569,
+     "start": 8,
+     "end": 20,
+     "words": []
+    },
+    {
+     "ms": 1364,
+     "start": 21,
+     "end": 28,
+     "words": []
+    },
+    {
+     "ms": 1853,
+     "start": 29,
+     "end": 36,
+     "words": []
+    },
+    {
+     "ms": 2342,
+     "start": 37,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 2648,
+     "start": 42,
+     "end": 47,
+     "words": []
+    },
+    {
+     "ms": 3015,
+     "start": 48,
+     "end": 60,
+     "words": []
+    },
+    {
+     "ms": 3810,
+     "start": 61,
+     "end": 68,
+     "words": []
+    },
+    {
+     "ms": 4300,
+     "start": 69,
+     "end": 72,
+     "words": []
+    },
+    {
+     "ms": 4544,
+     "start": 73,
+     "end": 80,
+     "words": []
+    }
+   ],
+   "text": "Then, a feed-forward network updates each token individually without any mixing."
+  },
+  {
+   "event": "done",
+   "request_id": "7a529b988a284ae1b2c7000f856edb7c",
+   "total_ms": 28669,
+   "total_cost_cny": 0.268934,
+   "timings": {
+    "routed_ms": 3781,
+    "hook_ms": 2858,
+    "first_partial_ms": 4906,
+    "spec_final_ms": 17108,
+    "first_script_ms": 19363,
+    "first_audio_ms": 17111,
+    "done_ms": 28669
+   }
+  }
+ ]
+}

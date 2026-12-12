@@ -1,0 +1,1054 @@
+{
+ "width": 550,
+ "height": 55,
+ "events": [
+  {
+   "event": "routed",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "protocol_version": 1,
+   "visual_type": "formula",
+   "language": "en"
+  },
+  {
+   "event": "spec_final",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "spec": {
+    "version": 1,
+    "type": "formula",
+    "language": "en",
+    "title": "Scaled Dot-Product Attention",
+    "summary": "Attention combines queries, keys, and values to focus on relevant information, using a softmax-weighted sum with scaling for stability.",
+    "elements": [
+     {
+      "id": "e1",
+      "label": "Q: Query matrix",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "Attention(Q, K, V)"
+      }
+     },
+     {
+      "id": "e2",
+      "label": "K: Key matrix",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "Attention(Q, K, V)"
+      }
+     },
+     {
+      "id": "e3",
+      "label": "V: Value matrix",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "Attention(Q, K, V)"
+      }
+     },
+     {
+      "id": "e4",
+      "label": "d_k: key dimension",
+      "term_en": null,
+      "kind": "source",
+      "anchor": null
+     },
+     {
+      "id": "e5",
+      "label": "Attention output",
+      "term_en": null,
+      "kind": "source",
+      "anchor": {
+       "quote": "Attention(Q, K, V) = softmax"
+      }
+     }
+    ],
+    "glossary": [
+     {
+      "en": "attention",
+      "zh": "注意力"
+     },
+     {
+      "en": "query",
+      "zh": "查询"
+     },
+     {
+      "en": "softmax",
+      "zh": "softmax"
+     }
+    ],
+    "body": {
+     "latex": "\\mathrm{Attention}(Q, K, V) = \\operatorname{softmax}\\left(\\frac{QK^T}{\\sqrt{d_k}}\\right)V",
+     "expression": "(exp((Q * K) / sqrt(dk)) / (exp((Q * K) / sqrt(dk)) + 1)) * V",
+     "result_element_id": "e5",
+     "variables": [
+      {
+       "symbol": "Q",
+       "element_id": "e1",
+       "min": 0,
+       "max": 10,
+       "default": 2
+      },
+      {
+       "symbol": "K",
+       "element_id": "e2",
+       "min": 0,
+       "max": 10,
+       "default": 2
+      },
+      {
+       "symbol": "V",
+       "element_id": "e3",
+       "min": 0,
+       "max": 10,
+       "default": 3
+      },
+      {
+       "symbol": "dk",
+       "element_id": "e4",
+       "min": 1,
+       "max": 128,
+       "default": 64
+      }
+     ],
+     "plot": {
+      "x": "Q"
+     }
+    }
+   },
+   "grounding": [
+    {
+     "element_id": "e1",
+     "ok": true,
+     "char_range": [
+      5,
+      23
+     ],
+     "boxes": [
+      [
+       52,
+       13,
+       184,
+       29
+      ]
+     ],
+     "words": [
+      {
+       "text": "Attention(Q,",
+       "box": [
+        52,
+        13,
+        141,
+        29
+       ]
+      },
+      {
+       "text": "K,",
+       "box": [
+        146,
+        14,
+        162,
+        28
+       ]
+      },
+      {
+       "text": "V)",
+       "box": [
+        166,
+        13,
+        184,
+        29
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e2",
+     "ok": true,
+     "char_range": [
+      5,
+      23
+     ],
+     "boxes": [
+      [
+       52,
+       13,
+       184,
+       29
+      ]
+     ],
+     "words": [
+      {
+       "text": "Attention(Q,",
+       "box": [
+        52,
+        13,
+        141,
+        29
+       ]
+      },
+      {
+       "text": "K,",
+       "box": [
+        146,
+        14,
+        162,
+        28
+       ]
+      },
+      {
+       "text": "V)",
+       "box": [
+        166,
+        13,
+        184,
+        29
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e3",
+     "ok": true,
+     "char_range": [
+      5,
+      23
+     ],
+     "boxes": [
+      [
+       52,
+       13,
+       184,
+       29
+      ]
+     ],
+     "words": [
+      {
+       "text": "Attention(Q,",
+       "box": [
+        52,
+        13,
+        141,
+        29
+       ]
+      },
+      {
+       "text": "K,",
+       "box": [
+        146,
+        14,
+        162,
+        28
+       ]
+      },
+      {
+       "text": "V)",
+       "box": [
+        166,
+        13,
+        184,
+        29
+       ]
+      }
+     ],
+     "reason": null
+    },
+    {
+     "element_id": "e4",
+     "ok": false,
+     "char_range": null,
+     "boxes": [],
+     "words": [],
+     "reason": "no anchor"
+    },
+    {
+     "element_id": "e5",
+     "ok": true,
+     "char_range": [
+      5,
+      33
+     ],
+     "boxes": [
+      [
+       52,
+       13,
+       327,
+       29
+      ]
+     ],
+     "words": [
+      {
+       "text": "Attention(Q,",
+       "box": [
+        52,
+        13,
+        141,
+        29
+       ]
+      },
+      {
+       "text": "K,",
+       "box": [
+        146,
+        14,
+        162,
+        28
+       ]
+      },
+      {
+       "text": "V)",
+       "box": [
+        166,
+        13,
+        184,
+        29
+       ]
+      },
+      {
+       "text": "=",
+       "box": [
+        190,
+        18,
+        201,
+        24
+       ]
+      },
+      {
+       "text": "softmax(—)V",
+       "box": [
+        206,
+        13,
+        327,
+        29
+       ]
+      }
+     ],
+     "reason": null
+    }
+   ],
+   "source": {
+    "source_id": "4e972fbe91edfe42d578cd249c22e0a2a237064dbc09cba02111f839a171cb14",
+    "origin": "ocr",
+    "text": "QICT Attention(Q, K, V) = softmax(—)V (1) dk",
+    "regions": [
+     {
+      "id": "r1",
+      "kind": "formula",
+      "box": [
+       0,
+       0,
+       550,
+       55
+      ],
+      "supported": true,
+      "text": "QICT Attention(Q, K, V) = softmax(—)V (1) dk",
+      "latex": null,
+      "cells": null,
+      "lines": null,
+      "language": null
+     }
+    ],
+    "screen_rect": [
+     0,
+     0,
+     550,
+     55
+    ],
+    "document_id": "5a960604c53af330",
+    "question": null
+   }
+  },
+  {
+   "event": "script",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "language": "en",
+   "segments": [
+    {
+     "element_id": "e5",
+     "read": "",
+     "read_language": null,
+     "say": "The output is the weighted sum of values, where each weight comes from comparing queries and keys through the softmax.",
+     "note": "attention output",
+     "words": [],
+     "motion": {
+      "action": "show",
+      "targets": [
+       "e5"
+      ],
+      "label": null
+     }
+    },
+    {
+     "element_id": "e1",
+     "read": "",
+     "read_language": null,
+     "say": "Q is the query matrix, representing what information each position wants to focus on.",
+     "note": "what to focus on",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e1"
+      ],
+      "label": "what to focus on"
+     }
+    },
+    {
+     "element_id": "e2",
+     "read": "",
+     "read_language": null,
+     "say": "K is the key matrix, encoding what each position offers as context to help with matching.",
+     "note": "context provided",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e2"
+      ],
+      "label": "context for query"
+     }
+    },
+    {
+     "element_id": "e3",
+     "read": "",
+     "read_language": null,
+     "say": "V is the value matrix, holding the actual content that gets combined in the final output.",
+     "note": "to be combined",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e3"
+      ],
+      "label": "information to blend"
+     }
+    },
+    {
+     "element_id": "e4",
+     "read": "",
+     "read_language": null,
+     "say": "d_k is the size of the key vectors; dividing by its square root prevents big dot products from overwhelming the softmax.",
+     "note": "scaling for stability",
+     "words": [],
+     "motion": {
+      "action": "callout",
+      "targets": [
+       "e4"
+      ],
+      "label": "scaling effect"
+     }
+    }
+   ],
+   "lesson": {
+    "hook": "This formula describes how attention works by combining three things called Q, K, and V to decide what to focus on. Let’s break down why the formula looks this way and what each part means.",
+    "analogy": "It's like searching for the right keys to unlock matching answers from a set of clues."
+   }
+  },
+  {
+   "event": "audio",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "element_id": "e5",
+   "url": "clips/clip0.mp3",
+   "duration_ms": 7488,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 92,
+     "start": 0,
+     "end": 3,
+     "words": []
+    },
+    {
+     "ms": 210,
+     "start": 4,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 789,
+     "start": 11,
+     "end": 13,
+     "words": []
+    },
+    {
+     "ms": 934,
+     "start": 14,
+     "end": 17,
+     "words": []
+    },
+    {
+     "ms": 1078,
+     "start": 18,
+     "end": 26,
+     "words": []
+    },
+    {
+     "ms": 1447,
+     "start": 27,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 1644,
+     "start": 31,
+     "end": 33,
+     "words": []
+    },
+    {
+     "ms": 1736,
+     "start": 34,
+     "end": 40,
+     "words": []
+    },
+    {
+     "ms": 2736,
+     "start": 42,
+     "end": 47,
+     "words": []
+    },
+    {
+     "ms": 3052,
+     "start": 48,
+     "end": 52,
+     "words": []
+    },
+    {
+     "ms": 3302,
+     "start": 53,
+     "end": 59,
+     "words": []
+    },
+    {
+     "ms": 3618,
+     "start": 60,
+     "end": 65,
+     "words": []
+    },
+    {
+     "ms": 3973,
+     "start": 66,
+     "end": 70,
+     "words": []
+    },
+    {
+     "ms": 4157,
+     "start": 71,
+     "end": 80,
+     "words": []
+    },
+    {
+     "ms": 4631,
+     "start": 81,
+     "end": 88,
+     "words": []
+    },
+    {
+     "ms": 5236,
+     "start": 89,
+     "end": 92,
+     "words": []
+    },
+    {
+     "ms": 5460,
+     "start": 93,
+     "end": 97,
+     "words": []
+    },
+    {
+     "ms": 6000,
+     "start": 98,
+     "end": 105,
+     "words": []
+    },
+    {
+     "ms": 6144,
+     "start": 106,
+     "end": 109,
+     "words": []
+    },
+    {
+     "ms": 6250,
+     "start": 110,
+     "end": 117,
+     "words": []
+    }
+   ],
+   "text": "The output is the weighted sum of values, where each weight comes from comparing queries and keys through the softmax."
+  },
+  {
+   "event": "audio",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "element_id": "e1",
+   "url": "clips/clip1.mp3",
+   "duration_ms": 5880,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 92,
+     "start": 0,
+     "end": 1,
+     "words": []
+    },
+    {
+     "ms": 552,
+     "start": 2,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 828,
+     "start": 5,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 947,
+     "start": 9,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 1460,
+     "start": 15,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 2302,
+     "start": 23,
+     "end": 35,
+     "words": []
+    },
+    {
+     "ms": 2986,
+     "start": 36,
+     "end": 40,
+     "words": []
+    },
+    {
+     "ms": 3144,
+     "start": 41,
+     "end": 52,
+     "words": []
+    },
+    {
+     "ms": 3710,
+     "start": 53,
+     "end": 57,
+     "words": []
+    },
+    {
+     "ms": 3921,
+     "start": 58,
+     "end": 66,
+     "words": []
+    },
+    {
+     "ms": 4473,
+     "start": 67,
+     "end": 72,
+     "words": []
+    },
+    {
+     "ms": 4697,
+     "start": 73,
+     "end": 75,
+     "words": []
+    },
+    {
+     "ms": 4789,
+     "start": 76,
+     "end": 81,
+     "words": []
+    },
+    {
+     "ms": 5197,
+     "start": 82,
+     "end": 84,
+     "words": []
+    }
+   ],
+   "text": "Q is the query matrix, representing what information each position wants to focus on."
+  },
+  {
+   "event": "audio",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "element_id": "e2",
+   "url": "clips/clip2.mp3",
+   "duration_ms": 6312,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 92,
+     "start": 0,
+     "end": 1,
+     "words": []
+    },
+    {
+     "ms": 605,
+     "start": 2,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 789,
+     "start": 5,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 894,
+     "start": 9,
+     "end": 12,
+     "words": []
+    },
+    {
+     "ms": 1236,
+     "start": 13,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 2065,
+     "start": 21,
+     "end": 29,
+     "words": []
+    },
+    {
+     "ms": 2631,
+     "start": 30,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 2815,
+     "start": 35,
+     "end": 39,
+     "words": []
+    },
+    {
+     "ms": 3013,
+     "start": 40,
+     "end": 48,
+     "words": []
+    },
+    {
+     "ms": 3434,
+     "start": 49,
+     "end": 55,
+     "words": []
+    },
+    {
+     "ms": 3960,
+     "start": 56,
+     "end": 58,
+     "words": []
+    },
+    {
+     "ms": 4223,
+     "start": 59,
+     "end": 66,
+     "words": []
+    },
+    {
+     "ms": 4828,
+     "start": 67,
+     "end": 69,
+     "words": []
+    },
+    {
+     "ms": 4894,
+     "start": 70,
+     "end": 74,
+     "words": []
+    },
+    {
+     "ms": 5157,
+     "start": 75,
+     "end": 79,
+     "words": []
+    },
+    {
+     "ms": 5315,
+     "start": 80,
+     "end": 88,
+     "words": []
+    }
+   ],
+   "text": "K is the key matrix, encoding what each position offers as context to help with matching."
+  },
+  {
+   "event": "audio",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "element_id": "e3",
+   "url": "clips/clip3.mp3",
+   "duration_ms": 6576,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 65,
+     "start": 0,
+     "end": 1,
+     "words": []
+    },
+    {
+     "ms": 539,
+     "start": 2,
+     "end": 4,
+     "words": []
+    },
+    {
+     "ms": 736,
+     "start": 5,
+     "end": 8,
+     "words": []
+    },
+    {
+     "ms": 842,
+     "start": 9,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 1302,
+     "start": 15,
+     "end": 21,
+     "words": []
+    },
+    {
+     "ms": 2289,
+     "start": 23,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 2578,
+     "start": 31,
+     "end": 34,
+     "words": []
+    },
+    {
+     "ms": 2723,
+     "start": 35,
+     "end": 41,
+     "words": []
+    },
+    {
+     "ms": 3157,
+     "start": 42,
+     "end": 49,
+     "words": []
+    },
+    {
+     "ms": 3973,
+     "start": 50,
+     "end": 54,
+     "words": []
+    },
+    {
+     "ms": 4131,
+     "start": 55,
+     "end": 59,
+     "words": []
+    },
+    {
+     "ms": 4368,
+     "start": 60,
+     "end": 68,
+     "words": []
+    },
+    {
+     "ms": 5052,
+     "start": 69,
+     "end": 71,
+     "words": []
+    },
+    {
+     "ms": 5197,
+     "start": 72,
+     "end": 75,
+     "words": []
+    },
+    {
+     "ms": 5289,
+     "start": 76,
+     "end": 81,
+     "words": []
+    },
+    {
+     "ms": 5697,
+     "start": 82,
+     "end": 88,
+     "words": []
+    }
+   ],
+   "text": "V is the value matrix, holding the actual content that gets combined in the final output."
+  },
+  {
+   "event": "audio",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "element_id": "e4",
+   "url": "clips/clip4.mp3",
+   "duration_ms": 8352,
+   "part": "say",
+   "marks": [
+    {
+     "ms": 105,
+     "start": 0,
+     "end": 1,
+     "words": []
+    },
+    {
+     "ms": 263,
+     "start": 2,
+     "end": 5,
+     "words": []
+    },
+    {
+     "ms": 565,
+     "start": 6,
+     "end": 7,
+     "words": []
+    },
+    {
+     "ms": 986,
+     "start": 8,
+     "end": 10,
+     "words": []
+    },
+    {
+     "ms": 1157,
+     "start": 11,
+     "end": 14,
+     "words": []
+    },
+    {
+     "ms": 1289,
+     "start": 15,
+     "end": 19,
+     "words": []
+    },
+    {
+     "ms": 1763,
+     "start": 20,
+     "end": 22,
+     "words": []
+    },
+    {
+     "ms": 1842,
+     "start": 23,
+     "end": 26,
+     "words": []
+    },
+    {
+     "ms": 1934,
+     "start": 27,
+     "end": 30,
+     "words": []
+    },
+    {
+     "ms": 2184,
+     "start": 31,
+     "end": 38,
+     "words": []
+    },
+    {
+     "ms": 3065,
+     "start": 40,
+     "end": 48,
+     "words": []
+    },
+    {
+     "ms": 3500,
+     "start": 49,
+     "end": 51,
+     "words": []
+    },
+    {
+     "ms": 3684,
+     "start": 52,
+     "end": 55,
+     "words": []
+    },
+    {
+     "ms": 3842,
+     "start": 56,
+     "end": 62,
+     "words": []
+    },
+    {
+     "ms": 4328,
+     "start": 63,
+     "end": 67,
+     "words": []
+    },
+    {
+     "ms": 4605,
+     "start": 68,
+     "end": 76,
+     "words": []
+    },
+    {
+     "ms": 5052,
+     "start": 77,
+     "end": 80,
+     "words": []
+    },
+    {
+     "ms": 5342,
+     "start": 81,
+     "end": 84,
+     "words": []
+    },
+    {
+     "ms": 5539,
+     "start": 85,
+     "end": 93,
+     "words": []
+    },
+    {
+     "ms": 6039,
+     "start": 94,
+     "end": 98,
+     "words": []
+    },
+    {
+     "ms": 6368,
+     "start": 99,
+     "end": 111,
+     "words": []
+    },
+    {
+     "ms": 7039,
+     "start": 112,
+     "end": 115,
+     "words": []
+    },
+    {
+     "ms": 7118,
+     "start": 116,
+     "end": 123,
+     "words": []
+    }
+   ],
+   "text": "d sub k is the size of the key vectors; dividing by its square root prevents big dot products from overwhelming the softmax."
+  },
+  {
+   "event": "done",
+   "request_id": "b34b6f46fd39480282551d7541a3e4d0",
+   "total_ms": 16109,
+   "total_cost_cny": 0.112723,
+   "timings": {
+    "routed_ms": 29,
+    "hook_ms": 2918,
+    "first_partial_ms": 4050,
+    "spec_final_ms": 9249,
+    "first_script_ms": 9917,
+    "first_audio_ms": 14301,
+    "done_ms": 16109
+   }
+  }
+ ]
+}

@@ -34,7 +34,7 @@ const runs = import.meta.glob<{ width: number; height: number; events: StreamEve
   { eager: true, import: "default" },
 );
 const pages = import.meta.glob<string>("../../../../contracts/fixtures/recordings/*/page.png", { eager: true, query: "?url", import: "default" });
-const clipFiles = import.meta.glob<string>("../../../../contracts/fixtures/recordings/*/clips/*.wav", { eager: true, query: "?url", import: "default" });
+const clipFiles = import.meta.glob<string>("../../../../contracts/fixtures/recordings/*/clips/*.{wav,mp3}", { eager: true, query: "?url", import: "default" });
 const evalCrops = import.meta.glob<string>("../../../../eval/dataset/{chart-overfitting,para-backprop}.png", { eager: true, query: "?url", import: "default" });
 
 const base = (path: string) => path.split("/").pop()!;
