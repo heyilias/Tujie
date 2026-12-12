@@ -10,9 +10,8 @@ from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import SpecInvalidError, UngroundedError
 from tujie_agent.pipeline.events import EventBus
 from tujie_agent.pipeline.spec_json import parse_spec, salvage_spec
-from tujie_agent.pipeline.steps.check import SpecChecker
+from tujie_agent.pipeline.steps.check import SpecChecker, snap_boxes
 from tujie_agent.pipeline.steps.fill import FillStep
-from tujie_agent.pipeline.table_grid import snap_table_boxes
 from tujie_agent.ports.models import Message
 
 # In a body list, an entry whose one of these keys names a dropped element goes with it (an
@@ -167,7 +166,7 @@ class RepairStep:
         if spec is None:
             ctx.problems = problems
             raise SpecInvalidError("; ".join(problems))
-        spec = snap_table_boxes(spec, ctx.source, ctx.ocr_lines)
+        spec = snap_boxes(spec, ctx)
         result = self._checker.check(spec, ctx.source, ctx.ocr_lines)
         if result.problems and result.only_ungrounded:
             trimmed = drop_elements(spec, {r.element_id for r in result.failed})
@@ -191,7 +190,7 @@ class RepairStep:
         spec = salvage_spec(ctx.draft_text, ctx.route.visual_type, ctx.route.language)
         if spec is None:
             return False
-        spec = snap_table_boxes(spec, ctx.source, ctx.ocr_lines)
+        spec = snap_boxes(spec, ctx)
         result = self._checker.check(spec, ctx.source, ctx.ocr_lines)
         if result.problems and result.only_ungrounded:
             failed = {r.element_id for r in result.failed}
