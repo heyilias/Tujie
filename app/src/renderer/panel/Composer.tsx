@@ -1,11 +1,12 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Language } from "@shared/contracts";
 import { t } from "../i18n";
 import { chrome } from "./chrome";
 import { Icon } from "./icons";
 import { buttonClass, buttonStyle } from "./styles";
 
-export type VoiceStatus = "idle" | "listening" | "transcribing";
+export type { VoiceStatus } from "../services/VoiceQuestion";
+import type { VoiceStatus } from "../services/VoiceQuestion";
 
 export interface ComposerProps {
   language: Language;
@@ -15,12 +16,19 @@ export interface ComposerProps {
   voiceStatus: VoiceStatus;
   onExample: () => void;
   onAsk: (question: string) => void;
-  onMicToggle: () => void;
+  /** The mic is pressed (start listening) and released (stop: the question is written in the box). */
+  onMicDown: () => void;
+  onMicUp: () => void;
+  /** The last question heard: it is put in the box (not sent) each time its id changes. */
+  draft?: { id: number; text: string } | null;
 }
 
-/** Follow-ups: the 举个例子 / Example button, a free question, and the talk button. */
-export function Composer({ language, busy, showExample, showMic, voiceStatus, onExample, onAsk, onMicToggle }: ComposerProps) {
-  const [question, setQuestion] = useState("");
+/** Follow-ups: the 举个例子 / Example button, a free question, and the talk button (hold to talk). */
+export function Composer({ language, busy, showExample, showMic, voiceStatus, onExample, onAsk, onMicDown, onMicUp, draft }: ComposerProps) {
+  const [question, setQuestion] = useState(draft?.text ?? "");
+  useEffect(() => {
+    if (draft) setQuestion(draft.text);
+  }, [draft]);
   const submit = () => {
     const text = question.trim();
     if (!text || busy) return;
@@ -105,7 +113,18 @@ export function Composer({ language, busy, showExample, showMic, voiceStatus, on
             }}
             disabled={voiceStatus === "transcribing"}
             aria-pressed={listening}
-            onClick={onMicToggle}
+            title={t(language, "micHold")}
+            onPointerDown={(event) => {
+              // Hold to talk: the release is caught even off the button.
+              try {
+                event.currentTarget.setPointerCapture(event.pointerId);
+              } catch {
+                // no such pointer: the release still comes to the button
+              }
+              onMicDown();
+            }}
+            onPointerUp={onMicUp}
+            onPointerCancel={onMicUp}
           >
             <Icon name="mic" />
             {t(language, listening ? "micStop" : "mic")}

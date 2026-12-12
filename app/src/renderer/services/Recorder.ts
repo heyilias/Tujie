@@ -1,4 +1,6 @@
-// Microphone recording for push-to-talk (toggle: start, then stop). Audio stays in memory.
+// Microphone recording for push-to-talk (hold to talk, or the talk key to start and stop). Audio
+// stays in memory; it is sent as 16 kHz mono WAV (see wav.ts for why not webm).
+import { toBase64, toSpeechWav } from "./wav";
 
 export interface Recording {
   base64: string;
@@ -77,10 +79,11 @@ export class Recorder {
         this.recorder = null;
         const blob = new Blob(this.chunks, { type: recorder.mimeType || "audio/webm" });
         if (blob.size === 0) return resolve(null);
-        const bytes = new Uint8Array(await blob.arrayBuffer());
-        let binary = "";
-        for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-        resolve({ base64: btoa(binary), mimeType: blob.type.split(";")[0] ?? "audio/webm" });
+        const encoded = await blob.arrayBuffer();
+        const wav = await toSpeechWav(encoded.slice(0));
+        console.info(`[voice] recorded ${blob.size} bytes of ${blob.type}; as WAV: ${wav ? wav.length : "failed"}`);
+        if (wav) return resolve({ base64: toBase64(wav), mimeType: "audio/wav" });
+        resolve({ base64: toBase64(new Uint8Array(encoded)), mimeType: blob.type.split(";")[0] ?? "audio/webm" });
       };
       recorder.stop();
     });

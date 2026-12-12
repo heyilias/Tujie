@@ -11,6 +11,7 @@ export interface TrayActions {
   demos: DemoItem[];
   playDemo: (name: string) => void;
   setLanguage: (language: UiLanguage) => void;
+  openSettings: () => void;
   quit: () => void;
 }
 
@@ -39,6 +40,7 @@ export function createTray(actions: TrayActions, language: () => UiLanguage | nu
           submenu: actions.demos.map((demo) => ({ label: demo.title, click: () => actions.playDemo(demo.name) })),
         },
         { type: "separator" },
+        { label: "Settings / 设置", click: actions.openSettings },
         {
           label: "Language / 语言",
           submenu: [

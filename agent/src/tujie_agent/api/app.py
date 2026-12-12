@@ -38,7 +38,14 @@ from tujie_agent.contracts import (
     VoiceRequest,
     VoiceResult,
 )
-from tujie_agent.pipeline.errors import ModelTimeoutError, ModelUnavailableError
+from tujie_agent.pipeline.errors import ConfigError, ModelTimeoutError, ModelUnavailableError
+from tujie_agent.runtime_models import (
+    ModelRuntime,
+    RuntimeModels,
+    RuntimeStatus,
+    RuntimeTest,
+    check_runtime,
+)
 
 UNPROCESSABLE = 422  # Starlette renamed the constant; the number is stable
 
@@ -127,6 +134,29 @@ def create_app(container: Container, token: str) -> FastAPI:
         except ModelUnavailableError as error:
             raise HTTPException(status.HTTP_502_BAD_GATEWAY, error.message) from error
         return VoiceResult(text=text, language=language)
+
+    # The user's model choice from the app's Settings (their own API key, a local model, or
+    # config.yaml's default). config.yaml's models are taken here, before anything is changed.
+    runtime = RuntimeModels(container.gateway)
+
+    @app.put("/runtime/models", response_model=RuntimeStatus, dependencies=[Depends(require_token)])
+    async def set_models(request: ModelRuntime) -> RuntimeStatus:
+        try:
+            runtime.apply(request)
+        except ConfigError as error:
+            raise HTTPException(UNPROCESSABLE, error.message) from error
+        return runtime.status()
+
+    @app.get("/runtime/models", response_model=RuntimeStatus, dependencies=[Depends(require_token)])
+    async def get_models() -> RuntimeStatus:
+        return runtime.status()
+
+    @app.post(
+        "/runtime/models/test", response_model=RuntimeTest, dependencies=[Depends(require_token)]
+    )
+    async def check_models(request: ModelRuntime) -> RuntimeTest:
+        """Checks an address, key and model before the user saves them (changes nothing)."""
+        return await check_runtime(request)
 
     @app.get(
         "/document/{document_id}/glossary",

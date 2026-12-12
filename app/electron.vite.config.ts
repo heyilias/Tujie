@@ -34,6 +34,7 @@ export default defineConfig({
           overlay: here("./src/renderer/overlay.html"),
           highlighter: here("./src/renderer/highlighter.html"),
           board: here("./src/renderer/board.html"),
+          settings: here("./src/renderer/settings.html"),
         },
       },
     },

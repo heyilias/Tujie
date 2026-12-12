@@ -6,12 +6,12 @@ import { appConfig } from "@shared/appConfig";
 import type { GlassScene } from "@shared/glass";
 import type { Settings, UiLanguage } from "@shared/ipc/channels";
 import { t, type MessageKey } from "./i18n";
-import type { VoiceStatus } from "./panel/Composer";
 import { Panel, type PanelTab } from "./panel/Panel";
 import { Welcome } from "./panel/Welcome";
 import { AgentClient, NotSupportedError } from "./services/AgentClient";
 import { AudioQueue, HtmlAudioPlayer } from "./services/AudioQueue";
 import { Recorder } from "./services/Recorder";
+import { VoiceQuestion, type VoiceState } from "./services/VoiceQuestion";
 import { glossaryFileName, glossaryMarkdown } from "./panel/glossaryMarkdown";
 import { isFallbackCard } from "./state/friendlyError";
 import { demoEvents } from "./state/demo";
@@ -33,7 +33,7 @@ export function App() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
-  const [voiceStatus, setVoiceStatus] = useState<VoiceStatus>("idle");
+  const [voice, setVoice] = useState<VoiceState>({ status: "idle", draft: null, problem: null });
   const [glossary, setGlossary] = useState<GlossaryEntry[]>([]);
   const [notice, setNotice] = useState<MessageKey | null>(null);
   const [demo, setDemo] = useState(false);
@@ -86,6 +86,7 @@ export function App() {
     async (start: (agent: AgentClient, onEvent: (event: StreamEvent) => void) => Promise<() => void>) => {
       closeStreamRef.current?.();
       audio().clear();
+      audio().unhush(); // a new answer speaks, even after the last one was closed
       playedRef.current = 0;
       setNotice(null);
       try {
@@ -163,6 +164,7 @@ export function App() {
       closeStreamRef.current = null;
       timers.splice(0).forEach(clearTimeout);
       audio().clear();
+      audio().unhush();
       playedRef.current = 0;
       setNotice(null);
       setDemo(true);
@@ -317,13 +319,14 @@ export function App() {
   useEffect(() => {
     if (!boardOpen) return;
     window.tujie.sendBoardContent(
-      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo, online, languageChoice }),
+      boardContentOf(state, { uiLanguage: settings?.language ?? null, voiced: isVoiced(state, voiceOn), hoveredId, demo, online, languageChoice, voice: { status: voice.status, draft: voice.draft } }),
     );
-  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo, online, languageChoice]);
+  }, [boardOpen, state, settings?.language, voiceOn, hoveredId, demo, online, languageChoice, voice.status, voice.draft]);
   useEffect(
     () =>
       window.tujie.onGlassCleared(() => {
-        audioRef.current?.clear();
+        // Esc: quiet now, and the clips still on their way for this answer are not played.
+        audioRef.current?.hush();
         setPaused(false);
         setGlassWipedFor(stateRef.current.requestId);
       }),
@@ -354,6 +357,7 @@ export function App() {
     if (s.narration.length === 0) return;
     const queue = audio();
     queue.clear();
+    queue.unhush();
     lastHeadRef.current = null;
     endedAtRef.current = null;
     setPaused(false);
@@ -397,31 +401,50 @@ export function App() {
     [runStream],
   );
 
-  const toggleMic = useCallback(async () => {
-    recorderRef.current ??= new Recorder();
-    const recorder = recorderRef.current;
-    try {
-      if (!recorder.recording) {
-        audio().clear();
-        await recorder.start();
-        setVoiceStatus("listening");
-        return;
-      }
-      setVoiceStatus("transcribing");
-      const recording = await recorder.stop();
-      if (!recording) return setVoiceStatus("idle");
-      const result = await (await client()).voice({ audio_base64: recording.base64, mime_type: recording.mimeType });
-      setVoiceStatus("idle");
-      if (result.text.trim()) followup({ kind: "question", question: result.text.trim() });
-    } catch (error) {
-      console.error("[voice]", error);
-      setVoiceStatus("idle");
-      setNotice("voiceUnavailable");
+  // Asking by voice: hold the mic (or press the talk key twice); the question is written into the
+  // question box (the panel's and the bar's), and the user presses Ask to send it.
+  const voiceRef = useRef<VoiceQuestion | null>(null);
+  /** The narration was paused for listening: it goes on if no question came of it. */
+  const resumeAfterMicRef = useRef(false);
+  const voiceQuestion = useCallback(() => {
+    if (!voiceRef.current) {
+      recorderRef.current ??= new Recorder();
+      voiceRef.current = new VoiceQuestion(
+        recorderRef.current,
+        async (recording) => (await (await client()).voice({ audio_base64: recording.base64, mime_type: recording.mimeType })).text,
+        (next) => {
+          setVoice(next);
+          if (next.problem) setNotice(next.problem === "unheard" ? "voiceUnheard" : "voiceUnavailable");
+          else if (next.status === "listening") setNotice(null);
+        },
+      );
     }
-  }, [audio, client, followup]);
+    return voiceRef.current;
+  }, [client]);
+  const micDown = useCallback(() => {
+    const queue = audio();
+    // The voice holds its breath while the user talks (paused, not lost: a tap goes on).
+    resumeAfterMicRef.current = queue.isBusy() && !queue.isPaused();
+    if (resumeAfterMicRef.current) togglePause();
+    void voiceQuestion().start();
+  }, [audio, togglePause, voiceQuestion]);
+  const micUp = useCallback(async () => {
+    const before = voiceQuestion().current.draft?.id;
+    await voiceQuestion().stop();
+    const heard = voiceQuestion().current.draft;
+    if (heard && heard.id !== before) {
+      // A question needs an explanation to ask about (a question with no selection is not supported).
+      if (!stateRef.current.requestId) setNotice("askNeedsSelection");
+    } else if (resumeAfterMicRef.current && audio().isPaused()) togglePause();
+    resumeAfterMicRef.current = false;
+  }, [audio, togglePause, voiceQuestion]);
+  const toggleMic = useCallback(() => {
+    if (voiceQuestion().current.status === "listening") return void micUp();
+    micDown();
+  }, [micDown, micUp, voiceQuestion]);
 
-  // The talk hotkey toggles recording.
-  useEffect(() => window.tujie.onVoiceToggle(() => void toggleMic()), [toggleMic]);
+  // The talk hotkey toggles recording (a global hotkey cannot see the key's release).
+  useEffect(() => window.tujie.onVoiceToggle(toggleMic), [toggleMic]);
 
   boardIntentRef.current = (intent: BoardIntent) => {
     switch (intent.kind) {
@@ -444,14 +467,17 @@ export function App() {
       case "hover":
         return setHoveredId(intent.elementId);
       case "close":
-        // The board was closed: stop the voice, and keep the old glass from taking over.
-        audio().clear();
+        // The board was closed (X or Esc): quiet now, and the clips still on their way for this
+        // answer are not played.
+        audio().hush();
         setPaused(false);
         setHoveredId(null);
         setGlassWipedFor(stateRef.current.requestId);
         return;
       case "mic":
-        return void toggleMic();
+        if (intent.action === "start") return micDown();
+        if (intent.action === "stop") return void micUp();
+        return toggleMic();
       case "language": {
         // "auto" follows the question's language; zh/en re-explain in it, and new selections too.
         languageChoiceRef.current = intent.language;
@@ -504,7 +530,8 @@ export function App() {
       uiLanguage={uiLanguage}
       features={features}
       voiceOutput={settings.voiceOutput}
-      voiceStatus={voiceStatus}
+      voiceStatus={voice.status}
+      voiceDraft={voice.draft}
       highlightedId={highlightedId}
       sourceRange={grounding?.char_range ?? null}
       glossary={shownGlossary}
@@ -522,7 +549,8 @@ export function App() {
       onTab={(tab: PanelTab) => tab === "glossary" && void loadGlossary()}
       onExample={() => followup({ kind: "example" })}
       onAsk={(question) => followup({ kind: "question", question })}
-      onMicToggle={() => void toggleMic()}
+      onMicDown={micDown}
+      onMicUp={() => void micUp()}
       onToggleLanguage={() => {
         const next: UiLanguage = uiLanguage === "zh" ? "en" : "zh";
         setLanguage(next);
@@ -532,7 +560,7 @@ export function App() {
       onToggleVoice={() => void window.tujie.setSettings({ voiceOutput: !settings.voiceOutput }).then(setSettings)}
       onHide={() => {
         // With the board open the panel only steps aside; the board keeps explaining.
-        if (!boardOpen) audio().clear();
+        if (!boardOpen) audio().hush();
         window.tujie.hide();
       }}
     />

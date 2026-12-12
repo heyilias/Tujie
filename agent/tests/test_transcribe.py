@@ -31,6 +31,28 @@ async def test_an_overloaded_proxy_is_a_model_error(monkeypatch: pytest.MonkeyPa
     real = httpx.AsyncClient
     transport = httpx.MockTransport(lambda r: httpx.Response(429, json={"error": "overloaded"}))
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=transport, **kw))
-    asr = OpenAiTranscribe(base_url="https://proxy", api_key="k", model="whisper-1")
+    asr = OpenAiTranscribe(
+        base_url="https://proxy", api_key="k", model="whisper-1", retry_delay_s=0
+    )
     with pytest.raises(ModelUnavailableError):
         await asr.transcribe(b"x", "audio/webm")
+
+
+async def test_a_busy_answer_is_asked_once_more(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.read())
+        if len(calls) == 1:
+            return httpx.Response(429, json={"error": "upstream overloaded"})
+        return httpx.Response(200, json={"text": "What does attention mean?"})
+
+    real = httpx.AsyncClient
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: real(transport=transport, **kw))
+    asr = OpenAiTranscribe(
+        base_url="https://proxy", api_key="k", model="whisper-1", retry_delay_s=0
+    )
+    text, language = await asr.transcribe(b"RIFF", "audio/wav")
+    assert len(calls) == 2 and b'filename="question.wav"' in calls[1]
+    assert (text, language) == ("What does attention mean?", "en")

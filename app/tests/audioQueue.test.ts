@@ -90,4 +90,39 @@ describe("AudioQueue", () => {
     queue.enqueue({ elementId: "e1", url: "a" });
     expect(queue.now()?.clip).toBe(0);
   });
+
+  it("goes quiet when closed (X or Esc): what plays stops, and clips that arrive later are not played", () => {
+    const player = new FakePlayer();
+    const speaking: (string | null)[] = [];
+    const queue = new AudioQueue(player, (id) => speaking.push(id));
+    queue.enqueue({ elementId: "hook", url: "hook" }); // the opening line
+    queue.enqueue({ elementId: "e1", url: "a" }); // waiting its turn
+    queue.hush();
+    expect(queue.isBusy()).toBe(false);
+    expect(queue.now()).toBeNull();
+    expect(speaking.at(-1)).toBeNull();
+    // The stream goes on after the close: its late clips stay silent, and nothing resumes.
+    queue.enqueue({ elementId: "e2", url: "late" });
+    queue.resume();
+    player.finish();
+    expect(player.played).toEqual(["hook"]);
+    expect(queue.isHushed()).toBe(true);
+    // A new explanation (or Replay) speaks again.
+    queue.unhush();
+    queue.enqueue({ elementId: "e1", url: "next" });
+    expect(player.played).toEqual(["hook", "next"]);
+  });
+
+  it("stays quiet when closed while paused", () => {
+    const player = new FakePlayer();
+    const queue = new AudioQueue(player, () => undefined);
+    queue.enqueue({ elementId: "e1", url: "a" });
+    queue.enqueue({ elementId: "e2", url: "b" });
+    queue.pause();
+    queue.hush();
+    queue.resume();
+    expect(queue.isPaused()).toBe(false);
+    expect(player.played).toEqual(["a"]);
+    expect(queue.isBusy()).toBe(false);
+  });
 });

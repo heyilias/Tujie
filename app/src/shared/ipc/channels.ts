@@ -11,13 +11,46 @@ export type Box = [number, number, number, number];
 export type UiLanguage = "zh" | "en";
 
 /** Which TuJie window a renderer is; the preload exposes only that window's bridge. */
-export type WindowKind = "panel" | "overlay" | "highlighter" | "board";
+export type WindowKind = "panel" | "overlay" | "highlighter" | "board" | "settings";
 
 export interface Settings {
   /** null until the user picks a language on first launch. */
   language: UiLanguage | null;
   /** Speak explanations aloud. */
   voiceOutput: boolean;
+  /** Which models write the explanations (Settings → AI model). */
+  model: ModelSettings;
+  /** Read only: whether an API key is saved, and its last characters. The key never leaves main. */
+  apiKey: { set: boolean; hint: string };
+}
+
+/** default: the models in the agent's config.yaml. cloud: the user's own API key. local: a model
+ * on this computer (Ollama, LM Studio), text only. */
+export type ModelMode = "default" | "cloud" | "local";
+
+export interface ModelSettings {
+  mode: ModelMode;
+  /** A preset id from providers.ts ("custom" for any other OpenAI-compatible API). */
+  provider: string;
+  baseUrl: string;
+  textModel: string;
+  /** Optional: reads formulas and sees the selection's picture. */
+  visionModel: string;
+  localUrl: string;
+  localModel: string;
+}
+
+/** What the Settings window sends to check a model before saving it. */
+export interface ModelCheck {
+  model: ModelSettings;
+  /** A key typed but not saved yet; else the saved one is used. */
+  apiKey?: string;
+}
+
+export interface ModelCheckResult {
+  ok: boolean;
+  ms: number;
+  message: string;
 }
 
 export interface SelectionCaptured {
@@ -115,6 +148,11 @@ export const Channels = {
   boardIntent: "board:intent", // board → main (→ panel)
   boardHit: "board:hit", // board → main (the pointer is over the card or the pill, or not)
   boardState: "board:state", // main → panel (opened / closed)
+  // the settings window (opened from the pill's gear and the tray)
+  apiKeySet: "settings:api-key", // settings → main (invoke)
+  modelCheck: "settings:model-check", // settings → main (invoke)
+  settingsClose: "settings:close", // settings → main
+  settingsMinimize: "settings:minimize", // settings → main
 } as const;
 
 /** `window.tujie` in the panel. */
@@ -143,6 +181,18 @@ export interface PanelBridge {
   /** What the user asked for on the board (pause, replay, a follow-up, hover, close). */
   onBoardIntent(callback: (intent: BoardIntent) => void): () => void;
   onBoardState(callback: (state: BoardState) => void): () => void;
+}
+
+/** `window.tujieSettings` in the Settings window. */
+export interface SettingsBridge {
+  getSettings(): Promise<Settings>;
+  setSettings(patch: Partial<Omit<Settings, "apiKey">>): Promise<Settings>;
+  /** Saves (or, with null, removes) the API key, encrypted by the system. */
+  setApiKey(key: string | null): Promise<Settings>;
+  checkModel(check: ModelCheck): Promise<ModelCheckResult>;
+  close(): void;
+  minimize(): void;
+  onSettingsChanged(callback: (settings: Settings) => void): () => void;
 }
 
 /** `window.tujieBoard` in the glass board. */

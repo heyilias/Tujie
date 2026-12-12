@@ -14,6 +14,8 @@ export interface FeedOptions {
   online?: boolean;
   /** The bar's language choice (Auto when not given). */
   languageChoice?: "auto" | "zh" | "en";
+  /** Asking by voice (absent: idle, nothing heard). */
+  voice?: BoardContent["voice"];
 }
 
 /** True when the voice conducts the drawing: voice is on and this answer has (or will have) one. */
@@ -48,6 +50,7 @@ export function boardContentOf(state: PanelState, options: FeedOptions): BoardCo
     fallback: state.status === "done" && isFallbackCard(state.spec),
     demo: options.demo,
     canFollowUp: state.requestId !== null && !state.requestId.startsWith("demo-"),
+    ...(options.voice ? { voice: options.voice } : {}),
   };
 }
 

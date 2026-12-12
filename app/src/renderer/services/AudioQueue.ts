@@ -23,10 +23,15 @@ export class HtmlAudioPlayer implements Player {
   play(url: string, onEnded: () => void): void {
     this.stop();
     const audio = new Audio(url);
-    audio.onended = onEnded;
-    audio.onerror = onEnded; // a broken clip must not block the rest
+    // Only the clip still playing may move the queue on: a stopped clip's play() rejects later
+    // (AbortError), and must not skip the clip that replaced it.
+    const ended = () => {
+      if (this.audio === audio) onEnded();
+    };
+    audio.onended = ended;
+    audio.onerror = ended; // a broken clip must not block the rest
     this.audio = audio;
-    void audio.play().catch(onEnded);
+    void audio.play().catch(ended);
   }
 
   stop(): void {
@@ -34,6 +39,7 @@ export class HtmlAudioPlayer implements Player {
     this.audio.onended = null;
     this.audio.onerror = null;
     this.audio.pause();
+    this.audio.removeAttribute("src"); // stop loading too: nothing of it is heard later
     this.audio = null;
   }
 
@@ -57,6 +63,8 @@ export class AudioQueue {
   private enqueued = 0;
   private muted = false;
   private paused = false;
+  /** Closed (Esc, X): clips that still arrive for this explanation are dropped, not played. */
+  private hushed = false;
 
   constructor(
     private readonly player: Player,
@@ -64,7 +72,7 @@ export class AudioQueue {
   ) {}
 
   enqueue(clip: Clip): void {
-    if (this.muted) return;
+    if (this.muted || this.hushed) return;
     this.pending.push(clip);
     this.enqueued += 1;
     if (!this.current && !this.paused) this.next();
@@ -82,6 +90,24 @@ export class AudioQueue {
     }
   }
 
+  /**
+   * Silence until `unhush`: stops what plays, forgets what waits, and drops clips that arrive
+   * later (the explanation was closed while its voice was still being made).
+   */
+  hush(): void {
+    this.hushed = true;
+    this.clear();
+  }
+
+  /** Clips play again (a new explanation, a follow-up, or Replay). */
+  unhush(): void {
+    this.hushed = false;
+  }
+
+  isHushed(): boolean {
+    return this.hushed;
+  }
+
   setMuted(muted: boolean): void {
     this.muted = muted;
     if (muted) this.clear();
@@ -93,7 +119,7 @@ export class AudioQueue {
   }
 
   resume(): void {
-    if (!this.paused) return;
+    if (!this.paused || this.hushed) return;
     this.paused = false;
     if (this.current) this.player.resume();
     else this.next();

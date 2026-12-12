@@ -1,4 +1,4 @@
-import type { BoardBridge, HighlighterBridge, OverlayBridge, PanelBridge } from "@shared/ipc/channels";
+import type { BoardBridge, HighlighterBridge, OverlayBridge, PanelBridge, SettingsBridge } from "@shared/ipc/channels";
 
 declare global {
   interface Window {
@@ -6,6 +6,7 @@ declare global {
     tujieOverlay: OverlayBridge;
     tujieHighlighter: HighlighterBridge;
     tujieBoard: BoardBridge;
+    tujieSettings: SettingsBridge;
   }
 }
 

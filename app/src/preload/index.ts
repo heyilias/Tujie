@@ -1,5 +1,5 @@
 // One preload for every TuJie window. Sandboxed preloads must be a single file (they cannot load
-// chunks), so the four bridges live here and each window gets only its own, chosen by the
+// chunks), so the bridges live here and each window gets only its own, chosen by the
 // --tujie-window argument that windows.ts passes. Main still checks every IPC sender.
 import { contextBridge, ipcRenderer, type IpcRendererEvent } from "electron";
 import type { BoardClock, BoardContent, BoardInit, BoardIntent, BoardState } from "@shared/board";
@@ -14,6 +14,7 @@ import {
   type OverlayInit,
   type PanelBridge,
   type SelectionCaptured,
+  type SettingsBridge,
   type Settings,
   type WindowKind,
 } from "@shared/ipc/channels";
@@ -63,9 +64,20 @@ const highlighter: HighlighterBridge = {
   onDraw: (callback) => subscribe<HighlightDraw>(Channels.highlightDraw, callback),
 };
 
+const settingsWindow: SettingsBridge = {
+  getSettings: () => ipcRenderer.invoke(Channels.settingsGet),
+  setSettings: (patch) => ipcRenderer.invoke(Channels.settingsSet, patch),
+  setApiKey: (key) => ipcRenderer.invoke(Channels.apiKeySet, key),
+  checkModel: (check) => ipcRenderer.invoke(Channels.modelCheck, check),
+  close: () => ipcRenderer.send(Channels.settingsClose),
+  minimize: () => ipcRenderer.send(Channels.settingsMinimize),
+  onSettingsChanged: (callback) => subscribe<Settings>(Channels.settingsChanged, callback),
+};
+
 const kind = process.argv.find((arg) => arg.startsWith("--tujie-window="))?.split("=")[1] as WindowKind | undefined;
 
 if (kind === "panel") contextBridge.exposeInMainWorld("tujie", panel);
 else if (kind === "overlay") contextBridge.exposeInMainWorld("tujieOverlay", overlay);
 else if (kind === "highlighter") contextBridge.exposeInMainWorld("tujieHighlighter", highlighter);
 else if (kind === "board") contextBridge.exposeInMainWorld("tujieBoard", board);
+else if (kind === "settings") contextBridge.exposeInMainWorld("tujieSettings", settingsWindow);

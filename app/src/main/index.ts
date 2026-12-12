@@ -1,8 +1,8 @@
 // Composition root of the main process: builds the windows and services, then wires hotkeys,
 // tray and IPC to them. The explain flow itself lives in explainFlow.ts.
-import { existsSync } from "node:fs";
+import { existsSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { app, globalShortcut, ipcMain, screen, session } from "electron";
+import { app, globalShortcut, ipcMain, screen, session, type BrowserWindow } from "electron";
 import { config as loadEnv } from "dotenv";
 import { appConfig } from "@shared/appConfig";
 import type { BoardClock, BoardContent, BoardInit, BoardIntent } from "@shared/board";
@@ -12,8 +12,10 @@ import {
   type AgentInfo,
   type GlossaryExportRequest,
   type HighlightRequest,
+  type ModelCheck,
   type Settings,
 } from "@shared/ipc/channels";
+import { AgentRuntime } from "./agentRuntime";
 import { allowAgentCors } from "./agentCors";
 import { APP_USER_MODEL_ID } from "./appIcon";
 import { Board } from "./board";
@@ -30,7 +32,7 @@ import { SettingsStore } from "./settings";
 import { displayMapOf, physicalToDisplayRect } from "./screenCoords";
 import { createTray } from "./tray";
 import { WindowsHelper } from "./windowsHelper";
-import { createPanelWindow } from "./windows";
+import { createPanelWindow, createSettingsWindow } from "./windows";
 
 /**
  * .env holds TUJIE_TOKEN (shared with the agent). Packaged, it is read from next to the exe
@@ -100,6 +102,23 @@ void app.whenReady().then(() => {
     panel.show();
   };
 
+  // The model choice (Settings → AI model) goes to the agent at start and whenever it is saved.
+  const runtime = new AgentRuntime(agentInfo);
+  runtime.push(settings.get().model, settings.apiKey());
+
+  // Settings: one window, opened from the pill's gear or the tray.
+  let settingsWindow: BrowserWindow | null = null;
+  const openSettings = () => {
+    if (!settingsWindow || settingsWindow.isDestroyed()) {
+      settingsWindow = createSettingsWindow();
+      settingsWindow.on("closed", () => (settingsWindow = null));
+    } else {
+      if (settingsWindow.isMinimized()) settingsWindow.restore();
+      settingsWindow.show();
+      settingsWindow.focus();
+    }
+  };
+
   // Only the panel may use the microphone (push-to-talk); every other permission is refused.
   session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
     callback(permission === "media" && webContents === panel.webContents && appConfig.features.voiceInput);
@@ -110,8 +129,20 @@ void app.whenReady().then(() => {
   // IPC: only the panel's own webContents is answered.
   const fromPanel = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => event.sender === panel.webContents;
   ipcMain.handle(Channels.agentInfo, (event) => (fromPanel(event) ? agentInfo() : null));
-  ipcMain.handle(Channels.settingsGet, (event) => (fromPanel(event) ? settings.get() : null));
-  ipcMain.handle(Channels.settingsSet, (event, patch: Partial<Settings>) => (fromPanel(event) ? settings.set(patch) : null));
+  const fromSettings = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) =>
+    settingsWindow !== null && !settingsWindow.isDestroyed() && event.sender === settingsWindow.webContents;
+  const trusted = (event: Electron.IpcMainEvent | Electron.IpcMainInvokeEvent) => fromPanel(event) || fromSettings(event);
+  ipcMain.handle(Channels.settingsGet, (event) => (trusted(event) ? settings.get() : null));
+  ipcMain.handle(Channels.settingsSet, (event, patch: Partial<Settings>) => (trusted(event) ? settings.set(patch) : null));
+  // The API key only ever goes renderer → main, never back (Settings holds its last 4 characters).
+  ipcMain.handle(Channels.apiKeySet, (event, key: unknown) =>
+    fromSettings(event) ? settings.setApiKey(typeof key === "string" ? key : null) : null,
+  );
+  ipcMain.handle(Channels.modelCheck, (event, check: ModelCheck) =>
+    fromSettings(event) && check?.model ? runtime.check(check, settings.apiKey()) : null,
+  );
+  ipcMain.on(Channels.settingsClose, (event) => fromSettings(event) && settingsWindow?.close());
+  ipcMain.on(Channels.settingsMinimize, (event) => fromSettings(event) && settingsWindow?.minimize());
   ipcMain.on(Channels.highlightShow, (event, request: HighlightRequest) => {
     if (fromPanel(event) && Array.isArray(request?.boxes)) highlighter.show(request.boxes);
   });
@@ -146,6 +177,7 @@ void app.whenReady().then(() => {
     if (!board.isBoard(event.sender) || typeof intent?.kind !== "string") return;
     if (intent.kind === "close") return closeBoard();
     if (intent.kind === "panel") return togglePanel();
+    if (intent.kind === "settings") return openSettings();
     if (intent.kind === "fit") return intent.bounds && typeof intent.bounds === "object" ? board.fit(intent.bounds) : undefined;
     safeSend(panel, Channels.boardIntent, intent);
   });
@@ -218,15 +250,26 @@ void app.whenReady().then(() => {
       demos: listDemos(),
       playDemo,
       setLanguage: (language) => settings.set({ language }),
+      openSettings,
       quit: () => app.quit(),
     },
     () => settings.get().language,
     appConfig.hotkeys.explain,
   );
 
+  // (The key itself is compared here, in main: two keys can end in the same 4 characters.)
+  const modelChoice = (model: Settings["model"]) => JSON.stringify(model) + (settings.apiKey() ?? "");
+  let lastModel = modelChoice(settings.get().model);
   settings.onChange((current) => {
     safeSend(panel, Channels.settingsChanged, current);
+    if (settingsWindow && !settingsWindow.isDestroyed()) safeSend(settingsWindow, Channels.settingsChanged, current);
     tray.refresh();
+    // Only a saved change of model (or key) is sent to the agent.
+    const model = modelChoice(current.model);
+    if (model !== lastModel) {
+      lastModel = model;
+      runtime.push(current.model, settings.apiKey());
+    }
   });
 
   registerHotkeys(appConfig.hotkeys, {
@@ -262,6 +305,32 @@ void app.whenReady().then(() => {
     // panel button does, so its look shows in the screenshots.
     const panelAt = Number(process.env.TUJIE_SELFTEST_PANEL);
     if (panelAt > 0) setTimeout(() => !panel.isVisible() && togglePanel(), panelAt * 1000);
+    // TUJIE_SELFTEST_SETTINGS=<seconds>: open the Settings window, as the pill's gear does;
+    // TUJIE_SELFTEST_SETTINGS_JS=<js> then runs in it once loaded (e.g. to press a button).
+    const settingsAt = Number(process.env.TUJIE_SELFTEST_SETTINGS);
+    if (settingsAt > 0)
+      setTimeout(() => {
+        openSettings();
+        const script = process.env.TUJIE_SELFTEST_SETTINGS_JS;
+        settingsWindow?.webContents.on("console-message", echo("settings"));
+        // The windows' own pictures too (a locked screen captures black): Settings every 2 s,
+        // the board (the pill with its gear) once.
+        const out = selfTest.out;
+        let n = 0;
+        const shoot = setInterval(() => {
+          if (!settingsWindow || settingsWindow.isDestroyed()) return clearInterval(shoot);
+          const file = join(out, `settings-${String(++n).padStart(2, "0")}.png`);
+          void settingsWindow.webContents.capturePage().then((image) => writeFileSync(file, image.toPNG()));
+        }, 2000);
+        void board
+          .webContents()
+          ?.capturePage()
+          .then((image) => writeFileSync(join(out, "board.png"), image.toPNG()));
+        if (script)
+          settingsWindow?.webContents.once("did-finish-load", () =>
+            setTimeout(() => void settingsWindow?.webContents.executeJavaScript(script).then((r: unknown) => console.log("[selftest] settings js", r)), 1200),
+          );
+      }, settingsAt * 1000);
   } else if (settings.get().language === null) {
     // First launch: show the panel so the user can choose a language.
     panel.once("ready-to-show", () => panel.show());

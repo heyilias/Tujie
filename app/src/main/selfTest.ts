@@ -13,6 +13,8 @@
 //   TUJIE_SELFTEST_LANG=4:zh                            press the bar's language button (auto, zh, en) at this second
 //   TUJIE_SELFTEST_AGAIN=30                             make the same selection again at this second
 //   TUJIE_SELFTEST_PANEL=6                              open the panel at this second after launch (index.ts)
+//   TUJIE_SELFTEST_SETTINGS=6                           open the Settings window at this second (index.ts)
+//   TUJIE_SELFTEST_SETTINGS_JS=<js>                     run in the Settings window once it is loaded (index.ts)
 //
 // It runs in its own profile (so a running TuJie is not disturbed), asks the real agent (each run
 // costs model calls), and quits when the last screenshot is saved.

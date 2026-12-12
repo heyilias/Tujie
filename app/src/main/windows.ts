@@ -5,7 +5,7 @@ import { windowIconPath } from "./appIcon";
 
 const PRELOAD = join(__dirname, "../preload/index.js");
 
-function loadPage(win: BrowserWindow, page: "index" | "overlay" | "highlighter" | "board"): Promise<void> {
+function loadPage(win: BrowserWindow, page: "index" | "overlay" | "highlighter" | "board" | "settings"): Promise<void> {
   if (process.env.ELECTRON_RENDERER_URL) {
     return win.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${page}.html`);
   }
@@ -159,5 +159,25 @@ export function createBoardWindow(): BrowserWindow {
   win.setAlwaysOnTop(true, "screen-saver");
   win.setIgnoreMouseEvents(true, { forward: true });
   void loadPage(win, "board");
+  return win;
+}
+
+/** Settings: a normal (movable, resizable) dark window, frameless with its own title bar, in the
+ * taskbar while open. */
+export function createSettingsWindow(): BrowserWindow {
+  const win = new BrowserWindow({
+    width: 860,
+    height: 720,
+    minWidth: 640,
+    minHeight: 480,
+    frame: false,
+    show: false,
+    backgroundColor: "#0B0F1A",
+    title: "TuJie Settings",
+    icon: windowIconPath(),
+    webPreferences: secure("settings"),
+  });
+  void loadPage(win, "settings");
+  win.once("ready-to-show", () => win.show());
   return win;
 }

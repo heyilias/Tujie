@@ -109,6 +109,9 @@ export interface BoardContent {
   demo: boolean;
   /** Follow-ups need the agent (recorded demos cannot answer). */
   canFollowUp: boolean;
+  /** Asking by voice: listening or reading the question, and the last question heard (it goes
+   *  into the ask box, unsent, each time its id changes). */
+  voice?: { status: "idle" | "listening" | "transcribing"; draft: { id: number; text: string } | null };
 }
 
 /**
@@ -138,8 +141,11 @@ export type BoardIntent =
   | { kind: "ask"; question: string }
   | { kind: "hover"; elementId: string | null }
   | { kind: "panel" }
-  /** The pill's mic: ask out loud (push-to-talk, in the panel). */
-  | { kind: "mic" }
+  /** The pill's gear: opens the Settings window (main). */
+  | { kind: "settings" }
+  /** The pill's mic: ask out loud (recorded in the panel). Held: "start" on press, "stop" on
+   *  release, and the question is written in the ask box; no action: start or stop (a toggle). */
+  | { kind: "mic"; action?: "start" | "stop" }
   /** The pill's language: "auto" follows the question; zh/en re-explain in that language. */
   | { kind: "language"; language: "auto" | "zh" | "en" }
   /** The size its drawing needs (DIP; main keeps it on screen). */

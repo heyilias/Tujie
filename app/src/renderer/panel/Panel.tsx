@@ -48,7 +48,11 @@ export interface PanelProps {
   onTab: (tab: PanelTab) => void;
   onExample: () => void;
   onAsk: (question: string) => void;
-  onMicToggle: () => void;
+  /** Hold to talk: pressed and released. */
+  onMicDown: () => void;
+  onMicUp: () => void;
+  /** The last question heard, put in the question box. */
+  voiceDraft?: { id: number; text: string } | null;
   onToggleLanguage: () => void;
   onToggleVoice: () => void;
   onHide: () => void;
@@ -259,7 +263,9 @@ export function Panel(props: PanelProps) {
           voiceStatus={props.voiceStatus}
           onExample={props.onExample}
           onAsk={props.onAsk}
-          onMicToggle={props.onMicToggle}
+          onMicDown={props.onMicDown}
+          onMicUp={props.onMicUp}
+          draft={props.voiceDraft ?? null}
         />
       ) : null}
     </div>

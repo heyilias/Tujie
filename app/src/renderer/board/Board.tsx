@@ -819,6 +819,7 @@ export function Board(props: BoardProps) {
         onIntent={onIntent}
         choice={content?.languageChoice}
         mic={props.mic}
+        voice={content?.voice}
       />
     </div>
   );
