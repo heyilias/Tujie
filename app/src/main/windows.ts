@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { BrowserWindow, ipcMain, type Display } from "electron";
 import { Channels, type OverlayRect, type UiLanguage, type WindowKind } from "@shared/ipc/channels";
+import { windowIconPath } from "./appIcon";
 
 const PRELOAD = join(__dirname, "../preload/index.js");
 
@@ -33,7 +34,9 @@ export function createPanelWindow(size: { width: number; height: number }): Brow
     show: false,
     skipTaskbar: false,
     title: "图解 TuJie",
-    backgroundColor: "#ffffff",
+    icon: windowIconPath(),
+    // The panel's deep navy (panel/chrome.ts), so it never flashes white while loading.
+    backgroundColor: "#0B0F1A",
     // Hidden by default (the board shows the answer), but it still conducts: its clock and
     // voice must not be throttled while hidden.
     webPreferences: { ...secure("panel"), backgroundThrottling: false },
@@ -72,6 +75,7 @@ export function selectRegion(display: Display, screenshotDataUrl: string, langua
       enableLargerThanScreen: true,
       show: false,
       backgroundColor: "#000000",
+      icon: windowIconPath(),
       webPreferences: secure("overlay"),
     });
     win.setAlwaysOnTop(true, "screen-saver");
@@ -114,6 +118,7 @@ export function createHighlighterWindow(display: Display): BrowserWindow {
     enableLargerThanScreen: true,
     show: false,
     hasShadow: false,
+    icon: windowIconPath(),
     webPreferences: secure("highlighter"),
   });
   win.setIgnoreMouseEvents(true);
@@ -148,6 +153,7 @@ export function createBoardWindow(): BrowserWindow {
     hasShadow: false,
     show: false,
     title: "TuJie board",
+    icon: windowIconPath(),
     webPreferences: { ...secure("board"), backgroundThrottling: false },
   });
   win.setAlwaysOnTop(true, "screen-saver");

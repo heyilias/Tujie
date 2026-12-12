@@ -2,6 +2,7 @@
 // exactly as it did over the real document. The image keeps its physical size (one image pixel
 // per screen pixel), so the recording's word boxes still land on its words.
 import { BrowserWindow, screen, type Rectangle } from "electron";
+import { windowIconPath } from "./appIcon";
 import type { DemoPage } from "./demo";
 
 const PAD = 36; // white margin around the page, like paper (DIP)
@@ -48,6 +49,7 @@ export function showDemoPage(page: DemoPage, caption: string): { bounds: Rectang
     skipTaskbar: true,
     show: false,
     backgroundColor: "#ffffff",
+    icon: windowIconPath(),
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, javascript: false },
   });
   window.setMenu(null);

@@ -1,24 +1,43 @@
-import { tokens } from "../theme/tokens";
+import { chrome } from "./chrome";
 
-export function buttonStyle(kind: "primary" | "plain" | "icon" = "plain", active = false): React.CSSProperties {
+export type ButtonKind = "primary" | "plain" | "icon";
+
+/** The panel's buttons on the navy: primary on the mark's gradient, plain as a glass chip, icon bare. */
+export function buttonStyle(kind: ButtonKind = "plain", active = false): React.CSSProperties {
   const base: React.CSSProperties = {
     fontFamily: "inherit",
-    fontSize: tokens.font.size.body,
-    borderRadius: tokens.radius,
+    fontSize: 13,
+    lineHeight: "18px",
+    borderRadius: chrome.radius,
     cursor: "pointer",
-    padding: "6px 12px",
-    border: `1px solid ${tokens.color.line}`,
-    background: tokens.color.surface,
-    color: tokens.color.ink,
+    padding: "7px 14px",
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    whiteSpace: "nowrap",
+    border: `1px solid ${chrome.line}`,
+    background: chrome.wash,
+    color: chrome.ink,
   };
-  if (kind === "primary") return { ...base, background: tokens.color.accent, borderColor: tokens.color.accent, color: tokens.color.accentInk };
+  if (kind === "primary")
+    return { ...base, border: "1px solid transparent", background: chrome.grad, color: "#ffffff", fontWeight: 600, boxShadow: chrome.glow };
   if (kind === "icon")
     return {
       ...base,
-      padding: "2px 8px",
-      border: "none",
-      background: active ? tokens.color.node : "transparent",
-      color: active ? tokens.color.accent : tokens.color.muted,
+      padding: "5px 9px",
+      border: "1px solid transparent",
+      background: active ? chrome.accentSoft : "transparent",
+      color: active ? chrome.ink : chrome.muted,
     };
-  return { ...base, background: active ? tokens.color.node : base.background, borderColor: active ? tokens.color.accent : tokens.color.line };
+  return {
+    ...base,
+    background: active ? chrome.accentSoft : base.background,
+    borderColor: active ? chrome.accentSoftBorder : chrome.line,
+  };
+}
+
+/** The class that gives a button of `kind` its hover state (PANEL_CSS). */
+export function buttonClass(kind: ButtonKind = "plain"): string {
+  return kind === "primary" ? "tjp-primary" : kind === "icon" ? "tjp-icon" : "tjp-plain";
 }

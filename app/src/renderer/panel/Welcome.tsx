@@ -1,7 +1,8 @@
 import type { UiLanguage } from "@shared/ipc/channels";
 import { t } from "../i18n";
-import { tokens } from "../theme/tokens";
-import { buttonStyle } from "./styles";
+import mark from "../assets/mark.png";
+import { chrome, PANEL_CSS } from "./chrome";
+import { buttonClass, buttonStyle } from "./styles";
 
 // Shown before any language is chosen, so it speaks both; the copy lives here rather than in
 // the catalogs because it is always shown in both languages at once.
@@ -20,22 +21,42 @@ export const WELCOME_COPY = {
 /** First launch: English is preselected (focused, so Enter accepts it); Chinese is one click away. */
 export function Welcome({ onChoose }: { onChoose: (language: UiLanguage) => void }) {
   return (
-    <section style={{ padding: 24, textAlign: "center" }}>
-      <div style={{ fontSize: 40, marginBottom: 8 }}>图解</div>
-      <h1 style={{ fontSize: tokens.font.size.title, margin: "0 0 8px" }}>{t("en", "welcomeTitle")}</h1>
-      <p style={{ margin: "0 0 4px" }}>{WELCOME_COPY.en.body}</p>
-      <p lang="zh" style={{ color: tokens.color.muted, marginTop: 0 }}>
+    <section
+      className="tjp"
+      style={{
+        minHeight: "100vh",
+        boxSizing: "border-box",
+        padding: "28px 24px",
+        textAlign: "center",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        fontFamily: chrome.font,
+        fontSize: 13.5,
+        lineHeight: 1.6,
+        color: chrome.ink,
+        background: `radial-gradient(120% 80% at 50% 0%, #18213a 0%, ${chrome.bg} 70%)`,
+      }}
+    >
+      <style>{PANEL_CSS}</style>
+      <img src={mark} width={64} height={64} alt="" aria-hidden draggable={false} style={{ display: "block", marginBottom: 6 }} />
+      <div style={{ fontSize: 30, fontWeight: 700, letterSpacing: 2, marginBottom: 2 }}>图解</div>
+      <span aria-hidden style={{ display: "block", width: 56, height: 3, borderRadius: 2, background: chrome.grad, margin: "4px 0 12px" }} />
+      <h1 style={{ fontSize: 17, fontWeight: 600, margin: "0 0 10px" }}>{t("en", "welcomeTitle")}</h1>
+      <p style={{ margin: "0 0 6px", maxWidth: 440 }}>{WELCOME_COPY.en.body}</p>
+      <p lang="zh" style={{ color: chrome.muted, marginTop: 0, maxWidth: 440 }}>
         {WELCOME_COPY.zh.body}
       </p>
-      <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 16 }}>
-        <button type="button" autoFocus style={buttonStyle("primary")} onClick={() => onChoose("en")}>
+      <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 18 }}>
+        <button type="button" autoFocus className={buttonClass("primary")} style={{ ...buttonStyle("primary"), borderRadius: 19, padding: "9px 18px" }} onClick={() => onChoose("en")}>
           {WELCOME_COPY.en.choose}
         </button>
-        <button type="button" lang="zh" style={buttonStyle("plain")} onClick={() => onChoose("zh")}>
+        <button type="button" lang="zh" className={buttonClass("plain")} style={{ ...buttonStyle("plain"), borderRadius: 19, padding: "9px 18px" }} onClick={() => onChoose("zh")}>
           {WELCOME_COPY.zh.choose}
         </button>
       </div>
-      <p style={{ color: tokens.color.muted, fontSize: tokens.font.size.small, marginTop: 16 }}>{WELCOME_COPY.footnote}</p>
+      <p style={{ color: chrome.muted, fontSize: 12, marginTop: 18 }}>{WELCOME_COPY.footnote}</p>
     </section>
   );
 }

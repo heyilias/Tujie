@@ -1,13 +1,13 @@
 import type { Language } from "@shared/contracts";
 import { t } from "../i18n";
 import type { PanelState } from "../state/panelState";
-import { tokens } from "../theme/tokens";
+import { chrome } from "./chrome";
 
 /** Time, cost and the steps the agent took (for the judges and for us). */
 export function TracePanel({ language, state }: { language: Language; state: PanelState }) {
   if (state.trace.length === 0 && state.status !== "done") return null;
   return (
-    <footer style={{ color: tokens.color.muted, fontSize: tokens.font.size.small, marginTop: 12 }}>
+    <footer style={{ color: chrome.muted, fontSize: 11.5, marginTop: 14, paddingTop: 10, borderTop: `1px solid ${chrome.line}` }}>
       {state.status === "done" ? (
         <div>
           {t(language, "time")} {((state.totalMs ?? 0) / 1000).toFixed(1)} s · {t(language, "cost")} ¥{(state.totalCostCny ?? 0).toFixed(4)}

@@ -12,12 +12,14 @@
 //   TUJIE_SELFTEST_PROBE=<js expression>                evaluated in the board at each screenshot, logged (layout checks)
 //   TUJIE_SELFTEST_LANG=4:zh                            press the bar's language button (auto, zh, en) at this second
 //   TUJIE_SELFTEST_AGAIN=30                             make the same selection again at this second
+//   TUJIE_SELFTEST_PANEL=6                              open the panel at this second after launch (index.ts)
 //
 // It runs in its own profile (so a running TuJie is not disturbed), asks the real agent (each run
 // costs model calls), and quits when the last screenshot is saved.
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { app, BrowserWindow, nativeImage, screen } from "electron";
+import { windowIconPath } from "./appIcon";
 import { captureDisplay } from "./capture";
 import type { ExplainFlow } from "./explainFlow";
 
@@ -107,6 +109,7 @@ export async function runSelfTest(
       show: false,
       title: `TuJie self-test · ${basename(options.image)}`,
       backgroundColor: "#ffffff",
+      icon: windowIconPath(),
       autoHideMenuBar: true,
       webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
     });

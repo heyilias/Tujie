@@ -1,6 +1,6 @@
-import { join } from "node:path";
-import { Menu, Tray, app, nativeImage } from "electron";
+import { Menu, Tray, nativeImage } from "electron";
 import type { UiLanguage } from "@shared/ipc/channels";
+import { iconPngPath } from "./appIcon";
 import type { DemoItem } from "./demo";
 
 export interface TrayActions {
@@ -20,13 +20,9 @@ export interface TrayHandle {
   refresh: () => void;
 }
 
-/** resources/ ships next to app.asar when packaged (electron-builder extraResources). */
-function iconPath(): string {
-  return app.isPackaged ? join(process.resourcesPath, "icon.png") : join(__dirname, "../../resources/icon.png");
-}
 
 export function createTray(actions: TrayActions, language: () => UiLanguage | null, hotkey: string): TrayHandle {
-  const icon = nativeImage.createFromPath(iconPath());
+  const icon = nativeImage.createFromPath(iconPngPath());
   const tray = new Tray(icon.isEmpty() ? nativeImage.createEmpty() : icon.resize({ width: 16, height: 16 }));
   tray.setToolTip("图解 TuJie");
 

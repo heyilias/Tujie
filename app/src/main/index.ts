@@ -15,6 +15,7 @@ import {
   type Settings,
 } from "@shared/ipc/channels";
 import { allowAgentCors } from "./agentCors";
+import { APP_USER_MODEL_ID } from "./appIcon";
 import { Board } from "./board";
 import { listDemos, loadDemo } from "./demo";
 import { closeDemoPage, showDemoPage } from "./demoPage";
@@ -57,6 +58,9 @@ function agentInfo(): AgentInfo {
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
+
+// Windows groups the taskbar button under this id and shows TuJie's icon, not Electron's.
+if (process.platform === "win32") app.setAppUserModelId(APP_USER_MODEL_ID);
 
 void app.whenReady().then(() => {
   const settings = new SettingsStore();
@@ -254,6 +258,10 @@ void app.whenReady().then(() => {
     const start = () => void runSelfTest(selfTest, flow, state, () => board.webContents());
     if (panel.webContents.isLoading()) panel.webContents.once("did-finish-load", start);
     else start();
+    // TUJIE_SELFTEST_PANEL=<seconds>: open the panel too (it is hidden by default), as the pill's
+    // panel button does, so its look shows in the screenshots.
+    const panelAt = Number(process.env.TUJIE_SELFTEST_PANEL);
+    if (panelAt > 0) setTimeout(() => !panel.isVisible() && togglePanel(), panelAt * 1000);
   } else if (settings.get().language === null) {
     // First launch: show the panel so the user can choose a language.
     panel.once("ready-to-show", () => panel.show());
