@@ -145,11 +145,13 @@ describe("motionAt: what each action looks like", () => {
     expect(end.targets.get("e1")!.scale).toBeCloseTo(1, 3);
   });
 
-  it("focus: dims the rest to about 35 %, the target glows at 1.04", () => {
+  it("focus: dims the rest to about 35 %, the target glows (breathing) at 1.04", () => {
     const f = motionAt(beat("focus", ["e1"]), mid)!;
     expect(f.rest).toBeCloseTo(REST_OPACITY.focus, 2);
     expect(f.targets.get("e1")!.scale).toBeCloseTo(FOCUS_SCALE, 3);
-    expect(f.targets.get("e1")!.glow).toBeCloseTo(1, 2);
+    expect(f.targets.get("e1")!.glow).toBeGreaterThan(0.77);
+    expect(f.targets.get("e1")!.glow).toBeLessThanOrEqual(1);
+    expect(motionAt(beat("focus", ["e1"]), 1000 + MOTION.lead + MOTION.settle)!.targets.get("e1")!.glow).toBeCloseTo(1, 2);
   });
 
   it("flow: a pulse travels from the first target to the second, which lights up on arrival", () => {
@@ -234,8 +236,52 @@ describe("motionAt: what each action looks like", () => {
           expect(f.trace.pulse).toBeNull();
         }
         expect(f.strong).toBe(0);
+        expect(f.hold).toBeNull();
       }
     }
+  });
+
+  it("keeps the line alive while it is held: a spark circles the halo, a focus breathes", () => {
+    const b = beat("focus", ["e1"], null, 1000, 9000);
+    const entering = motionAt(b, 1000 + MOTION.lead + 200)!;
+    expect(entering.hold).toBeNull();
+    const at = (ms: number) => motionAt(b, 1000 + MOTION.lead + MOTION.settle + ms)!;
+    expect(at(400).hold!.opacity).toBeGreaterThan(0.9);
+    expect(at(400).hold!.phase).not.toBeCloseTo(at(1000).hold!.phase, 2);
+    const glows = [0, 500, 1100, 1600].map((ms) => at(ms).targets.get("e1")!.glow);
+    expect(Math.max(...glows) - Math.min(...glows)).toBeGreaterThan(0.15);
+    expect(Math.min(...glows)).toBeGreaterThan(0.75);
+    // It eases out with the line, so the next one starts from a calm drawing.
+    expect(motionAt(b, 8999.9)!.hold?.opacity ?? 0).toBeLessThan(0.02);
+  });
+
+  it("flow: the comet runs again every couple of seconds while the line is held", () => {
+    const b = beat("flow", ["e1", "e2"], null, 1000, 9000);
+    const again = 1000 + MOTION.lead + 100 + MOTION.again + MOTION.travel / 2;
+    const f = motionAt(b, again)!;
+    expect(f.comet).toMatchObject({ from: "e1", to: "e2" });
+    expect(f.comet!.along).toBeGreaterThan(0.3);
+    expect(f.comet!.along).toBeLessThan(0.7);
+    expect(motionAt(b, again, true)!.comet).toBeNull();
+  });
+
+  it("trace: after its two pulses, pulses again while the line is held", () => {
+    const b = beat("trace", ["e1"], null, 1000, 9000);
+    const quiet = 1000 + MOTION.lead + MOTION.trace + MOTION.pulse * MOTION.pulses;
+    expect(motionAt(b, quiet + 10)!.trace!.pulse).toBeNull();
+    expect(motionAt(b, quiet + MOTION.again - MOTION.pulse / 2)!.trace!.pulse).toBeCloseTo(0.5, 1);
+  });
+
+  it("on a figure, runs a comet down the note's arrow while held, and spotlights the part", () => {
+    const b = beat("focus", ["e1"], null, 1000, 9000);
+    const held = (ms: number) => motionAt(b, 1000 + MOTION.lead + MOTION.settle + ms)!;
+    expect(held(MOTION.travel / 2).hold!.arrow).toBeCloseTo(0.5, 1);
+    expect(held(MOTION.travel + 100).hold!.arrow).toBeNull();
+    expect(held(MOTION.again + MOTION.travel / 2).hold!.arrow).toBeCloseTo(0.5, 1);
+    expect(held(0).spot).toBeCloseTo(1, 2);
+    expect(motionAt(b, 1000)!.spot).toBeCloseTo(0, 2);
+    // Reduced motion still spotlights (a fade), without the spark or the comet.
+    expect(motionAt(b, 1000 + MOTION.lead + MOTION.settle, true)!.spot).toBeCloseTo(1, 2);
   });
 
   it("frameAt picks the beat whose window holds the moment", () => {
@@ -312,6 +358,16 @@ describe("default motions (a line with no cue still moves something)", () => {
     const out = withDefaultMotions([seg("a", null, "squared"), seg("b", cue)], { type: "formula", known });
     expect(out[0]!.motion).toEqual({ action: "callout", targets: ["a"] });
     expect(out[1]!.motion).toBe(cue);
+  });
+
+  it("gives a line the narrator only cued as a show a real motion (a show plays nothing)", () => {
+    const show = (id: string) => ({ action: "show" as const, targets: [id] as [string], label: null });
+    const out = withDefaultMotions([seg("a", show("a")), seg("b", show("b")), seg("c", show("c"))], { type: "flow", edges: new Set(["a->b"]), known });
+    expect(out.map((s) => s.motion)).toEqual([
+      { action: "focus", targets: ["a"] },
+      { action: "flow", targets: ["a", "b"] },
+      { action: "focus", targets: ["c"] },
+    ]);
   });
 
   it("replaces a cue naming an unknown element, and leaves an unknown element alone", () => {

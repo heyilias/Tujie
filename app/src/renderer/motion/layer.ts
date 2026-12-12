@@ -9,7 +9,10 @@
 // - compare: the two targets slid side by side, the difference on a chip between them;
 // - count: the target's number ticking up (its text, restored after);
 // - trace: an outline drawn on in the gradient, then its key point pulsing;
-// - transform: a ghost of A carried onto B, cross-fading.
+// - transform: a ghost of A carried onto B, cross-fading;
+// - the hold: a spark circling each halo while the line is said; on a real figure (a `stage`)
+//   the part being said spotlit (the rest of the figure veiled a little) and a comet running down
+//   its note's arrow to it, again and again.
 // A formula's variable is found in the typeset formula too: its symbol lights up and the
 // callout comes out of it.
 import { lerp } from "./ease";
@@ -36,6 +39,14 @@ interface Target {
   mark: string;
   bg: string;
   ink: string;
+  /** A figure tour's callout: the part outlined on the figure, its note, the arrow between. */
+  fig: FigureParts | null;
+}
+
+interface FigureParts {
+  box: Rect | null;
+  note: Rect | null;
+  arrow: Track | null;
 }
 
 export interface MotionLayerOptions {
@@ -50,7 +61,15 @@ export interface MotionLayerOptions {
   restFloor?: number;
   /** No callout chips: a figure tour's own notes already label each part. */
   noCallouts?: boolean;
+  /**
+   * A real figure under the drawing (the overlay's px): while a line is said, the part it is
+   * about is spotlit and the rest of this area veiled a little.
+   */
+  stage?: Rect | null;
 }
+
+/** How dark the veil over the rest of a figure gets (its opacity at full spot). */
+export const VEIL_OPACITY = 0.3;
 
 const NS = "http://www.w3.org/2000/svg";
 const MAX_HALOS = 6;
@@ -156,6 +175,8 @@ export class MotionLayer {
   private countedFor: string | null = null;
   // The overlay's parts.
   private halos: SVGRectElement[] = [];
+  private sparks: SVGRectElement[] = [];
+  private veil: { rect: SVGRectElement; holes: SVGRectElement[]; key: string } | null = null;
   private comet: { glow: SVGPathElement; core: SVGPathElement; head: SVGCircleElement; grad: SVGLinearGradientElement; track: Track | null; key: string } | null = null;
   private trace: { g: SVGGElement; path: SVGPathElement; ring: SVGCircleElement; dot: SVGCircleElement; grad: SVGLinearGradientElement; key: string; track: Track | null; point: Pt } | null = null;
   private callout: { g: SVGGElement; leader: SVGPathElement; chip: SVGGElement; rect: SVGRectElement; text: SVGTextElement; key: string; from: Pt; dir: Pt; length: number } | null = null;
@@ -183,10 +204,24 @@ export class MotionLayer {
       LOGO_GRADIENT.forEach((c, i) => svgEl("stop", { offset: i / 2, "stop-color": c }, g));
       return g;
     };
+    // The veil over the rest of a figure, with the part being said cut out of it (a mask).
+    const mask = svgEl("mask", { id: `${this.id}-spot`, maskUnits: "userSpaceOnUse", x: -4000, y: -4000, width: 12000, height: 12000 }, defs);
+    svgEl("rect", { x: -4000, y: -4000, width: 12000, height: 12000, fill: "#fff" }, mask);
+    this.veil = {
+      rect: svgEl("rect", { class: "tjm-veil", fill: "#14161c", opacity: 0, rx: 6, mask: `url(#${this.id}-spot)` }, svg),
+      holes: [0, 1].map(() => svgEl("rect", { fill: "#000", rx: 8, width: 0, height: 0 }, mask)),
+      key: "",
+    };
     const halos = svgEl("g", { class: "tjm-halos" }, svg);
     this.halos = Array.from({ length: MAX_HALOS }, () =>
       svgEl("rect", { class: "tjm-halo", fill: "none", stroke: `url(#${this.id}-grad)`, "stroke-width": 2, rx: 10, opacity: 0 }, halos),
     );
+    // A spark circling each halo while the line is held.
+    this.sparks = Array.from({ length: MAX_HALOS }, () => {
+      const el = svgEl("rect", { class: "tjm-spark", fill: "none", stroke: "#ffffff", "stroke-width": 2.6, "stroke-linecap": "round", rx: 10, opacity: 0 }, halos);
+      el.style.filter = "drop-shadow(0 0 3px #ffffff) drop-shadow(0 0 8px rgba(224, 64, 200, 0.9))";
+      return el;
+    });
     // A ghost (transform), under the moving parts.
     const ghostG = svgEl("g", { class: "tjm-ghost", opacity: 0 }, svg);
     this.ghost = { g: ghostG, rect: svgEl("rect", { rx: 9, "vector-effect": "non-scaling-stroke", "stroke-width": 2, stroke: `url(#${this.id}-grad)` }, ghostG), key: "" };
@@ -291,6 +326,7 @@ export class MotionLayer {
         mark: style.getPropertyValue("--chip-mark") || LOGO_GRADIENT[1],
         bg: style.getPropertyValue("--chip-bg") || "#2A4A7A",
         ink: style.getPropertyValue("--chip-ink") || "#F2F3F5",
+        fig: this.options.stage ? this.figureParts(hosts[0]!, boxRect, zoom, local) : null,
       });
     }
 
@@ -307,6 +343,25 @@ export class MotionLayer {
     if (this.callout) this.callout.key = "";
     if (this.compareChip) this.compareChip.key = "";
     if (this.ghost) this.ghost.key = "";
+    if (this.veil) this.veil.key = "";
+  }
+
+  /** A figure tour's callout group: its part's outline, its note, the arrow from one to the other. */
+  private figureParts(host: Element, boxRect: DOMRect, zoom: number, local: (r: DOMRect) => Rect): FigureParts | null {
+    if (!(host instanceof SVGGElement)) return null;
+    const kids = Array.from(host.children);
+    const sized = (el: Element | undefined) => {
+      if (!el) return null;
+      const r = local(el.getBoundingClientRect());
+      return r.width > 2 && r.height > 2 ? r : null;
+    };
+    const box = sized(kids.find((el) => el.tagName === "rect" && !el.hasAttribute("data-paper")));
+    const note = sized(kids.find((el) => el.tagName === "rect" && el.hasAttribute("data-paper")) ?? kids.find((el) => el.tagName === "text"));
+    const path = kids.find((el) => el.tagName === "path") as SVGGeometryElement | undefined;
+    const points = path ? this.pointsOf(path, boxRect, zoom) : [];
+    const arrow = points.length >= 2 ? trackOf(points) : null;
+    if (!box && !note) return null;
+    return { box, note, arrow: arrow && arrow.total > 12 ? arrow : null };
   }
 
   /** A line or path of the drawing as points in the overlay's px. */
@@ -370,6 +425,7 @@ export class MotionLayer {
     if (!frame) this.beat = -1;
     // Compare first: it works out where its two targets slide to.
     this.applyCompare(frame);
+    this.applyVeil(frame);
     this.applyTargets(frame);
     this.applyComet(frame);
     this.applyCallout(frame);
@@ -399,9 +455,13 @@ export class MotionLayer {
         setStyle(target.symbol.el, "--chip-mark", target.mark);
       }
       // The halo: around the symbol in a formula (and, fainter, its row), else the element.
+      // On a figure: around the part on the figure, and (fainter) its note.
+      const fig = target.fig;
       const rings: { rect: Rect; strength: number }[] = target.symbol
         ? [{ rect: target.symbol.rect, strength: 1 }, { rect: target.rect, strength: 0.45 }]
-        : target.parts.map((rect) => ({ rect, strength: 1 }));
+        : fig
+          ? [...(fig.box ? [{ rect: fig.box, strength: 1 }] : []), ...(fig.note ? [{ rect: fig.note, strength: fig.box ? 0.6 : 1 }] : [])]
+          : target.parts.map((rect) => ({ rect, strength: 1 }));
       for (const ring of rings) {
         const el = this.halos[halo];
         if (!el || fx.glow <= 0.01) continue;
@@ -414,10 +474,29 @@ export class MotionLayer {
         setAttr(el, "width", String(r2(r.width)));
         setAttr(el, "height", String(r2(r.height)));
         setAttr(el, "opacity", (fx.glow * ring.strength).toFixed(3));
-        setAttr(el, "transform", `translate(${r2(cx)} ${r2(cy)}) scale(${fx.scale.toFixed(4)}) translate(${r2(-r.x - r.width / 2)} ${r2(-r.y - r.height / 2)})`);
+        const transform = `translate(${r2(cx)} ${r2(cy)}) scale(${fx.scale.toFixed(4)}) translate(${r2(-r.x - r.width / 2)} ${r2(-r.y - r.height / 2)})`;
+        setAttr(el, "transform", transform);
+        // The spark: a short bright dash going round the halo, as long as the line is held.
+        const spark = this.sparks[halo - 1];
+        const hold = frame?.hold;
+        if (spark && hold && ring.strength >= 0.99) {
+          const perimeter = 2 * (r.width + r.height);
+          const dash = Math.min(70, Math.max(18, perimeter * 0.14));
+          setAttr(spark, "x", String(r2(r.x)));
+          setAttr(spark, "y", String(r2(r.y)));
+          setAttr(spark, "width", String(r2(r.width)));
+          setAttr(spark, "height", String(r2(r.height)));
+          setAttr(spark, "transform", transform);
+          setAttr(spark, "stroke-dasharray", `${r2(dash)} ${r2(Math.max(1, perimeter - dash))}`);
+          setAttr(spark, "stroke-dashoffset", String(r2(-hold.phase * perimeter)));
+          setAttr(spark, "opacity", (hold.opacity * Math.min(1, fx.glow * 1.2)).toFixed(3));
+        } else if (spark) setAttr(spark, "opacity", "0");
       }
     }
-    for (let i = halo; i < this.halos.length; i += 1) setAttr(this.halos[i]!, "opacity", "0");
+    for (let i = halo; i < this.halos.length; i += 1) {
+      setAttr(this.halos[i]!, "opacity", "0");
+      if (this.sparks[i]) setAttr(this.sparks[i]!, "opacity", "0");
+    }
     for (const [el, t] of want) {
       if (el instanceof SVGElement) {
         setStyle(el, "transform-box", "fill-box");
@@ -479,7 +558,14 @@ export class MotionLayer {
   private applyComet(frame: MotionFrame | null): void {
     const c = this.comet;
     if (!c) return;
-    const comet = frame?.comet;
+    let comet: { from: string; to: string; along: number; opacity: number; arrow?: Track } | null = frame?.comet ?? null;
+    // On a figure, while the line is held: down the note's arrow to the part, again and again.
+    if (!comet && frame?.hold && frame.hold.arrow !== null) {
+      const id = this.primary(frame);
+      const arrow = id ? this.targets.get(id)?.fig?.arrow : null;
+      const p = frame.hold.arrow;
+      if (id && arrow) comet = { from: `note:${id}`, to: id, along: p, opacity: frame.hold.opacity * Math.min(1, (1 - p) * 6, 0.35 + p * 4), arrow };
+    }
     if (!comet) {
       setAttr(c.glow, "opacity", "0");
       setAttr(c.core, "opacity", "0");
@@ -489,7 +575,7 @@ export class MotionLayer {
     const key = `${comet.from}->${comet.to}`;
     if (c.key !== key) {
       c.key = key;
-      c.track = this.trackBetween(comet.from, comet.to);
+      c.track = comet.arrow ?? this.trackBetween(comet.from, comet.to);
       if (c.track) {
         const d = pathOf(c.track.points);
         setAttr(c.glow, "d", d);
@@ -517,6 +603,53 @@ export class MotionLayer {
     const head = pointAlong(track, comet.along);
     setAttr(c.head, "transform", `translate(${r2(head.x)} ${r2(head.y)})`);
     setAttr(c.head, "opacity", comet.opacity.toFixed(3));
+  }
+
+  /** The target a frame is mostly about: where a flow lands, else the one glowing most. */
+  private primary(frame: MotionFrame): string | null {
+    if (frame.action === "flow" || frame.action === "transform") {
+      const ids = [...frame.targets.keys()];
+      return ids[ids.length - 1] ?? null;
+    }
+    let best: string | null = null;
+    let glow = -1;
+    for (const [id, fx] of frame.targets) {
+      if (fx.glow > glow) {
+        glow = fx.glow;
+        best = id;
+      }
+    }
+    return best;
+  }
+
+  /** On a real figure: the rest of it veiled a little, the part being said (and its note) cut out. */
+  private applyVeil(frame: MotionFrame | null): void {
+    const v = this.veil;
+    const stage = this.options.stage;
+    if (!v) return;
+    const id = frame && stage && frame.spot > 0.01 ? this.primary(frame) : null;
+    const fig = id ? this.targets.get(id)?.fig : null;
+    if (!frame || !stage || !fig || !id) {
+      setAttr(v.rect, "opacity", "0");
+      return;
+    }
+    const key = `${id}@${stage.x},${stage.y},${stage.width},${stage.height}`;
+    if (v.key !== key) {
+      v.key = key;
+      setAttr(v.rect, "x", String(r2(stage.x)));
+      setAttr(v.rect, "y", String(r2(stage.y)));
+      setAttr(v.rect, "width", String(r2(stage.width)));
+      setAttr(v.rect, "height", String(r2(stage.height)));
+      const holes = [fig.box ? grown(fig.box, 8) : null, fig.note ? grown(fig.note, 5) : null];
+      v.holes.forEach((hole, i) => {
+        const r = holes[i];
+        setAttr(hole, "x", String(r2(r?.x ?? 0)));
+        setAttr(hole, "y", String(r2(r?.y ?? 0)));
+        setAttr(hole, "width", String(r2(r?.width ?? 0)));
+        setAttr(hole, "height", String(r2(r?.height ?? 0)));
+      });
+    }
+    setAttr(v.rect, "opacity", (VEIL_OPACITY * frame.spot).toFixed(3));
   }
 
   /** A chip's size and lines for `label` (its own px). */

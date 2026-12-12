@@ -21,6 +21,7 @@ import { groundingFor, initialPanelState, reducePanel } from "./state/panelState
 import type { BoardClock, BoardIntent } from "@shared/board";
 import { boardClockOf, boardContentOf, clockChanged, isVoiced } from "./state/boardFeed";
 import { steadyEnd } from "./motion/beats";
+import { useMediaQuery } from "./board/useMediaQuery";
 import { playheadMs, startSteady, steadyMs, toggleSteady, type SteadyClock } from "./board/timeline";
 
 const features = appConfig.features;
@@ -204,6 +205,12 @@ export function App() {
   const [paused, setPaused] = useState(false);
   const [reveal, setReveal] = useState<Reveal | null>(null);
   const voiceOn = features.voiceOutput && (settings?.voiceOutput ?? true);
+  // Each spoken line's motion plays over the panel's drawing too, on the voice's own playhead.
+  const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
+  const voiceMs = useCallback(() => {
+    const now = audioRef.current?.now() ?? null;
+    return now ? playheadMs(stateRef.current.narration, now) : null;
+  }, []);
   const lastHeadRef = useRef<Playhead | null>(null);
   const endedAtRef = useRef<number | null>(null);
   // The glass board (over the selection) draws the answer while it is open; the old glass on the
@@ -510,6 +517,7 @@ export function App() {
         state.narration.length > 0 && voiceOn ? { paused, onPauseToggle: togglePause, onReplay: replay } : null
       }
       reveal={reveal}
+      motion={{ voiced: isVoiced(state, voiceOn), voiceMs, reducedMotion }}
       picture={picture}
       onTab={(tab: PanelTab) => tab === "glossary" && void loadGlossary()}
       onExample={() => followup({ kind: "example" })}

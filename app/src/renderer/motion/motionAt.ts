@@ -6,7 +6,10 @@
 //   back out in its last moments, so the next line starts from a calm drawing;
 // - parts of one action are staggered by 60-90 ms, and at most two move strongly at once;
 // - springs settle gently (about 1 % overshoot), never bounce;
-// - reduced motion: the same moments, but fades only (no travel, scale or slide).
+// - while the line is held the drawing stays alive, quietly: a spark circles the halo, a focus
+//   breathes, a flow's comet runs again every couple of seconds, a trace keeps pulsing; on a real
+//   figure the part being said is spotlit (the rest of the page veiled a little);
+// - reduced motion: the same moments, but fades only (no travel, scale, slide or spark).
 import { clamp01, easeInOutCubic, easeOutCubic, span, spring } from "./ease";
 import type { Beat, MotionAction } from "./beats";
 
@@ -30,6 +33,14 @@ export const MOTION = {
   morph: 600,
   /** The beat eases back out over its last moments (at most this long, a third of a short beat). */
   out: 340,
+  /** The hold starts once the entrance has landed. */
+  settle: 520,
+  /** A spark goes once round a halo in this long. */
+  spark: 2400,
+  /** A focus breathes once in this long. */
+  breath: 2200,
+  /** A flow's comet runs again this often while the line is held. */
+  again: 2100,
 } as const;
 
 /** How far the rest of the drawing fades while an action plays (its opacity). */
@@ -71,6 +82,14 @@ export interface MotionFrame {
   morph: { from: string; to: string; p: number; opacity: number } | null;
   /** How many parts are in strong motion (travel, slide, scale) now: never more than 2. */
   strong: number;
+  /**
+   * The hold: once the entrance has landed, a spark circles each halo (`phase` 0..1 round it)
+   * and, on a figure, a comet runs down the note's arrow (`arrow` 0..1, null between runs).
+   * Null with reduced motion.
+   */
+  hold: { phase: number; opacity: number; arrow: number | null } | null;
+  /** How far the part being said is spotlit (a figure veils the rest of its page): 0..1. */
+  spot: number;
 }
 
 /** The beat's envelope: 1 while it holds, easing to 0 over its last moments. */
@@ -100,9 +119,22 @@ export function motionAt(beat: Beat, t: number, reduced = false): MotionFrame | 
     trace: null,
     morph: null,
     strong: 0,
+    hold: null,
+    spot: 0,
   };
   const dim = easeInOutCubic(span(a, 0, MOTION.dimIn)) * out;
   frame.rest = 1 - (1 - REST_OPACITY[beat.action]) * dim;
+  frame.spot = beat.action === "count" ? 0 : dim;
+  if (!reduced && a >= MOTION.settle) {
+    const held = a - MOTION.settle;
+    const opacity = easeOutCubic(span(held, 0, 300)) * out;
+    // The note's arrow: a run of `travel`, then a rest, again and again.
+    const cycle = held % MOTION.again;
+    const arrow = cycle < MOTION.travel ? easeInOutCubic(cycle / MOTION.travel) : null;
+    if (opacity > 0.01) frame.hold = { phase: (held % MOTION.spark) / MOTION.spark, opacity, arrow };
+  }
+  /** A slow breath while the line is held (1 at rest, never below 0.78). */
+  const breath = reduced || a < MOTION.settle ? 1 : 0.89 + 0.11 * Math.cos(((a - MOTION.settle) / MOTION.breath) * Math.PI * 2);
   /** Scale up gently on a spring (none with reduced motion). */
   const lift = (from: number, amount = FOCUS_SCALE - 1) => {
     const p = spring(span(a, from, MOTION.scaleIn));
@@ -121,7 +153,7 @@ export function motionAt(beat: Beat, t: number, reduced = false): MotionFrame | 
     }
     case "focus": {
       // The targets lift as one move, staggered a little.
-      beat.targets.forEach((id, i) => frame.targets.set(id, { scale: lift(i * MOTION.stagger), glow: glowAt(i * MOTION.stagger) }));
+      beat.targets.forEach((id, i) => frame.targets.set(id, { scale: lift(i * MOTION.stagger), glow: glowAt(i * MOTION.stagger) * breath }));
       if (!reduced && moving(spring(span(a, 0, MOTION.scaleIn + MOTION.stagger * (beat.targets.length - 1))))) frame.strong += 1;
       break;
     }
@@ -137,6 +169,14 @@ export function motionAt(beat: Beat, t: number, reduced = false): MotionFrame | 
         if (opacity > 0) frame.comet = { from: first, to, along, opacity };
         if (moving(along)) frame.strong += 1;
         else if (moving(spring(span(a, 100 + MOTION.travel, MOTION.scaleIn)))) frame.strong += 1;
+        else if (a >= 100 + MOTION.again) {
+          // Held: the comet runs again every couple of seconds, so the line keeps its direction.
+          const k = (a - 100) % MOTION.again;
+          const again = easeInOutCubic(span(k, 0, MOTION.travel));
+          const fade = easeOutCubic(span(k, 0, 120)) * (1 - easeOutCubic(span(k, MOTION.travel, 260))) * out;
+          if (fade > 0.01) frame.comet = { from: first, to, along: again, opacity: fade };
+          if (moving(again)) frame.strong += 1;
+        }
       }
       break;
     }
@@ -179,10 +219,13 @@ export function motionAt(beat: Beat, t: number, reduced = false): MotionFrame | 
       const draw = reduced ? 1 : easeInOutCubic(span(a, 0, MOTION.trace));
       const opacity = (reduced ? easeOutCubic(span(a, 0, MOTION.glowIn)) : 1) * out;
       const after = a - MOTION.trace;
-      const pulsing = !reduced && after >= 0 && after < MOTION.pulse * MOTION.pulses;
+      // Two quick pulses as it lands, then one every couple of seconds while the line is held (`again`: ms into the next one).
+      const late = after - MOTION.pulse * MOTION.pulses;
+      const again = late < 0 ? -1 : (late % MOTION.again) - (MOTION.again - MOTION.pulse);
+      const pulsing = !reduced && after >= 0 && (late < 0 || again >= 0);
       const dot = easeOutCubic(span(after, 0, 200)) * out;
       if (moving(draw)) frame.strong += 1;
-      frame.trace = { target: first, draw, opacity, pulse: pulsing ? (after % MOTION.pulse) / MOTION.pulse : null, dot: reduced ? opacity : dot };
+      frame.trace = { target: first, draw, opacity, pulse: pulsing ? (late < 0 ? after % MOTION.pulse : again) / MOTION.pulse : null, dot: reduced ? opacity : dot };
       break;
     }
     case "transform": {

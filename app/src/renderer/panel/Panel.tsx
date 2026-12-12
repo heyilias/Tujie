@@ -11,10 +11,13 @@ import { GlossaryView } from "./GlossaryView";
 import { Header } from "./Header";
 import { SourceView } from "./SourceView";
 import { SpecView } from "./SpecView";
+import { PanelMotion } from "../motion/PanelMotion";
 import type { Reveal } from "../state/conductor";
 import { Icon } from "./icons";
 import { TracePanel } from "./TracePanel";
 import { buttonClass, buttonStyle } from "./styles";
+
+const noVoice = () => null;
 
 export type PanelTab = "explain" | "source" | "glossary";
 
@@ -38,6 +41,8 @@ export interface PanelProps {
   narration: { paused: boolean; onPauseToggle: () => void; onReplay: () => void } | null;
   /** What the diagram shows while the narration plays (null: all of it). */
   reveal: Reveal | null;
+  /** Each spoken line's motion over the drawing: the voice's playhead, and whether it conducts. */
+  motion?: { voiced: boolean; voiceMs: () => number | null; reducedMotion: boolean } | null;
   /** The selection's picture (data URL) and its screen box, for drawings made over it. */
   picture?: { url: string; box: [number, number, number, number] } | null;
   onTab: (tab: PanelTab) => void;
@@ -190,15 +195,25 @@ export function Panel(props: PanelProps) {
                 overflow: "auto",
               }}
             >
-              <SpecView
-              spec={state.spec}
-              source={state.source}
-              grounding={state.grounding}
-              picture={props.picture ?? null}
-              highlightedId={props.highlightedId}
-              onHover={props.onHover}
-                reveal={props.reveal}
-              />
+              <PanelMotion
+                spec={state.spec}
+                script={state.script}
+                narration={state.narration}
+                lesson={state.lesson}
+                voiced={props.motion?.voiced ?? false}
+                voiceMs={props.motion?.voiceMs ?? noVoice}
+                reducedMotion={props.motion?.reducedMotion ?? true}
+              >
+                <SpecView
+                  spec={state.spec}
+                  source={state.source}
+                  grounding={state.grounding}
+                  picture={props.picture ?? null}
+                  highlightedId={props.highlightedId}
+                  onHover={props.onHover}
+                  reveal={props.reveal}
+                />
+              </PanelMotion>
             </div>
           </section>
         ) : null}

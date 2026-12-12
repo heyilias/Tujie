@@ -113,6 +113,8 @@ export function Board(props: BoardProps) {
   const size = { width: init.bounds.width, height: init.bounds.height };
   const selection = init.selection ?? (content?.source?.screen_rect as Box | undefined) ?? null;
   const selectionPane = selection ? physicalToPane(selection, init.display, init.bounds) : null;
+  const selectionPaneRef = useRef(selectionPane);
+  selectionPaneRef.current = selectionPane;
   const work: Rect = init.workArea
     ? { x: init.workArea.x - init.bounds.x, y: init.workArea.y - init.bounds.y, width: init.workArea.width, height: init.workArea.height }
     : { x: 0, y: 0, ...size };
@@ -335,9 +337,11 @@ export function Board(props: BoardProps) {
     const fx = box && svg ? new MotionLayer(root, box, svg, {
             symbols,
             fontSize: spec?.type === "figure" ? 16 : 14,
-            // On the real figure the rest only fades a little: its notes must stay readable.
-            restFloor: spec?.type === "figure" ? 0.8 : undefined,
+            // On the real figure the rest only fades a little (its notes must stay readable); the
+            // part being said is spotlit instead: the rest of the figure under a light veil.
+            restFloor: spec?.type === "figure" ? 0.85 : undefined,
             noCallouts: spec?.type === "figure",
+            stage: spec?.type === "figure" ? selectionPaneRef.current : null,
           }) : null;
     motionLayerRef.current = fx;
     const resized = fx ? new ResizeObserver(() => fx.measure()) : null;

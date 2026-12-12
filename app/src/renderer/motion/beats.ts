@@ -51,9 +51,13 @@ const motionOf = (segment: Pick<ScriptSegment, "element_id" | "motion">, known?:
   return motion;
 };
 
-/** A usable cue: it names at least one target, and only elements the drawing has. */
+/**
+ * A usable cue: it names at least one target, and only elements the drawing has. A "show" is
+ * not one: it only marks the voice's arrival with a halo that fades within a second, so on screen
+ * the line plays nothing (live, the narrator sends it for about half the lines).
+ */
 const usable = (motion: Motion | null | undefined, known?: Set<string>): boolean => {
-  if (!motion || !Array.isArray(motion.targets)) return false;
+  if (!motion || !Array.isArray(motion.targets) || motion.action === "show") return false;
   const targets = motion.targets.filter((id) => typeof id === "string");
   return targets.length > 0 && !(known && targets.some((id) => !known.has(id)));
 };
@@ -75,7 +79,7 @@ export function specEdges(body: unknown): Set<string> {
 
 /**
  * Every line moves something, even before (or without) the narrator's cues: a line with no
- * usable motion gets one from the drawing itself.
+ * usable motion (none, a bad one, or a mere "show") gets one from the drawing itself.
  * - an arrow joins it to the previous line's element: a comet runs along that arrow (flow);
  * - a formula's part with a note: the note slides out beside it (callout);
  * - anything else: it lifts and glows (focus).
