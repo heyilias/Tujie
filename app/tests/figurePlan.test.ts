@@ -38,7 +38,8 @@ describe("planFigure", () => {
     expect(roomy.onFigure).toBe(false);
     expect(roomy.note.x + roomy.note.width).toBeLessThanOrEqual(frame.x);
     expect(roomy.arrow).not.toBeNull();
-    // A board pushed against the screen's left edge (no room on the left): the right margin.
+    // A board pushed against the screen's left edge (no room on the left): off the figure still,
+    // just below it (the nearest free side to the axis), never on the plot.
     const tight = { x: 12, y: 40, width: 980, height: 560 };
     const narrow = { ...frame, x: 110 };
     const plan2 = planFigure({ frame: narrow, bounds: tight, parts: [{ ...axis, box: { ...axis.box, x: 115 } }, ...parts.slice(2)], takeaway: null, fontSize: 16, noteWidth: 190 });
@@ -46,7 +47,53 @@ describe("planFigure", () => {
       expect(callout.onFigure).toBe(false);
       expect(callout.arrow).not.toBeNull();
     }
-    expect(plan2.callouts[0]!.note.x).toBeGreaterThanOrEqual(narrow.x + narrow.width);
+    expect(overlaps(plan2.callouts[0]!.note, narrow)).toBe(false);
+  });
+
+  it("puts notes in free screen outside the figure, off the card and the toolbar, in tidy columns", () => {
+    // The board's case: a tall diagram near the screen's left edge, the card docked on its right
+    // (top), the toolbar at the bottom centre. The rest of the screen is free.
+    const screen = { x: 8, y: 8, width: 1520, height: 760 };
+    const fig = { x: 28, y: 50, width: 330, height: 470 };
+    const card = { x: 376, y: 54, width: 640, height: 200 };
+    const pill = { x: 448, y: 750, width: 640, height: 50 };
+    const diagram = [
+      { id: "e1", label: "Output layer: Linear + Softmax", box: { x: 200, y: 100, width: 80, height: 50 } },
+      { id: "e2", label: "Encoder Stack: Multi-Head Attention, Feed Forward", box: { x: 70, y: 220, width: 110, height: 150 } },
+      { id: "e3", label: "Decoder Stack: Masked Attention, Multi-Head", box: { x: 190, y: 150, width: 110, height: 220 } },
+      { id: "e4", label: "Input Embedding + Positional Encoding", box: { x: 90, y: 380, width: 90, height: 60 } },
+      { id: "e5", label: "Output Embedding + Positional Encoding", box: { x: 200, y: 400, width: 90, height: 40 } },
+    ];
+    const tour = planFigure({ frame: fig, bounds: screen, parts: diagram, takeaway: { id: "e6", label: "Figure takeaway: encoder-decoder with attention" }, fontSize: 16, noteWidth: 190, obstacles: [card, pill] });
+    const notes = tour.callouts.map((c) => c.note);
+    for (const [i, callout] of tour.callouts.entries()) {
+      expect(callout.onFigure).toBe(false);
+      expect(overlaps(callout.note, fig)).toBe(false);
+      expect(overlaps(callout.note, card)).toBe(false);
+      expect(overlaps(callout.note, pill)).toBe(false);
+      expect(within(callout.note, screen)).toBe(true);
+      expect(callout.arrow).not.toBeNull();
+      notes.forEach((other, j) => j !== i && expect(overlaps(callout.note, other)).toBe(false));
+      expect(overlaps(callout.note, tour.takeaway!)).toBe(false);
+    }
+    expect(overlaps(tour.takeaway!, fig)).toBe(false);
+    // The notes beside the figure share one edge: a column, not a scatter.
+    const beside = notes.filter((n) => n.x >= fig.x + fig.width);
+    expect(beside.length).toBeGreaterThan(0);
+    expect(new Set(beside.map((n) => Math.round(n.x))).size).toBe(1);
+  });
+
+  it("falls back to the figure when there is no room outside, still never note on note", () => {
+    const full = { x: 0, y: 0, width: 1000, height: 600 };
+    const fig = { x: 4, y: 4, width: 992, height: 592 };
+    const tour = planFigure({ frame: fig, bounds: full, parts, takeaway: { id: "e6", label: "Stop where validation turns" }, fontSize: 16, noteWidth: 180 });
+    const notes = tour.callouts.map((c) => c.note);
+    for (const [i, callout] of tour.callouts.entries()) {
+      expect(callout.onFigure).toBe(true);
+      expect(within(callout.note, full)).toBe(true);
+      notes.forEach((other, j) => j !== i && expect(overlaps(callout.note, other)).toBe(false));
+      expect(overlaps(callout.note, tour.takeaway!)).toBe(false);
+    }
   });
 
   it("points an arrow from each note at its part", () => {

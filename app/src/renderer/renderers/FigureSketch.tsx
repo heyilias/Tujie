@@ -11,7 +11,7 @@ interface FigureSketchProps {
   fontSize: number;
   highlightedId: string | null;
   onHover: (elementId: string | null) => void;
-  /** Every note on a sheet, not only those on the figure: over a real page (the board) a bare
+  /** Every note (and the takeaway) on a sheet, not only those on the figure: over a real page (the board) a bare
    * note in a margin lies on whatever text is there. */
   sheets?: boolean;
 }
@@ -103,7 +103,7 @@ export function FigureSketch({ plan, fontSize, highlightedId, onHover, sheets = 
       })}
       {plan.takeaway ? (
         <g {...hoverProps(plan.takeaway.id, onHover)}>
-          {plan.takeaway.inside ? (
+          {plan.takeaway.inside || sheets ? (
             <rect
               data-paper=""
               x={plan.takeaway.x - 8}

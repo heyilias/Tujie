@@ -609,7 +609,15 @@ export function Board(props: BoardProps) {
       {/* A figure tour is drawn on the real figure, in place. */}
       {figure && spec && content && selectionPane ? (
         <div ref={drawRef} className="tjb-draw tjb-figure" data-type="figure" key={drawingKey}>
-          <FigureTour spec={spec} content={content} init={init} area={clipToPane(tourArea(spec, selectionPane), size, 4, 0) ?? selectionPane} hovered={hovered} onHover={hover} />
+          <FigureTour
+            spec={spec}
+            content={content}
+            init={init}
+            area={tourBounds(clipToPane(tourArea(spec, selectionPane), size, 4, 0) ?? selectionPane, area)}
+            avoid={[card, pill]}
+            hovered={hovered}
+            onHover={hover}
+          />
         </div>
       ) : null}
       {figure && spec && content && selectionPane ? (
@@ -873,24 +881,40 @@ function tourArea(spec: Spec, selection: Rect): Rect {
   return { x: selection.x - 8, y: selection.y - 8, width: selection.width + 16, height: selection.height + 8 + 260 };
 }
 
+/**
+ * Where a tour's notes may go on screen: the work area (the toolbar is kept off as an obstacle), a little in
+ * from its edges, and the selection's own area (a selection that reaches into the band).
+ */
+function tourBounds(selectionArea: Rect, work: Rect): Rect {
+  const inner = grown(work, -12);
+  const x1 = Math.min(selectionArea.x, inner.x);
+  const y1 = Math.min(selectionArea.y, inner.y);
+  const x2 = Math.max(selectionArea.x + selectionArea.width, inner.x + inner.width);
+  const y2 = Math.max(selectionArea.y + selectionArea.height, inner.y + inner.height);
+  return { x: x1, y: y1, width: x2 - x1, height: y2 - y1 };
+}
+
 /** A figure tour: the callouts drawn over the real figure, where it is on screen. */
 function FigureTour(props: {
   spec: Spec;
   content: BoardContent;
   init: BoardInit;
-  /** Where the notes may go (pane px): the selection, a little grown. */
+  /** Where the notes may go (pane px): the free screen around the selection, and the selection. */
   area: Rect;
+  /** What the notes keep off (pane px): the card and the toolbar. */
+  avoid: Rect[];
   hovered: string | null;
   onHover: (id: string | null) => void;
 }) {
   const { spec, content, init, area } = props;
   const { width, height } = init.bounds;
+  const { avoid } = props;
   const plan = useMemo(() => {
     const toPane = (box: Box) => physicalToPane(box, init.display, init.bounds);
     const { frame, parts, takeaway } = figureParts(spec, spec.body as FigureBody, content.source, content.grounding, toPane);
     if (!frame) return null;
-    return planFigure({ frame: toPane(frame), bounds: area, parts, takeaway, fontSize: FIGURE_FONT, noteWidth: 190 });
-  }, [spec, content.source, content.grounding, init.display, init.bounds, area]);
+    return planFigure({ frame: toPane(frame), bounds: area, parts, takeaway, fontSize: FIGURE_FONT, noteWidth: 250, obstacles: avoid });
+  }, [spec, content.source, content.grounding, init.display, init.bounds, area, avoid]);
   if (!plan) return null;
   return (
     <svg width={width} height={height} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }} aria-label={spec.title}>
