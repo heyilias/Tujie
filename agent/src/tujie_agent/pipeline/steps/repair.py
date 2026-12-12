@@ -72,6 +72,23 @@ def drop_elements(spec: Spec, ids: set[str]) -> Spec | None:
     return spec.model_copy(update={"elements": kept, "body": prune_body(spec.body, ids)})
 
 
+def demote_elements(spec: Spec, ids: set[str]) -> Spec:
+    """The spec with those elements drawn but not pointed at on the page: kind 'added', no
+    anchor. For a formula, whose OCR is often garbled ("xlV1 + bl" for xW1 + b1), a quote the
+    model copied from the picture cannot be found in it; the formula is drawn in the card all
+    the same."""
+    elements = [
+        e.model_copy(update={"kind": "added", "anchor": None}) if e.id in ids else e
+        for e in spec.elements
+    ]
+    return spec.model_copy(update={"elements": elements})
+
+
+def math_source(ctx: RequestContext) -> bool:
+    """The selection holds a formula: its OCR is not trusted to find quotes in."""
+    return ctx.source is not None and any(r.kind == "formula" for r in ctx.source.regions)
+
+
 def enough_left(spec: Spec, ids: set[str]) -> bool:
     """Whether the drawing still holds together without the elements `ids`: most elements stay
     and, for a figure, its takeaway and at least two callouts do."""
@@ -197,6 +214,9 @@ class RepairStep:
             trimmed = drop_elements(spec, failed) if enough_left(spec, failed) else None
             if trimmed is not None:
                 spec, result = trimmed, self._checker.check(trimmed, ctx.source, ctx.ocr_lines)
+            elif math_source(ctx):
+                spec = demote_elements(spec, failed)
+                result = self._checker.check(spec, ctx.source, ctx.ocr_lines)
         if result.problems:
             log.info("salvaged drawing still has problems: %s", "; ".join(result.problems)[:300])
             return False
@@ -212,16 +232,24 @@ class RepairStep:
         if not result.problems or not result.only_ungrounded:
             return False
         failed = {r.element_id for r in result.failed}
-        trimmed = drop_elements(ctx.spec, failed) if enough_left(ctx.spec, failed) else None
-        if trimmed is None:
-            return False
-        retry = self._checker.check(trimmed, ctx.source, ctx.ocr_lines)
-        if retry.problems:
-            return False
-        ctx.spec, ctx.grounding, ctx.problems = trimmed, retry.grounding, []
         names = ", ".join(sorted(failed, key=lambda i: int(i[1:])))
-        ctx.notes.append(f"dropped {len(failed)} ungrounded elements ({names}), no repair call")
-        return True
+        trimmed = drop_elements(ctx.spec, failed) if enough_left(ctx.spec, failed) else None
+        if trimmed is not None:
+            retry = self._checker.check(trimmed, ctx.source, ctx.ocr_lines)
+            if not retry.problems:
+                ctx.spec, ctx.grounding, ctx.problems = trimmed, retry.grounding, []
+                ctx.notes.append(
+                    f"dropped {len(failed)} ungrounded elements ({names}), no repair call"
+                )
+                return True
+        if math_source(ctx):
+            demoted = demote_elements(ctx.spec, failed)
+            retry = self._checker.check(demoted, ctx.source, ctx.ocr_lines)
+            if not retry.problems:
+                ctx.spec, ctx.grounding, ctx.problems = demoted, retry.grounding, []
+                ctx.notes.append(f"{names} kept off the page (formula OCR), no repair call")
+                return True
+        return False
 
 
 async def _ignore(chunk: str) -> None:

@@ -222,6 +222,7 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
         # A transpose mark (k' for k transposed): of a single number it is the number itself, and
         # it does not parse (Dec 11 eval: attention's "q * k' / sqrt(d)").
         body["expression"] = re.sub(r"['’′]", "", body["expression"])
+        body["expression"] = one_softmax_weight(body["expression"])
         declared = {v.get("symbol") for v in body.get("variables") or [] if isinstance(v, dict)}
         for name in EPSILONS - declared:
             body["expression"] = re.sub(rf"\b{name}\b", EPSILON_VALUE, body["expression"])
@@ -240,6 +241,26 @@ def tidy_body(visual_type: str, body: dict[str, Any]) -> dict[str, Any]:
                     if wrong in edge and right not in edge:
                         edge[right] = edge.pop(wrong)
     return body
+
+
+def one_softmax_weight(expression: str) -> str:
+    """softmax(E), which the formula engine has no function for, as the one weight the checker
+    asks for: exp(E) / (exp(E) + 1), E's share against the rest (Dec 12: attention's
+    "softmax(q * k / sqrt(d)) * v", rejected by both repairs and shown as a summary)."""
+    while (start := expression.find("softmax(")) != -1:
+        depth, end = 0, -1
+        for i in range(start + len("softmax"), len(expression)):
+            depth += {"(": 1, ")": -1}.get(expression[i], 0)
+            if depth == 0:
+                end = i
+                break
+        if end == -1:
+            return expression  # unbalanced: left for the checker
+        inner = expression[start + len("softmax(") : end]
+        expression = (
+            f"{expression[:start]}(exp({inner}) / (exp({inner}) + 1)){expression[end + 1 :]}"
+        )
+    return expression
 
 
 MIN_QUOTE_CHARS = 3  # contracts: a QuoteAnchor's quote has minLength 3
