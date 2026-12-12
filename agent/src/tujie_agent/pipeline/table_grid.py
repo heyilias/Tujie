@@ -341,6 +341,37 @@ def _snapped(
     return _cell(grid, col, row if row is not None else _row_at(grid, box, span))
 
 
+WIDE_GAP = 1.0
+"""A gap between two words of one OCR line this many line heights wide parts two cells: OCR reads
+a header row as one line ("Complexity per Layer   Sequential   Maximum Path Length")."""
+
+
+def _pieces(line: OcrLine) -> list[tuple[str, tuple[int, int, int, int]]]:
+    """The line's text and box, or one piece per run of words where its words sit far apart."""
+    words = sorted(line.words, key=lambda w: w.box[0])
+    height = max(1, line.box[3] - line.box[1])
+    runs: list[list[Any]] = []
+    for word in words:
+        if runs and word.box[0] - runs[-1][-1].box[2] < WIDE_GAP * height:
+            runs[-1].append(word)
+        else:
+            runs.append([word])
+    if len(runs) < 2:
+        return [(line.text, line.box)]
+    return [
+        (
+            " ".join(w.text for w in run),
+            (
+                min(w.box[0] for w in run),
+                min(w.box[1] for w in run),
+                max(w.box[2] for w in run),
+                max(w.box[3] for w in run),
+            ),
+        )
+        for run in runs
+    ]
+
+
 def snap_table_boxes(spec: Spec, source: Source, ocr_lines: Sequence[OcrLine]) -> Spec:
     """The spec with its table tour's boxes on the table's real grid (unchanged if not a table
     tour, or if the OCR gives no usable grid). A callout quoting a column's header word, or
@@ -350,10 +381,10 @@ def snap_table_boxes(spec: Spec, source: Source, ocr_lines: Sequence[OcrLine]) -
         return spec
     left, top = source.screen_rect[0], source.screen_rect[1]
     lines = [
-        (int(b[0]) - left, int(b[1]) - top, int(b[2]) - left, int(b[3]) - top, line.text)
+        (int(b[0]) - left, int(b[1]) - top, int(b[2]) - left, int(b[3]) - top, text)
         for line in ocr_lines
-        for b in [line.box]
-        if line.text.strip()
+        for text, b in _pieces(line)
+        if text.strip()
     ]
     lines = [b for b in lines if not b[4].strip().casefold().startswith(CAPTION_WORDS)]
     grid = build_grid(lines)

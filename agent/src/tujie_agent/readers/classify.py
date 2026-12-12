@@ -66,6 +66,8 @@ def has_code_tokens(lines: list[str]) -> bool:
 
 
 _TOKEN = re.compile(r"[A-Za-z]+|\d+")
+_CALL = re.compile(r"[A-Za-z]+\s*\(")
+_LONG_WORD = re.compile(r"[A-Za-z]{4,}")
 
 
 def looks_like_ocr_equation(text: str) -> bool:
@@ -80,7 +82,16 @@ def looks_like_ocr_equation(text: str) -> bool:
     tokens = _TOKEN.findall(text)
     symbols = sum(1 for t in tokens if len(t) == 1 and t.isalpha())
     words = len(_WORD.findall(text))
-    return symbols >= 3 and words <= 3 and any(ch in text for ch in "()[]^_=")
+    if symbols >= 3 and words <= 3 and any(ch in text for ch in "()[]^_="):
+        return True
+    if len(lines) > 3:
+        return False
+    # Named functions of symbols ('MultiHead(Q, K, V) Concat(head1, ..., headh)'), their '='
+    # lost; or every line an equation whose letters OCR misread as other scripts.
+    calls = len(_CALL.findall(text))
+    if calls >= 2 and symbols >= 3 and words <= 12:
+        return True
+    return all("=" in line for line in lines) and len(_LONG_WORD.findall(text)) <= 2
 
 
 def classify(text: str) -> RegionKind:

@@ -49,6 +49,9 @@ class RequestContext:
     source: Source | None = None
     ocr_lines: list[OcrLine] = field(default_factory=list)
     """OCR lines with their screen boxes, in reading order; `check` turns anchors into boxes."""
+    table_figures: set[str] = field(default_factory=set)
+    """Ids of figure regions that are surely tables (a screenshot of a table, toured on the
+    picture): their tour is a table's (`figure_kind: "table"`)."""
     crops: dict[str, bytes] = field(default_factory=dict)
     """In-memory crops of formula regions that need the vision model, by region id."""
     route: Route | None = None

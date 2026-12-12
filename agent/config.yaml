@@ -72,7 +72,7 @@ timeouts_s:
 
 # A streamed answer is judged by when it finishes: the filler writes the whole spec in one stream.
 stream_timeouts_s:
-  filler: 32 # the spec and its narration; the spec is handed on as soon as it is written
+  filler: 45 # the spec and its narration (Dec 12: big table tours ran 30-60 s on a slow day); the spec is handed on as soon as it is written
   narrator: 20 # the narration script: every element's lines in one call (measured 4-15 s)
 
 # A stream that sends no text for this long moves on to the next model of the chain.

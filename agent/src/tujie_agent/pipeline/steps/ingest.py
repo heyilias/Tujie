@@ -6,6 +6,8 @@ import binascii
 import hashlib
 import re
 
+from rapidfuzz import fuzz, process
+
 from tujie_agent.contracts import Region, RegionKind, Source
 from tujie_agent.pipeline.context import RequestContext
 from tujie_agent.pipeline.errors import OcrEmptyError
@@ -18,6 +20,7 @@ from tujie_agent.readers.geometry import (
     code_lines,
     join_paragraph,
     looks_like_table,
+    looks_like_table_crop,
     looks_like_table_picture,
     split_captions,
 )
@@ -149,6 +152,67 @@ def _shift(box: BoxT, dx: int, dy: int) -> BoxT:
     return (box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy)
 
 
+_LATIN_TOKEN = re.compile(r"[A-Za-z0-9]{2,}")
+_CJK_CHAR = re.compile(r"[一-鿿]")
+CLIPBOARD_MIN_TOKENS = 4
+"""Fewer OCR words than this (a picture, a mangled equation): too little to judge the clipboard
+by; it is trusted."""
+CLIPBOARD_WORD_SCORE = 75
+"""An OCR word is found in the clipboard text when a clipboard word is this similar (OCR reads
+'1' as 'l', drops a letter, splits 'headi')."""
+CLIPBOARD_MIN_SHARE = 0.5
+"""Share of each side's words the other must have for the clipboard to be the selection."""
+
+
+_STOPWORDS = frozenset(
+    {"the", "and", "for", "with", "that", "this", "from", "are", "was", "were", "which", "its"}
+    | {"into", "than", "then", "each", "our", "we", "has", "have", "not", "but", "can", "also"}
+)
+
+
+def _tokens(text: str) -> list[str]:
+    """The distinct words that tell texts apart: Latin words and numbers (2+ characters,
+    lower-cased, common function words left out) and single CJK characters."""
+    latin = [t.lower() for t in _LATIN_TOKEN.findall(text)]
+    words = [t for t in latin if t not in _STOPWORDS and len(t) >= 2]
+    return list(dict.fromkeys(words + _CJK_CHAR.findall(text)))
+
+
+def _found_share(words: list[str], other: list[str]) -> float:
+    pool = sorted(set(other))
+    if not words:
+        return 1.0
+    found = sum(
+        1
+        for word in words
+        if word in pool
+        or (
+            len(word) >= 3
+            and process.extractOne(word, pool, scorer=fuzz.ratio, score_cutoff=CLIPBOARD_WORD_SCORE)
+            is not None
+        )
+    )
+    return found / len(words)
+
+
+def clipboard_matches(clipboard: str, ocr_text: str) -> bool:
+    """Whether the clipboard holds the selection's text. The app copies the front app's text
+    selection (Ctrl+C); in a PDF viewer that is often a stale selection from earlier, somewhere
+    else on the page. It is the selection when most of the OCR's words are in it and most of its
+    words are in the OCR: forgiving, as OCR misreads words and mangles maths. With too little OCR
+    text to judge by, the clipboard is trusted."""
+    ocr_words = _tokens(ocr_text)
+    if len(set(ocr_words)) < CLIPBOARD_MIN_TOKENS:
+        return True
+    clip_words = _tokens(clipboard)
+    if not clip_words:
+        return False
+    return (
+        _found_share(ocr_words, clip_words) >= CLIPBOARD_MIN_SHARE
+        and _found_share(clip_words, ocr_words) >= CLIPBOARD_MIN_SHARE
+    )
+
+
 class IngestStep:
     """Builds the Source.
 
@@ -188,6 +252,18 @@ class IngestStep:
             request.screen_rect[3],
         )
         clipboard = (request.clipboard_text or "").strip()
+        lines: list[OcrLine] | None = None
+        tables: set[int] = set()  # indices of the regions that are tables toured as figures
+        if clipboard and request.crop_png_base64 and self._ocr is not None:
+            # The clipboard is trusted only if it is the selection: checked against the crop's
+            # OCR. A table is toured on its picture, so its OCR is used even then.
+            lines = await asyncio.to_thread(self._lines_for_boxes, request.crop_png_base64, rect)
+            if lines and self._tables_as_figures and looks_like_table_crop(lines):
+                ctx.notes.append("clipboard text ignored: the selection is a table")
+                clipboard = ""
+            elif lines and not clipboard_matches(clipboard, " ".join(x.text for x in lines)):
+                ctx.notes.append("clipboard text ignored: it is not what the selection shows")
+                clipboard = ""
         if clipboard:
             clipboard = clipboard[: self._max_chars]
             raws = [
@@ -197,12 +273,10 @@ class IngestStep:
             if request.crop_png_base64 and self._ocr is not None:
                 # The clipboard is the better text; OCR of the crop (~0.25 s) only gives its
                 # lines screen boxes, so the glass can light up what an anchor quotes.
-                ctx.ocr_lines = await asyncio.to_thread(
-                    self._lines_for_boxes, request.crop_png_base64, rect
-                )
+                ctx.ocr_lines = lines or []
         elif request.crop_png_base64:
-            raws = await asyncio.to_thread(
-                self._from_image, self._decode(request.crop_png_base64), rect
+            raws, tables = await asyncio.to_thread(
+                self._from_image, self._decode(request.crop_png_base64), rect, lines
             )
             origin = "ocr"
             ctx.ocr_lines = [line for raw in raws for line in raw.lines]
@@ -213,6 +287,8 @@ class IngestStep:
         for index, raw in enumerate(raws, start=1):
             region = await self._readers.get(raw.kind).read(raw, f"r{index}")
             regions.append(region)
+            if origin == "ocr" and index - 1 in tables:
+                ctx.table_figures.add(region.id)
             if raw.image_png is not None and needs_vision(region):
                 ctx.crops[region.id] = raw.image_png
 
@@ -234,8 +310,16 @@ class IngestStep:
         ctx.notes.append(f"{origin}; regions {kinds}")
 
     def _table_picture(self, lines: list[OcrLine]) -> bool:
-        """With `tables_as_figures`: a table in a screenshot (captions aside), holes and all."""
-        return self._tables_as_figures and looks_like_table_picture(split_captions(lines)[1])
+        """With `tables_as_figures`: a table in a screenshot (captions aside), holes and all, or
+        a picture whose labels line up like one (a diagram's blocks): toured as a figure."""
+        return self._tables_as_figures and (
+            looks_like_table_picture(split_captions(lines)[1]) or looks_like_table_crop(lines)
+        )
+
+    def _surely_table(self, lines: list[OcrLine]) -> bool:
+        """With `tables_as_figures`: surely a table (a "Table N:" caption, or rows of numbers),
+        so its tour is a table's (`figure_kind: "table"`), whatever the filler would pick."""
+        return self._tables_as_figures and looks_like_table_crop(lines)
 
     @staticmethod
     def _decode(data: str) -> bytes:
@@ -254,12 +338,19 @@ class IngestStep:
             return []
         return [line.shifted(rect[0], rect[1]) for line in lines]
 
-    def _from_image(self, image: bytes, rect: BoxT) -> list[RawRegion]:
-        """Runs in a worker thread: OCR and layout detection are CPU-bound."""
+    def _from_image(
+        self, image: bytes, rect: BoxT, read: list[OcrLine] | None = None
+    ) -> tuple[list[RawRegion], set[int]]:
+        """Runs in a worker thread: OCR and layout detection are CPU-bound. `read`: the crop's
+        OCR lines (screen pixels), when they were read already. Returns the raw regions and the
+        indices of those that are tables toured as figures."""
         if self._ocr is None:
             raise OcrEmptyError("no clipboard text, and local OCR is not installed")
         dx, dy = rect[0], rect[1]
-        lines = [line.shifted(dx, dy) for line in self._ocr.read_lines(image)]
+        if read is None:
+            lines = [line.shifted(dx, dy) for line in self._ocr.read_lines(image)]
+        else:
+            lines = read
         full: BoxT = (0, 0, rect[2] - rect[0], rect[3] - rect[1])
 
         blocks: list[LayoutBlock] = self._layout.detect(image) if self._layout else []
@@ -279,6 +370,7 @@ class IngestStep:
         blocks.sort(key=lambda b: (b.box[1], b.box[0]))
 
         raws: list[RawRegion] = []
+        tables: list[RawRegion] = []
         used: set[int] = set()
         for block in blocks:
             screen_box = _shift(block.box, dx, dy)
@@ -294,7 +386,9 @@ class IngestStep:
             kind = block.kind
             if kind == "figure" and _reads_as_text(block_lines):
                 kind = _classify_lines(block_lines)
-            if kind in ("table", "text") and self._table_picture(block_lines):
+            surely_table = kind == "table" and self._tables_as_figures
+            surely_table = surely_table or self._surely_table(block_lines)
+            if kind in ("table", "text") and (surely_table or self._table_picture(block_lines)):
                 kind = "figure"
             if kind == "text":
                 above, grid, below = split_captions(block_lines)
@@ -310,18 +404,15 @@ class IngestStep:
                         if part
                     ]
                     continue
-            raws.append(
-                RawRegion(
-                    kind=kind,
-                    box=screen_box,
-                    lines=block_lines,
-                    image_png=image_png,
-                )
-            )
+            raw = RawRegion(kind=kind, box=screen_box, lines=block_lines, image_png=image_png)
+            raws.append(raw)
+            if kind == "figure" and surely_table:
+                tables.append(raw)
         leftover = [line for i, line in enumerate(lines) if i not in used]
         if leftover and join_paragraph(leftover).strip():
             raws.append(RawRegion(kind="text", box=rect, lines=leftover))
         # Regions with no text that are not formulas or figures carry nothing to explain.
-        return [
+        kept = [
             raw for raw in raws if raw.lines or raw.kind == "figure" or raw.image_png is not None
         ]
+        return kept, {i for i, raw in enumerate(kept) if any(raw is t for t in tables)}

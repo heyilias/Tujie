@@ -79,11 +79,24 @@ class SpecChecker:
         return CheckResult(grounding=results, problems=problems)
 
 
+def table_kind(spec: Spec, ctx: RequestContext) -> Spec:
+    """A figure tour of a region that is surely a table is a table's tour, whatever kind the
+    filler wrote: the same table is drawn the same way every time."""
+    region = spec.body.get("region") if spec.type == "figure" else None
+    main = ctx.route.main_region if ctx.route else None
+    if spec.type != "figure" or not ({region, main} & ctx.table_figures):
+        return spec
+    if spec.body.get("figure_kind") == "table":
+        return spec
+    return spec.model_copy(update={"body": {**spec.body, "figure_kind": "table"}})
+
+
 def snap_boxes(spec: Spec, ctx: RequestContext) -> Spec:
     """The model's boxes onto what the crop shows: a table tour's onto the table's grid, a
     figure tour's onto the figure's words and drawn blocks."""
     if ctx.source is None:
         return spec
+    spec = table_kind(spec, ctx)
     spec = snap_table_boxes(spec, ctx.source, ctx.ocr_lines)
     return snap_figure_boxes(spec, ctx.source, ctx.ocr_lines, ctx.request.crop_png_base64)
 

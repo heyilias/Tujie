@@ -37,6 +37,10 @@ DEFAULT_TYPE: dict[RegionKind, VisualTypeName] = {
 VISUAL_TYPES: tuple[str, ...] = get_args(VisualTypeName)
 # Region kinds whose type the filler chooses itself, when `filler_chooses_type` is on.
 CHOOSER_KINDS: frozenset[RegionKind] = frozenset({"text", "figure"})
+# The types the filler chooses among for prose (a paragraph, an abstract): drawings that move.
+# Never a comparison or a table grid for prose; the text card is only the fallback. `formula`
+# stays for a displayed equation OCR read as text.
+TEXT_CHOICES: tuple[VisualTypeName, ...] = ("flow", "stepper", "concept_map", "timeline", "formula")
 # Text around the main region (a caption, a label) that still leaves the choice obvious.
 OBVIOUS_EXTRA_CHARS = 120
 
@@ -135,7 +139,8 @@ class RouteStep:
         are decided before this, without a model (`skip_router_for`)."""
         if not self._filler_chooses or kind not in CHOOSER_KINDS or ctx.previous_spec is not None:
             return ()
-        choices = tuple(t for t in get_args(VisualTypeName) if self._allowed(t, kind))
+        wanted = TEXT_CHOICES if kind == "text" else get_args(VisualTypeName)
+        choices = tuple(t for t in wanted if self._allowed(t, kind))
         return choices if len(choices) > 1 else ()
 
     def _allowed(self, visual_type: str, kind: RegionKind) -> bool:
@@ -181,7 +186,7 @@ class RouteStep:
             ctx.notes.append(f"no router call: a {obvious} region")
         elif (
             kind == "figure"
-            and self._filler_chooses
+            and (self._filler_chooses or region_id in ctx.table_figures)
             and previous is None
             and self._allowed("figure", "figure")
         ):
@@ -191,9 +196,17 @@ class RouteStep:
                 visual_type="figure",
                 language=language,
                 main_region=region_id,
-                reason="a figure region: the figure tour",
+                reason=(
+                    "a table: the table tour"
+                    if region_id in ctx.table_figures
+                    else "a figure region: the figure tour"
+                ),
             )
-            ctx.notes.append("no router call: a figure is explained on the figure")
+            ctx.notes.append(
+                "no router call: a table is toured on the table"
+                if region_id in ctx.table_figures
+                else "no router call: a figure is explained on the figure"
+            )
         elif choices := self.filler_choices(ctx, kind):
             ctx.route = Route(
                 visual_type=self._default(kind),

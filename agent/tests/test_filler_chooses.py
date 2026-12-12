@@ -17,7 +17,7 @@ from tujie_agent.pipeline.steps.fill import chosen_type
 FLOW_SPEC = (FIXTURES / "specs" / "flow_attention.json").read_text(encoding="utf-8")
 SCRIPT = json.dumps({"segments": [{"element_id": "e1", "say": "First, scores.", "note": "QK"}]})
 TEXT = read_json(FIXTURES / "sources" / "attention_paragraph.json")["text"]
-TEXT_CHOICES = ["flow", "formula", "stepper", "concept_map", "timeline", "comparison", "text_card"]
+TEXT_CHOICES = ["flow", "stepper", "concept_map", "timeline", "formula"]
 
 
 async def _run(container: Container, text: str = TEXT) -> tuple[list[Any], RequestContext]:

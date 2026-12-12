@@ -196,3 +196,39 @@ def looks_like_table(lines: list[OcrLine], max_cell_chars: int = 24) -> bool:
         all(len(row) >= 2 for row in filled)
         and sum(len(t) for t in texts) / len(texts) <= max_cell_chars
     )
+
+
+# "Table 1:", "Table l." (OCR reads 1 as l or I), "Tab. 2", "表 3": a table's own caption, not a
+# sentence that mentions one ("Table 2 shows ...").
+_TABLE_CAPTION = re.compile(r"^(table|tab\.)\s*[0-9lI]{1,3}\s*[:.]|^表\s*[0-9一二三四五六七八九十]")
+_NUMBER_CELL = re.compile(r"^[\s\d.,·•×x%±+\-−()\[\]eE^]*\d[\s\d.,·•×x%±+\-−()\[\]eE^]*$")
+MIN_TABLE_ROWS = 3
+MULTI_CELL_SHARE = 0.5
+MIN_NUMBER_ROWS = 3
+
+
+def _multi_cell_rows(rows: list[list[OcrLine]]) -> int:
+    return sum(1 for row in rows if len(row) >= 2)
+
+
+def looks_like_table_crop(lines: list[OcrLine]) -> bool:
+    """Surely a table, not a diagram whose labels happen to line up (`looks_like_table_picture`
+    takes those too): a grid of rows under or over a "Table N:" caption, or rows of several
+    pieces most of which hold a number. Prose reads as one piece per row, so it never passes;
+    neither does a wide row that merges the columns, or a caption read as two lines."""
+    rows = group_rows(lines)
+    if len(rows) < MIN_TABLE_ROWS + 1:
+        return False
+    texts = [" ".join(x.text.strip() for x in row) for row in rows]
+    edge = [i for i in (*range(min(3, len(rows))), *range(max(0, len(rows) - 3), len(rows)))]
+    captioned = [i for i in dict.fromkeys(edge) if _TABLE_CAPTION.match(texts[i].strip())]
+    grid = group_rows(split_captions(lines)[1])
+    if len(grid) < MIN_TABLE_ROWS:
+        return False
+    multi = _multi_cell_rows(grid) >= MULTI_CELL_SHARE * len(grid)
+    if captioned:
+        return multi
+    numbers = sum(
+        1 for row in grid if len(row) >= 2 and any(_NUMBER_CELL.match(x.text) for x in row)
+    )
+    return multi and numbers >= max(MIN_NUMBER_ROWS, len(grid) // 2)

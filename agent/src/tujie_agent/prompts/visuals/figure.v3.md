@@ -20,6 +20,8 @@ Rules:
 
 ## A table (`figure_kind: "table"`)
 
+When the request has `"figure_kind": "table"`, the selection is a table: set `body.figure_kind` to `"table"` and tour it as below.
+
 A screenshot of a table is toured on the table itself. Read every cell from the attached image: OCR mangles math (`O(n²·d)`, `O(log_k(n))`) and drops cells, so `source.text` is not the table. Walk it like a lecturer, so the student sees the pattern, not a list of cells:
 
 1. **What is compared:** the rows (the methods, models, layer types), one callout boxed on the row labels' column ("4 layer types").

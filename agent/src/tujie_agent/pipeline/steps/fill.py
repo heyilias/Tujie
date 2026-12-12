@@ -175,6 +175,8 @@ class FillStep:
             "question": ctx.followup.question if ctx.followup else ctx.request.question,
             "source": source_view(ctx.source, self._max_chars),
         }
+        if ctx.route.visual_type == "figure" and ctx.route.main_region in ctx.table_figures:
+            payload["figure_kind"] = "table"  # a screenshot of a table: the table's tour
         instruction = followup_instruction(ctx)
         if instruction is not None and ctx.previous_spec is not None:
             payload["instruction"] = instruction
