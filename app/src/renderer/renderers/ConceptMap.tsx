@@ -75,7 +75,7 @@ export function ConceptMap({ spec, body, highlightedId, onHover, room }: Rendere
   };
 
   return (
-    <svg width={width} height={height} role="img" aria-label={spec.title} style={{ maxWidth: "100%" }}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} role="img" aria-label={spec.title} style={{ maxWidth: "100%", height: "auto" }}>
       <ArrowDefs />
       {shape === "tree" && center ? (
         // The trunk, down from the centre idea; each idea off it gets a short arrow, its relation

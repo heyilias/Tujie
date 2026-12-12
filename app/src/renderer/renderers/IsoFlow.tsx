@@ -34,7 +34,7 @@ export function IsoFlow({ spec, body, onHover, room, still = false }: IsoFlowPro
   }
 
   return (
-    <svg className="tji" width={scene.width} height={scene.height} role="img" aria-label={spec.title}>
+    <svg className="tji" width={scene.width} height={scene.height} viewBox={`0 0 ${scene.width} ${scene.height}`} role="img" aria-label={spec.title} style={{ maxWidth: "100%", height: "auto" }}>
       <defs>
         <marker id="tji-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
           <path d="M0,1 L9,5 L0,9 z" className="tji-head" />

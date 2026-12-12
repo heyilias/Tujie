@@ -29,7 +29,7 @@ export function Flow({ spec, body, highlightedId, onHover, room }: RendererProps
   const { width, height } = box;
 
   return (
-    <svg width={layout.width} height={layout.height} role="img" aria-label={spec.title}>
+    <svg width={layout.width} height={layout.height} viewBox={`0 0 ${layout.width} ${layout.height}`} role="img" aria-label={spec.title} style={{ maxWidth: "100%", height: "auto" }}>
       <ArrowDefs />
       {body.edges.map((edge) => {
         const from = layout.positions.get(edge.source);
