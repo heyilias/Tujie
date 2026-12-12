@@ -26,6 +26,7 @@ extraResources:
       - pairs.json
       - specs/*.json
       - sources/*.json
+      - recordings/**
 asar: true
 win:
   icon: resources/icon.ico

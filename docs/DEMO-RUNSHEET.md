@@ -4,7 +4,8 @@
 
 1. Pull the latest code: `git pull` in the repo.
 2. Close any old TuJie (tray icon → Quit) and any old agent window.
-3. Start both (two PowerShell windows):
+3. Double-click **TuJie** on the desktop (it runs `Start-TuJie.cmd`). By hand, the same is two
+   PowerShell windows:
 
    ```powershell
    cd C:\Users\windows\Desktop\tujie\agent; uv run python -m tujie_agent
@@ -45,9 +46,12 @@ cd C:\Users\windows\Desktop\tujie\app; $env:TUJIE_DEMO = "recording:paper_figure
 
 ## Showing the jury how to start and stop it
 
-- Start: the two commands above (agent, then app). The T icon appears in the tray.
+- Start: double-click **TuJie** on the desktop (or `Start-TuJie.cmd` in the repo). It starts the
+  agent, waits until it is ready, then starts the app. The T icon appears in the tray.
 - Use: Ctrl+Shift+E anywhere, drag a box.
-- Stop: tray icon → Quit; close the agent window (or Ctrl+C in it).
+- Stop: double-click **Stop TuJie** (or `Stop-TuJie.cmd`).
+- On a new computer, make the two desktop shortcuts once:
+  `powershell -ExecutionPolicy Bypass -File scripts\make-shortcuts.ps1`
 
 ## Avoid on stage
 
