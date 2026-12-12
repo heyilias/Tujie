@@ -11,7 +11,10 @@ import re
 from tujie_agent.contracts import RegionKind
 
 _CODE_KEYWORDS = re.compile(
-    r"^\s*(def |class |return\b|for |while |if |elif |else\b|import |from \S+ import|#include|"
+    # for / while / if only as code writes them ("for x in", "if (", "while x:"), not as the
+    # prose line "for different layer types" (a table caption, Dec 12) or "if we ..." does.
+    r"^\s*(def |class |return\b|for\s*\(|for \w+(, ?\w+)* in |(while|if|elif)\s*\(|"
+    r"(while|if|elif) [^\n]*:\s*$|else\b\s*[:{]|import |from \S+ import|#include|"
     r"public |private |static |void |int |float |double |char |function |const |let |var |"
     r"print\(|printf\(|System\.out|console\.log|try\b|catch\b|except\b|switch\b|case )"
 )

@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from itertools import pairwise
 from typing import Any
@@ -87,6 +87,51 @@ def _label_x(bands: list[Band]) -> int:
     return min(band[0][0] for band in bands if round(band[0][0] / 8) == bucket)
 
 
+def _stacked(band: Band) -> Band:
+    """One header cell per column: words stacked in a column ("PPL" over "(dev)", "train" over
+    "steps") are read into one band when the header's words sit at uneven heights; they overlap
+    left to right, so they are one column, its words read top to bottom."""
+    merged: list[list[tuple[int, int, int, int, str]]] = []
+    for cell in sorted(band, key=lambda c: c[0]):
+        if merged and cell[0] < max(c[2] for c in merged[-1]) - 2:
+            merged[-1].append(cell)
+        else:
+            merged.append([cell])
+    return [
+        (
+            min(c[0] for c in group),
+            min(c[1] for c in group),
+            max(c[2] for c in group),
+            max(c[3] for c in group),
+            " ".join(c[4] for c in sorted(group, key=lambda c: c[1])),
+        )
+        for group in merged
+    ]
+
+
+def _unheaded(leaf: Band, body: list[Band], at_labels: Callable[[int], bool]) -> Band:
+    """`leaf` with a nameless cell for each column of values whose header OCR did not read (an
+    italic N or d_model): single values in two or more rows, left to right of no header cell."""
+    taken = [(c[0], c[2]) for c in leaf]
+    found: list[tuple[int, int, int]] = []  # x range and how many rows
+    for band in body:
+        for word in band:
+            if " " in word[4].strip() or at_labels(word[0]):
+                continue  # a run of several values, or a row label
+            span = (word[0], word[2])
+            if any(_overlap(span, t) > 0 for t in taken):
+                continue
+            near = next((i for i, f in enumerate(found) if _overlap(span, f[:2]) > 0), None)
+            if near is None:
+                found.append((span[0], span[1], 1))
+            else:
+                x0, x1, n = found[near]
+                found[near] = (min(x0, span[0]), max(x1, span[1]), n + 1)
+    top, bottom = min(c[1] for c in leaf), max(c[3] for c in leaf)
+    extra = [(x0, top, x1, bottom, "") for x0, x1, n in found if n >= 2]
+    return sorted([*leaf, *extra], key=lambda c: c[0]) if extra else leaf
+
+
 def build_grid(lines: Sequence[tuple[int, int, int, int, str]]) -> Grid | None:
     """The table's columns and rows from OCR line boxes (image pixels), or None.
 
@@ -116,7 +161,8 @@ def build_grid(lines: Sequence[tuple[int, int, int, int, str]]) -> Grid | None:
         start + 1,
     )
     heads, body = bands[start:first_body], bands[first_body:]
-    leaf = max(reversed(heads), key=len)  # the lowest of the widest header rows
+    widest = max(reversed(heads), key=len)  # the lowest of the widest header rows
+    leaf = _unheaded(_stacked(widest), body, at_labels)
     cells = [(c[0], c[2], c[4]) for c in leaf]
     if not at_labels(leaf[0][0]):  # the row labels' column has its header elsewhere, or none
         label_head = next((c[4] for band in heads for c in band if at_labels(c[0])), "")
@@ -134,7 +180,7 @@ def build_grid(lines: Sequence[tuple[int, int, int, int, str]]) -> Grid | None:
 
     # Group headers: each word of a header row above `leaf` heads the columns nearest to it.
     groups: dict[str, tuple[int, int]] = {}
-    spans = [c for band in heads if band is not leaf for c in band if not at_labels(c[0])]
+    spans = [c for band in heads if band is not widest for c in band if not at_labels(c[0])]
     first_leaf = len(cells) - len(leaf)
     owner: dict[int, str] = {}
     for i in range(first_leaf, len(cells)):

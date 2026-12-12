@@ -5,7 +5,12 @@ from __future__ import annotations
 import pytest
 
 from tujie_agent.contracts import ScriptSegment
-from tujie_agent.pipeline.spoken_math import looks_like_equation, speakable, speakable_words
+from tujie_agent.pipeline.spoken_math import (
+    is_prose,
+    looks_like_equation,
+    speakable,
+    speakable_words,
+)
 from tujie_agent.pipeline.steps.narrate import clips_from_script, reads_aloud
 
 # OCR of the eval's Adam and Gaussian equations (eval/dataset/eq-*.png), as the voice got them.
@@ -86,3 +91,28 @@ def test_a_garbled_equation_is_not_read_but_still_explained() -> None:
     assert [(c.part, c.text) for c in clips] == [
         ("say", "Each step moves theta against the gradient.")
     ]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "尸E （灬， 2i ） = 5而5 / 100002i / d一）",  # PE(pos, 2i) = sin(...) read as Chinese
+        "Attention(QWiQ , ICWiK, vvvY)",
+        "Concat(headl, ..., headh)VVO",
+        "MultiHead(Q, K, V)",
+    ],
+)
+def test_ocr_of_an_equation_is_not_prose(text: str) -> None:
+    assert not is_prose(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Q, K and V are the query, key and value matrices;",
+        "where pos is the position and i is the dimension",
+        "其中 d = 512 是维度",
+    ],
+)
+def test_where_lines_are_prose(text: str) -> None:
+    assert is_prose(text)

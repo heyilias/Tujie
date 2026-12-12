@@ -74,8 +74,10 @@ def looks_like_equation(text: str) -> bool:
     equals sign or several math symbols, and hardly any real words. "Q, K and V are the query,
     key and value matrices" is a sentence; "mt = (31 mt-l + (1 - β1) gt" is not."""
     text = text.strip()
-    if not text or any("\u4e00" <= ch <= "\u9fff" for ch in text):
+    if not text:
         return False
+    if any("\u4e00" <= ch <= "\u9fff" for ch in text):
+        return _garbled_cjk(text)
     tokens = text.split()
     math = sum(ch in _MATH_CHARS for ch in text)
     if "=" not in text and math < 4:
@@ -83,6 +85,33 @@ def looks_like_equation(text: str) -> bool:
     words = [t for t in tokens if _WORD.fullmatch(t.strip(",.;:")) and t.isascii()]
     real = [w for w in words if w.lower().strip(",.;:") in _COMMON or len(w) >= 5]
     return len(real) * 3 < max(len(tokens), 1)
+
+
+def _garbled_cjk(text: str) -> bool:
+    """Math that OCR read as Chinese ("尸E （灬， 2i ） = 5而5 / 100002i / d一）"): math signs
+    with lone characters between them. A Chinese sentence about a formula ("其中 d = 512 是维度")
+    has runs of three or more characters."""
+    runs = re.findall(r"[\u4e00-\u9fff]+", text)
+    math = sum(ch in _MATH_CHARS or ch in "（）" for ch in text)
+    return math >= 3 and max(len(run) for run in runs) <= 2
+
+
+def is_prose(text: str) -> bool:
+    """A line of words, not of symbols: half its tokens real words ("where Q, K and V are the
+    query, key and value matrices"), unlike OCR of an equation ("Attention(QWiQ , ICWiK, vvvY)")."""
+    if any("\u4e00" <= ch <= "\u9fff" for ch in text):
+        return not _garbled_cjk(text)
+    tokens = text.split()
+    words = [t.strip(",.;:()") for t in tokens]
+    real = [
+        w
+        for w in words
+        if w.isalpha()
+        and w.isascii()
+        and (w.islower() or w.istitle())
+        and (w.lower() in _COMMON or len(w) >= 3)
+    ]
+    return len(real) >= 2 and len(real) * 2 >= len(tokens)
 
 
 def _sub_en(base: str, sub: str) -> str:

@@ -50,6 +50,7 @@ from tujie_agent.pipeline.lesson import clean_lesson, clean_motion, spec_edges
 from tujie_agent.pipeline.prompts import PromptLibrary
 from tujie_agent.pipeline.script_feed import ScriptFeed
 from tujie_agent.pipeline.spec_json import extract_object, parse_partial
+from tujie_agent.pipeline.spoken_math import is_prose
 from tujie_agent.pipeline.steps.narrate import body_order
 from tujie_agent.pipeline.words import is_cjk, join_words
 from tujie_agent.ports.models import Message
@@ -129,6 +130,10 @@ class ScriptStep:
         grounding = {g.element_id: g for g in ctx.grounding}
         order = [by_id[i] for i in body_order(spec)]
         reads = {e.id: read_text(e, grounding.get(e.id)) for e in order}
+        if ctx.source is not None and any(r.kind == "formula" for r in ctx.source.regions):
+            # An equation's OCR is not read aloud (it is symbols, often garbled); its "where"
+            # lines are.
+            reads = {i: (text if is_prose(text) else "") for i, text in reads.items()}
         source_language = detect_language(ctx.source.text if ctx.source else "", spec.language)
         edges = spec_edges(spec)
 

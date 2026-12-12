@@ -60,13 +60,17 @@ def table_cells(lines: list[OcrLine]) -> list[list[tuple[str, BoxT]]] | None:
     """Rows of (text, box). Columns are the merged x-ranges of all lines; None if the lines do
     not form at least 2 rows and 2 columns."""
     rows = group_rows(lines)
-    spans = sorted((line.box[0], line.box[2]) for line in lines)
-    columns: list[list[int]] = []
-    for x1, x2 in spans:
-        if columns and x1 <= columns[-1][1]:
-            columns[-1][1] = max(columns[-1][1], x2)
-        else:
-            columns.append([x1, x2])
+    columns = _columns(lines)
+    # One wide line (a header read as one: "Complexity per Layer Sequential Maximum Path
+    # Length") bridges the gaps and merges the columns: the rows with the most cells say better.
+    if len(rows) >= 3:
+        counts = sorted(len(row) for row in rows)
+        dense = [
+            line for row in rows if len(row) >= max(3, counts[len(counts) // 2]) for line in row
+        ]
+        by_rows = _columns(dense) if dense else []
+        if len(by_rows) > len(columns):
+            columns = by_rows
     if len(rows) < 2 or len(columns) < 2:
         return None
 
@@ -82,6 +86,17 @@ def table_cells(lines: list[OcrLine]) -> list[list[tuple[str, BoxT]]] | None:
             cells[index].append(line)
         table.append([_merge(cell) for cell in cells])
     return table
+
+
+def _columns(lines: list[OcrLine]) -> list[list[int]]:
+    """The merged x-ranges of `lines`, left to right."""
+    columns: list[list[int]] = []
+    for x1, x2 in sorted((line.box[0], line.box[2]) for line in lines):
+        if columns and x1 <= columns[-1][1]:
+            columns[-1][1] = max(columns[-1][1], x2)
+        else:
+            columns.append([x1, x2])
+    return columns
 
 
 def _merge(lines: list[OcrLine]) -> tuple[str, BoxT]:
